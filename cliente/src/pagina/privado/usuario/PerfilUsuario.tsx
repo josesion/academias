@@ -13,6 +13,7 @@ export const PerfilUsuarioPage = () => {
     getError,
     tieneError,
     handleChange,
+    handleCambiarEdicionUsuario,
     guardarPerfil,
   } = useAmbPerfilUsuario();
 
@@ -86,6 +87,8 @@ export const PerfilUsuarioPage = () => {
         carga={carga}
         error={error}
         exito={exito}
+        edicionUsuarioHabilitada={state.edicionUsuarioHabilitada}
+        handleCambiarEdicionUsuario={handleCambiarEdicionUsuario}
         handleChange={handleChange}
         guardarPerfil={guardarPerfil}
         limpiarExito={limpiarExito}

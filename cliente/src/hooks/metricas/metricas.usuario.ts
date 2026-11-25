@@ -131,7 +131,9 @@ export const metricasUsuarioLogica = ( config : MetricasConfig ) =>{
 // ---- horarios del día con asistencias (acordeón del panel principal)
     useEffectServicio<string, HorarioConAlumnos[], MetricaAction>({
         servicios: horariosDelDiaServicio,
-        valores: new Date().toISOString().split("T")[0],
+        valores: new Date().toLocaleDateString("sv-SE", {
+            timeZone: "America/Argentina/Buenos_Aires",
+        }),
         dispatch: dispatch,
         accionResultado: (data) => ({
             type: "SET_HORARIOS_DIA",

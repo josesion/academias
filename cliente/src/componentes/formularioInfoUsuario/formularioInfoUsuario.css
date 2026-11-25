@@ -56,6 +56,34 @@
   margin-bottom: 20px;
 }
 
+.perfil_usuario_pestillo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  margin-bottom: 10px;
+  color: var(--texto-principal);
+  font-size: var(--texto-sm);
+  cursor: pointer;
+}
+
+.perfil_usuario_pestillo input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--color-secundario);
+  cursor: pointer;
+}
+
+.perfil_usuario_pestillo input:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.perfil_usuario_pestillo input:disabled {
+  cursor: not-allowed;
+}
+
 .perfil_grupo:last-child {
   margin-bottom: 0;
 }

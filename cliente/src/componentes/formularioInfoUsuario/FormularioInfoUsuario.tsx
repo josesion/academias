@@ -26,6 +26,12 @@ interface FormularioInfoUsuarioProps {
   /** Si se muestra alerta de éxito */
   exito: boolean;
 
+  /** Controla si el alumno habilitó la edición de su usuario */
+  edicionUsuarioHabilitada: boolean;
+
+  /** Habilita o cancela la edición del usuario */
+  handleCambiarEdicionUsuario: (habilitada: boolean) => void;
+
   // Handlers (vienen del hook useAmbPerfilUsuario)
   /** onChange wrapper por campo: handleChange("campo") devuelve (e) => void */
   handleChange: (campo: CampoFormularioKey) => (e: React.ChangeEvent<HTMLInputElement>) => void;
@@ -76,6 +82,8 @@ export const FormularioInfoUsuario = ({
   carga,
   error,
   exito,
+  edicionUsuarioHabilitada,
+  handleCambiarEdicionUsuario,
   handleChange,
   guardarPerfil,
   limpiarExito,
@@ -101,6 +109,18 @@ export const FormularioInfoUsuario = ({
 
         {/* USUARIO — type condicional según rol */}
         <div className="perfil_grupo">
+          {esAlumno && (
+            <label className="perfil_usuario_pestillo">
+              <input
+                type="checkbox"
+                checked={edicionUsuarioHabilitada}
+                onChange={(e) => handleCambiarEdicionUsuario(e.target.checked)}
+                disabled={carga.guardar}
+                aria-controls="usuario"
+              />
+              <span>Habilitar cambio de usuario</span>
+            </label>
+          )}
           <Inputs
             label="Usuario"
             type={tipoUsuario}
@@ -111,7 +131,7 @@ export const FormularioInfoUsuario = ({
             required
             readonly={false}
             error={tieneError("usuario") ? getError("usuario") : null}
-            disabled={carga.guardar}
+            disabled={carga.guardar || (esAlumno && !edicionUsuarioHabilitada)}
           />
         </div>
 

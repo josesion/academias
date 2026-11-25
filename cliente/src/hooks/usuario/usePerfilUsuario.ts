@@ -112,21 +112,18 @@ export const useLogicaPerfil = (config: PropsPerfil) => {
         });
     }, []);
 
+    /** Habilita o cancela la edición del usuario; el reducer restaura el valor original al cancelar. */
+    const handleCambiarEdicionUsuario = useCallback((habilitada: boolean) => {
+        dispatch({ type: "SET_EDICION_USUARIO", payload: habilitada });
+    }, []);
+
     /**
      * Valida campos obligatorios y envía el PUT.
      * Maneja: loading, errores de validación, errores del server, éxito.
      * Se llama desde el botón Guardar (onClick) — el componente pone e.preventDefault() en el form.
      *
-     * Por rol (spec 036): para alumno `correo` no es obligatorio (se filtra aquí,
-     * sin tocar el reducer) y el payload siempre lleva `correo` = valor del
-     * campo "usuario".
-     *
-     * Decisión #10 (spec 036, Fase 7 — revierte la decisión #4): para alumno el
-     * campo "usuario" **sí** se valida con la regex de email **antes** de
-     * cualquier request (el payload de alumno siempre manda `correo` = usuario,
-     * así que el server rechazaría igual un usuario que no es email). Si no
-     * matchea, se corta con error en el campo "usuario" + alerta global, sin
-     * llamar al servicio.
+     * Para alumnos, el usuario y el correo solo se validan y envían si se habilitó
+     * su edición y el valor cambió respecto del perfil cargado.
      *
      * Además, el handler de errores contempla el código `VALIDATION_ERROR`
      * leyendo `errorsDetails` (type guard defensivo): si el server manda
@@ -136,11 +133,17 @@ export const useLogicaPerfil = (config: PropsPerfil) => {
      */
     const guardarPerfil = async () => {
         const f = state.formulario;
+        const datosOriginales = state.datos;
+        const usuario = f.usuario.value.trim();
+        const usuarioCambiado = Boolean(datosOriginales && usuario !== datosOriginales.usuario);
+        const cambioUsuarioAlumnoAutorizado =
+            esAlumno && state.edicionUsuarioHabilitada && usuarioCambiado;
 
-        // Validación obligatoria en cliente (usuario y correo; para alumno el
-        // correo NO aplica porque es el propio usuario — el reducer no se toca)
+        // El usuario de alumno solo es obligatorio cuando se autorizó y modificó.
         const obligatorios = CAMPOS_OBLIGATORIOS.filter(
-            (c) => !(esAlumno && c.campo === "correo")
+            (c) =>
+                !(esAlumno && c.campo === "correo") &&
+                !(esAlumno && c.campo === "usuario" && !cambioUsuarioAlumnoAutorizado)
         );
         const faltantes = obligatorios.filter((c) => !f[c.campo].value.trim());
 
@@ -152,11 +155,8 @@ export const useLogicaPerfil = (config: PropsPerfil) => {
             return;
         }
 
-        // Spec 036 (decisión #10, Fase 7): para alumno el campo "usuario" debe
-        // ser un correo electrónico válido. El payload de alumno SIEMPRE manda
-        // `correo` = usuario, así que si el usuario no es email el server
-        // respondería VALIDATION_ERROR: se corta acá, sin request.
-        if (esAlumno && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.usuario.value.trim())) {
+        // El formato se valida solo para un cambio de usuario autorizado de alumno.
+        if (cambioUsuarioAlumnoAutorizado && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(usuario)) {
             dispatch({
                 type: "SET_ERROR_CAMPO",
                 payload: { campo: "usuario", valor: "El usuario debe ser un correo electrónico válido" },
@@ -259,14 +259,15 @@ export const useLogicaPerfil = (config: PropsPerfil) => {
             };
 
             // Solo enviar campos que cambiaron (el server ignora undefined)
-            const datosOriginales = state.datos;
             if (datosOriginales) {
-                if (f.usuario.value.trim() !== datosOriginales.usuario) {
-                    payload.nuevo_usuario = f.usuario.value.trim();
+                if (!esAlumno && usuarioCambiado) {
+                    payload.nuevo_usuario = usuario;
                 }
-                // Alumno: el campo "correo" está oculto, mantiene el valor del GET
-                // y NO participa en la comparación (spec 036) — su valor se fuerza
-                // más abajo con el campo "usuario".
+                // Alumno: usuario y correo se modifican juntos solo con autorización.
+                if (cambioUsuarioAlumnoAutorizado) {
+                    payload.nuevo_usuario = usuario;
+                    payload.correo = usuario;
+                }
                 if (!esAlumno && f.correo.value.trim() !== (datosOriginales.correo ?? "")) {
                     payload.correo = f.correo.value.trim();
                 }
@@ -279,13 +280,11 @@ export const useLogicaPerfil = (config: PropsPerfil) => {
             }
 
             // Verificar si hay al menos un cambio real para enviar.
-            // El "correo" que se fuerza para alumno NO cuenta como cambio:
-            // sin ningún otro cambio sigue cortando con "No hay cambios para guardar".
-            const hayCambiosReales = 
+            const hayCambiosReales =
                 payload.nuevo_usuario !== undefined ||
+                payload.correo !== undefined ||
                 payload.celular !== undefined ||
-                payload.nueva_contrasena !== undefined ||
-                (!esAlumno && payload.correo !== undefined);
+                payload.nueva_contrasena !== undefined;
 
             if (!hayCambiosReales) {
                 dispatch({
@@ -294,13 +293,6 @@ export const useLogicaPerfil = (config: PropsPerfil) => {
                 });
                 dispatch({ type: "SET_CARGA_GUARDAR", payload: false });
                 return;
-            }
-
-            // Spec 036 (decisión #1): para alumno SIEMPRE se envía
-            // correo = valor del campo "usuario", en todo PUT (aunque solo
-            // cambie celular o contraseña). Sincroniza alumnos antiguos.
-            if (esAlumno) {
-                payload.correo = f.usuario.value.trim();
             }
 
             const resultado = await config.servicios.putMiPerfil(payload);
@@ -418,6 +410,7 @@ export const useLogicaPerfil = (config: PropsPerfil) => {
     return {
         state,
         cachearFormulario,
+        handleCambiarEdicionUsuario,
         guardarPerfil,
         limpiarExito,
         // Helpers para el componente

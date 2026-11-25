@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { RutasProtegidasContext } from "../../../contexto/protectRutas";
 import { setListadoAsistencias } from "../../../hookNegocios/listadoAsistencias";
 import { formatearFechaCorta } from "../../../utils/fecha";
 
@@ -169,6 +171,9 @@ const contarPorEstado = (
  * @returns El listado con sus filtros, estados y paginación.
  */
 export const ListadoAsistenciasPage = () => {
+  const { rol } = useContext(RutasProtegidasContext);
+  const mostrarFiltroNivel = rol?.rubro === "baile";
+
   const {
     state,
     opcionesDia,
@@ -285,20 +290,22 @@ export const ListadoAsistenciasPage = () => {
             />
           </div>
 
-          <div className="listado_asistencias_campo">
-            <label className="listado_asistencias_label" htmlFor="id_nivel">
-              Nivel
-            </label>
-            <SelectorOpt
-              categorias={catalogos.niveles}
-              itemKey="id"
-              itemLabel="nivel"
-              name="id_nivel"
-              value={filtroData.id_nivel}
-              labelDefault="Todos los niveles"
-              onChangeSelector={handleChangeFiltro}
-            />
-          </div>
+          {mostrarFiltroNivel && (
+            <div className="listado_asistencias_campo">
+              <label className="listado_asistencias_label" htmlFor="id_nivel">
+                Nivel
+              </label>
+              <SelectorOpt
+                categorias={catalogos.niveles}
+                itemKey="id"
+                itemLabel="nivel"
+                name="id_nivel"
+                value={filtroData.id_nivel}
+                labelDefault="Todos los niveles"
+                onChangeSelector={handleChangeFiltro}
+              />
+            </div>
+          )}
 
           <div className="listado_asistencias_campo">
             <label

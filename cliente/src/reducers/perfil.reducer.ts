@@ -58,6 +58,7 @@ export interface PerfilTipado {
     formulario: FormularioPerfil;
 
     // UI
+    edicionUsuarioHabilitada: boolean;
     carga: {
         inicial: boolean;    // GET inicial
         guardar: boolean;    // PUT submit
@@ -76,6 +77,7 @@ export interface PerfilTipado {
 
 export const initialPerfil = (): PerfilTipado => ({
     datos: null,
+    edicionUsuarioHabilitada: false,
     formulario: {
         usuario: { name: "usuario", value: "" },
         nombre: { name: "nombre", value: "" },
@@ -110,6 +112,7 @@ export type PerfilAction =
 
     // Formulario
     | { type: "SET_CAMPO_FORM"; payload: { campo: CampoFormularioKey; valor: string } }
+    | { type: "SET_EDICION_USUARIO"; payload: boolean }
     | { type: "RESET_FORM" }
     | { type: "SET_ERROR_CAMPO"; payload: { campo: CampoFormularioKey; valor: string | null } }
 
@@ -157,6 +160,7 @@ export const PerfilReducers = (
                     nueva_contrasena: { name: "nueva_contrasena", value: "" },
                     confirmar_contrasena: { name: "confirmar_contrasena", value: "" },
                 },
+                edicionUsuarioHabilitada: false,
                 carga: { ...state.carga, inicial: false },
                 error: { ...state.error, inicial: null },
             };
@@ -178,6 +182,28 @@ export const PerfilReducers = (
         /* ==================================================================
            FORMULARIO
            ================================================================== */
+
+        case "SET_EDICION_USUARIO": {
+            const nuevosErroresCampo = { ...state.error.campo };
+            delete nuevosErroresCampo.usuario;
+
+            return {
+                ...state,
+                edicionUsuarioHabilitada: action.payload,
+                formulario: !action.payload && state.datos
+                    ? {
+                        ...state.formulario,
+                        usuario: { name: "usuario", value: state.datos.usuario },
+                    }
+                    : state.formulario,
+                error: {
+                    ...state.error,
+                    guardar: null,
+                    campo: nuevosErroresCampo,
+                },
+                exito: false,
+            };
+        }
 
         case "SET_CAMPO_FORM": {
             const { campo, valor } = action.payload;
@@ -205,6 +231,7 @@ export const PerfilReducers = (
         case "RESET_FORM":
             return {
                 ...state,
+                edicionUsuarioHabilitada: false,
                 formulario: initialPerfil().formulario,
                 error: {
                     ...state.error,
@@ -267,6 +294,7 @@ export const PerfilReducers = (
             const r = action.payload;
             return {
                 ...state,
+                edicionUsuarioHabilitada: false,
                 datos: state.datos
                     ? { ...state.datos, usuario: r.usuario, rol: r.rol, id_escuela: r.id_escuela }
                     : null,
