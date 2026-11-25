@@ -241,6 +241,52 @@ const encabezadoClases = ( id_escuela : number)
 
 };
 
+/**
+ * Obtiene las clases Gym que están en curso, con la misma forma de respuesta
+ * que el encabezado usado por el panel de Baile.
+ *
+ * @param {number} id_escuela - Escuela autenticada a consultar.
+ * @returns {Promise<TipadoData<ResultClase[]>>} Clases Gym en curso.
+ */
+const encabezadoClasesGym = ( id_escuela : number)
+:Promise<TipadoData<ResultClase[]>> =>{
+    const sql = `SELECT
+                    hg.id AS id_clase,
+                    COALESCE(tc.tipo, 'Sin tipo') AS nombre_clase,
+                    CONCAT(hg.hora_inicio, ' - ', hg.hora_fin) AS horario,
+                    COALESCE(NULLIF(CONCAT_WS(' ', p.nombre, p.apellido), ''), 'Sin profesor') AS nombre_profesor,
+                    COALESCE(s.nombre, 'Sin sala') AS sala
+                FROM horarios_gym hg
+                LEFT JOIN tipo_clase tc ON tc.id = hg.id_tipo_clase
+                LEFT JOIN profesores p ON p.dni = hg.dni_profesor
+                LEFT JOIN salas s ON s.id = hg.id_sala AND s.id_escuela = hg.id_escuela
+                WHERE hg.id_escuela = ?
+                AND hg.estado = 'activos'
+                AND hg.vigente = 1
+                AND hg.dia_semana = CASE LOWER(DAYNAME(CURDATE()))
+                    WHEN 'monday' THEN 'lunes'
+                    WHEN 'tuesday' THEN 'martes'
+                    WHEN 'wednesday' THEN 'miercoles'
+                    WHEN 'thursday' THEN 'jueves'
+                    WHEN 'friday' THEN 'viernes'
+                    WHEN 'saturday' THEN 'sabado'
+                    WHEN 'sunday' THEN 'domingo'
+                END
+                AND (
+                    (CAST(hg.hora_inicio AS TIME) < CAST(hg.hora_fin AS TIME) AND CAST(NOW() AS TIME) BETWEEN CAST(hg.hora_inicio AS TIME) AND CAST(hg.hora_fin AS TIME))
+                    OR
+                    (CAST(hg.hora_inicio AS TIME) > CAST(hg.hora_fin AS TIME) AND (CAST(NOW() AS TIME) >= CAST(hg.hora_inicio AS TIME) OR CAST(NOW() AS TIME) < CAST(hg.hora_fin AS TIME)))
+                )
+                ORDER BY CAST(hg.hora_inicio AS TIME) ASC;`;
+
+    return listarEntidadSinPaginacion({
+        entidad: "encabezado_clases",
+        valores: [id_escuela],
+        slqListado: sql,
+        estado: "en curso",
+    });
+};
+
 
 export interface ResultAsistencia {
    nombre : string , apellido : string , estado : string , id_horario_clase : number
@@ -291,6 +337,36 @@ const asistenciaClases = ( id_horarios : number[] )
 
 };
 
+/**
+ * Obtiene los alumnos presentes en los horarios Gym indicados.
+ *
+ * @param {number[]} id_horarios - IDs de `horarios_gym` en curso.
+ * @param {number} id_escuela - Escuela autenticada a consultar.
+ * @returns {Promise<TipadoData<ResultAsistencia[]>>} Asistencias con el ID
+ *   del horario Gym expuesto como `id_horario_clase` para el contrato actual.
+ */
+const asistenciaClasesGym = ( id_horarios : number[], id_escuela: number )
+:Promise<TipadoData<ResultAsistencia[]>> =>{
+    const placeholders = id_horarios.map(() => '?').join(', ');
+    const sql = `SELECT
+                    a.nombre,
+                    a.apellido,
+                    ast.estado,
+                    ast.id_horario_gym AS id_horario_clase
+                FROM asistencias ast
+                INNER JOIN alumnos a ON ast.dni_alumno = a.dni_alumno
+                WHERE ast.id_horario_gym IN (${placeholders})
+                AND ast.id_escuela = ?
+                AND ast.fecha = CURDATE();`;
+
+    return listarEntidadSinPaginacion({
+        entidad: "asistencias",
+        estado: "de alumnos presentes",
+        slqListado: sql,
+        valores: [...id_horarios, id_escuela],
+    });
+};
+
 
 export interface VencimientoEscuela {
   id_escuela: number;
@@ -325,6 +401,8 @@ export const  method = {
     metricasVencimientos : tryCatchDatos( metricasVencimientos ),
     metricasVencimientosMesAnterior : tryCatchDatos( metricasVencimientosMesAnterior ),
     encabezadoClases   : tryCatchDatos( encabezadoClases ),
+    encabezadoClasesGym : tryCatchDatos( encabezadoClasesGym ),
     asistenciaClases : tryCatchDatos( asistenciaClases ),
+    asistenciaClasesGym : tryCatchDatos( asistenciaClasesGym ),
     fechaVencimiento : tryCatchDatos( fechaVencimiento ),
 };

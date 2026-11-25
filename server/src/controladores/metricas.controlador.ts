@@ -48,10 +48,11 @@ const encabezadoClases = async ( req : Request , res : Response ) =>{
 
     const data = { 
         id_escuela : req.usuario?.id_escuela || 0,
-        tipo : req.usuario?.tipo || "basico"
+        tipo : req.usuario?.tipo || "basico",
+        rubro_escuela : req.usuario?.rubro ?? null,
     };
 
-    await handleControladores<{ id_escuela : number, tipo: string }, ResultClase[]>(
+    await handleControladores<{ id_escuela : number, tipo: string, rubro_escuela: string | null }, ResultClase[]>(
         res, data , servicioMetrica.encabezadoClases , MAPA_METRICAS_CLASES
     );
 };
@@ -70,10 +71,11 @@ const asistenciaClases = async (  req : Request , res : Response  ) =>{
      
      const data = { 
         id_escuela : req.usuario?.id_escuela || 0,
-        tipo : req.usuario?.tipo || "basico"
+        tipo : req.usuario?.tipo || "basico",
+        rubro_escuela : req.usuario?.rubro ?? null,
      };
      
-     await  handleControladores<{ id_escuela : number, tipo: string }, ResultClaseConAsistencia[]>(
+     await  handleControladores<{ id_escuela : number, tipo: string, rubro_escuela: string | null }, ResultClaseConAsistencia[]>(
         res, data  , servicioMetrica.asistenciaClases ,MAPA_METRICAS_ASISTENCIAS
      ); 
 };

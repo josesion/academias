@@ -28,13 +28,15 @@ export const AsistenciaSchema = z.object({
 export const ClaseActualSchema = z.object({
     id_escuela: z.number().int().positive(),    
     estado : EstadoEnum,
-    dia : DiaSemanaEnum 
+    dia : DiaSemanaEnum,
+    rubro_escuela: z.string().nullable().optional(),
 });
 
 export const ClaseProximaSchema = z.object({
     id_escuela: z.number().int().positive(),    
     estado : EstadoEnum, 
-    dia : DiaSemanaEnum
+    dia : DiaSemanaEnum,
+    rubro_escuela: z.string().nullable().optional(),
 });
 
 
@@ -53,6 +55,7 @@ export const AsistenciaManualSchema = z.object({
     id_inscripcion: z.coerce.number().int().positive(),
     dni_alumno: z.coerce.number().int().positive(),
     estado: EstadoEnum,
+    rubro_escuela: z.string().nullable().optional(),
 });
 
 export type AsistenciaManualInputs = z.infer<typeof AsistenciaManualSchema>;
@@ -66,6 +69,7 @@ export const HorarioManualSchema = z.object({
     id_horario_clase: z.coerce.number().int().positive(),
     estado: EstadoEnum,
     dia: DiaSemanaEnum,
+    rubro_escuela: z.string().nullable().optional(),
 });
 
 export type HorarioManualInputs = z.infer<typeof HorarioManualSchema>;
@@ -132,6 +136,7 @@ export type ListadoAsistenciasInputs = z.infer<typeof ListadoAsistenciasSchema>;
 export const HorariosAsistenciaSchema = z.object({
     id_escuela: z.coerce.number().int().positive(),
     fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Formato YYYY-MM-DD requerido"),
+    rubro_escuela: z.string().nullable().optional(),
 });
 
 export type HorariosAsistenciaInputs = z.infer<typeof HorariosAsistenciaSchema>;

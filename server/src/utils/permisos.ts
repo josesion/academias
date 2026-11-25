@@ -16,6 +16,8 @@ declare global {
         id: number;
         rol: string;
         id_escuela: number;
+        /** Rubro de la escuela, consultado desde la BD al validar el usuario. */
+        rubro?: string;
         tipo : string
         flayer : number
         /** Login del usuario. OpcIONAL a propósito: los tokens emitidos antes
@@ -78,6 +80,7 @@ const validarPermiso = tryCatch(async (req: Request, res: Response, next: NextFu
                     id: usuario.id,
                     rol: usuario.rol,
                     id_escuela: usuario.id_escuela,
+                    rubro: id.data?.rubro,
                     tipo : usuario.tipo,
                     flayer : usuario.flayer,
                     usuario: nombreUsuario

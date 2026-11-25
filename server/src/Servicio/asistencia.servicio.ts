@@ -6,6 +6,7 @@ import { tryCatchDatos } from "../utils/tryCatchBD";
 import { method as asistenciaData, ListadoAsistenciaRow } from "../data/asistencia.data";
 import { method as inscripcionData } from "../data/inscripciones.data";
 import { method as horarioData  } from "../data/horarios.data"
+import { method as horarioGymData } from "../data/horarios_gym.data";
 import { method as usuarioData } from "../data/usuario.data";
 // ──────────────────────────────────────────────────────────────
 // Sección de Tipados
@@ -91,7 +92,11 @@ import {  ResulClases_curso_proxima, ResultadoClaseEnCruso , ResultadoClaseProxi
  *   code: "TRANSACCION_OK"
  * }
  */
-const altaAsistencia = async( verificacion : VerificarInscripcionInput , asistencia : AsistenciaInputs ) 
+const altaAsistencia = async(
+    verificacion : VerificarInscripcionInput,
+    asistencia : AsistenciaInputs,
+    rubro_escuela?: string | null
+)
 : Promise<TipadoData<{idAsistencia : number, clasesRestantes : number}>>=> {
    
     const dataVerificacionInsc : VerificarInscripcionInput = VerificarInscripcionSchema.parse(verificacion);
@@ -112,7 +117,7 @@ const altaAsistencia = async( verificacion : VerificarInscripcionInput , asisten
 
         case  'INSCRIPCION_EXISTE' : {
               //logica de ventana de horario
-            const ventanaTiempo = await asistenciaData.ventanaAsistencia( dataAsistencia.id_horario_clase);
+            const ventanaTiempo = await asistenciaData.ventanaAsistencia(dataAsistencia.id_horario_clase, rubro_escuela);
             //console.log("ventana",ventanaTiempo)
             if( ventanaTiempo.code === 'HORARIO_NO_EXISTE' ){
                 // se esta queirendo inscribir  en un horario q no existe o fuera de la ventana de tiempo permitida 
@@ -123,7 +128,11 @@ const altaAsistencia = async( verificacion : VerificarInscripcionInput , asisten
                 };    
             };
             if( ventanaTiempo.code === 'HORARIO_EXISTE' ){
-                const verificarDobleAsistencia = await asistenciaData.dobleAsitencia(dataVerificacionInsc.id_inscripcion , dataAsistencia.id_horario_clase);
+                const verificarDobleAsistencia = await asistenciaData.dobleAsitencia(
+                    dataVerificacionInsc.id_inscripcion,
+                    dataAsistencia.id_horario_clase,
+                    rubro_escuela
+                );
             
                 if( verificarDobleAsistencia.code === "ASISTENCIA_EXISTE" ){
                     const identificador = dataVerificacionInsc.pin_asistencia ?? String(dataVerificacionInsc.dni_alumno ?? "desconocido");
@@ -135,7 +144,11 @@ const altaAsistencia = async( verificacion : VerificarInscripcionInput , asisten
                 };
                 if( verificarDobleAsistencia.code === "ASISTENCIA_NO_EXISTE" ){
                     // Verificar si hay solapamiento temporal con otra clase del día
-                    const verificarSolapamiento = await asistenciaData.solapamientoHorario(dataVerificacionInsc.id_inscripcion, dataAsistencia.id_horario_clase);
+                    const verificarSolapamiento = await asistenciaData.solapamientoHorario(
+                        dataVerificacionInsc.id_inscripcion,
+                        dataAsistencia.id_horario_clase,
+                        rubro_escuela
+                    );
 
                     if( verificarSolapamiento.code === "ASISTENCIA_EXISTE" ){
                         const identificador = dataVerificacionInsc.pin_asistencia ?? String(dataVerificacionInsc.dni_alumno ?? "desconocido");
@@ -147,7 +160,11 @@ const altaAsistencia = async( verificacion : VerificarInscripcionInput , asisten
                     };
 
                     if( verificarSolapamiento.code === "ASISTENCIA_NO_EXISTE" ){
-                        const asistenciaResultado = await asistenciaData.asistencia( dataVerificacionInsc, dataAsistencia);
+                        const asistenciaResultado = await asistenciaData.asistencia(
+                            dataVerificacionInsc,
+                            dataAsistencia,
+                            rubro_escuela
+                        );
             
                         if (asistenciaResultado.code === "TRANSACCION_FALLIDA"){
                             return {
@@ -233,7 +250,12 @@ const fechaAsistencia = async( data : ClasesActualInputs)
     const dias = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
     const diaHoy = dias[new Date().getDay()];
 
-    const verificacionFechas_en_curso : ClasesActualInputs =ClaseActualSchema.parse({id_escuela : data.id_escuela, estado : data.estado , dia : diaHoy});
+    const verificacionFechas_en_curso : ClasesActualInputs = ClaseActualSchema.parse({
+        id_escuela: data.id_escuela,
+        estado: data.estado,
+        dia: diaHoy,
+        rubro_escuela: data.rubro_escuela,
+    });
     const clase_en_curso  = await asistenciaData.claseEnCurso(verificacionFechas_en_curso);
   
     let clase_actual : ResultadoClaseEnCruso[] | ResultErrorAsistencia = { error : null , message : null , code : null};
@@ -249,7 +271,12 @@ const fechaAsistencia = async( data : ClasesActualInputs)
         clase_actual = clase_en_curso.data;
     }
    
-  const verificaionFechas_proxima_clase : ClasesProximaInputs = ClaseProximaSchema.parse({ id_escuela : data.id_escuela, estado : data.estado , dia : diaHoy }); 
+  const verificaionFechas_proxima_clase : ClasesProximaInputs = ClaseProximaSchema.parse({
+      id_escuela: data.id_escuela,
+      estado: data.estado,
+      dia: diaHoy,
+      rubro_escuela: data.rubro_escuela,
+  });
   const proxima_Clase = await asistenciaData.proximaClase(verificaionFechas_proxima_clase); 
 
   if (proxima_Clase.error || !proxima_Clase.data || proxima_Clase.data.length === 0) {
@@ -299,14 +326,20 @@ const fechaAsistencia = async( data : ClasesActualInputs)
  */
 export const dataAsistenciaServicio = async( data : DataAlumnoVigenteInputs) 
 : Promise<TipadoData<ResultDataAsistencia>> => {
-     const { id_escuela , pin_asistencia, estado} = data;
+     const { id_escuela , pin_asistencia, estado, rubro_escuela} = data;
 
      const dias = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
      const diaHoy = dias[new Date().getDay()];
 
 
     // primero verifico si tiene plan activos
-    const verificardata : DataAlumnoVigenteInputs = DataAlumnoVigenteSchema.parse({ id_escuela : id_escuela , pin_asistencia : pin_asistencia , estado : estado , dia : diaHoy });
+    const verificardata : DataAlumnoVigenteInputs = DataAlumnoVigenteSchema.parse({
+        id_escuela,
+        pin_asistencia,
+        estado,
+        dia: diaHoy,
+        rubro_escuela,
+    });
     const planResult = await inscripcionData.verificarPlanAsistencia(verificardata);
 
     if ( planResult.code === 'INSCRIPCION_NO_EXISTE' ){
@@ -320,7 +353,9 @@ export const dataAsistenciaServicio = async( data : DataAlumnoVigenteInputs)
 
         // segundo veo si existe un horario justo en el momento actual
         // Ahora devuelve un array: puede haber múltiples clases simultáneas en salas distintas
-        const dataAsisntenciaResult = await horarioData.dataHorarioAsistencia(verificardata);
+        const dataAsisntenciaResult = rubro_escuela === "gym"
+            ? await horarioGymData.dataHorarioAsistenciaGym(verificardata)
+            : await horarioData.dataHorarioAsistencia(verificardata);
 
         if ( dataAsisntenciaResult.code === "HORARIO_ASISTENCIA_LISTED"){
             const horarios = dataAsisntenciaResult.data ?? [];
@@ -441,6 +476,7 @@ const altaAsistenciaManual = async( asistencia : AsistenciaManualInputs )
                 estado : dataAsistencia.estado,
                 dia : diaHoy,
                 id_horario_clase : dataAsistencia.id_horario_clase,
+                rubro_escuela: dataAsistencia.rubro_escuela,
             });
 
             if( horarioValido.code === 'HORARIO_NO_EXISTE' ){
@@ -451,7 +487,11 @@ const altaAsistenciaManual = async( asistencia : AsistenciaManualInputs )
                 };
             };
 
-            const verificarDobleAsistencia = await asistenciaData.dobleAsitencia( dataVerificacionInsc.id_inscripcion , dataAsistencia.id_horario_clase);
+            const verificarDobleAsistencia = await asistenciaData.dobleAsitencia(
+                dataVerificacionInsc.id_inscripcion,
+                dataAsistencia.id_horario_clase,
+                dataAsistencia.rubro_escuela
+            );
 
             if( verificarDobleAsistencia.code === "ASISTENCIA_EXISTE" ){
                 return {
@@ -462,7 +502,11 @@ const altaAsistenciaManual = async( asistencia : AsistenciaManualInputs )
             };
 
             // Verificar si hay solapamiento temporal con otra clase del día
-            const verificarSolapamiento = await asistenciaData.solapamientoHorario(dataVerificacionInsc.id_inscripcion, dataAsistencia.id_horario_clase);
+            const verificarSolapamiento = await asistenciaData.solapamientoHorario(
+                dataVerificacionInsc.id_inscripcion,
+                dataAsistencia.id_horario_clase,
+                dataAsistencia.rubro_escuela
+            );
 
             if( verificarSolapamiento.code === "ASISTENCIA_EXISTE" ){
                 return {
@@ -472,7 +516,11 @@ const altaAsistenciaManual = async( asistencia : AsistenciaManualInputs )
                 };
             };
 
-            const asistenciaResultado = await asistenciaData.asistencia( dataVerificacionInsc, { id_horario_clase : dataAsistencia.id_horario_clase });
+            const asistenciaResultado = await asistenciaData.asistencia(
+                dataVerificacionInsc,
+                { id_horario_clase: dataAsistencia.id_horario_clase },
+                dataAsistencia.rubro_escuela
+            );
 
             if (asistenciaResultado.code === "TRANSACCION_FALLIDA"){
                 return {
@@ -541,18 +589,25 @@ const buscarAlumnoServicio = async ( data : BuscarAlumnoInputs )
  *    sin `paginacion` cuando no hay filas; aca se transforma en un 200 con
  *    `data: []` (la pantalla necesita listar un rango vacio, no un 404).
  *
- * @param {ListadoAsistenciasInputs} parametros - Filtros crudos del controlador
- *   (`id_escuela` sale del token, nunca de la query).
+ * @param {ListadoAsistenciasInputs & { rubro_escuela: string | null }} parametros
+ *   - Filtros del controlador; escuela y rubro salen del contexto autenticado,
+ *   nunca de la query.
  * @returns {Promise<TipadoData<ListadoAsistenciaRow[]>>} Listado paginado.
  * @returns.code ASISTENCIAS_LISTADAS - Hay filas o el rango no tiene ninguna.
  * @returns.code ERROR_SERVIDOR - Falla inesperada de la base.
  */
-const listadoAsistenciasServicio = async( parametros : ListadoAsistenciasInputs )
+const listadoAsistenciasServicio = async(
+    parametros : ListadoAsistenciasInputs & { rubro_escuela: string | null }
+)
 : Promise<TipadoData<ListadoAsistenciaRow[]>> => {
     const data : ListadoAsistenciasInputs = ListadoAsistenciasSchema.parse(parametros);
     const offset : number = (data.pagina - 1) * data.limit;
 
-    const resultado = await asistenciaData.listadoAsistencias({ ...data, offset });
+    const resultado = await asistenciaData.listadoAsistencias({
+        ...data,
+        rubro_escuela: parametros.rubro_escuela,
+        offset,
+    });
    
     if ( resultado.code === "NO_ACTIVE_ASISTENCIAS" ) {
         // Rango sin datos: es un exito para la pantalla (200 + lista vacia).
@@ -623,7 +678,9 @@ const horariosAsistenciaServicio = async( parametros : HorariosAsistenciaInputs 
 : Promise<TipadoData<HorarioConAlumnos[]>> => {
     const data : HorariosAsistenciaInputs = HorariosAsistenciaSchema.parse(parametros);
 
-    const resultado = await asistenciaData.horariosConAsistencias(data);
+    const resultado = data.rubro_escuela === "gym"
+        ? await asistenciaData.horariosConAsistenciasGym(data)
+        : await asistenciaData.horariosConAsistencias(data);
 
     if (resultado.code === "NO_ACTIVE_HORARIOS_ASISTENCIA") {
         return {
@@ -706,7 +763,8 @@ const horariosAsistenciaServicio = async( parametros : HorariosAsistenciaInputs 
 const altaAsistenciaQR = async(
     asistencia: AsistenciaQRInputs,
     id_usuario: number,
-    id_escuela: number
+    id_escuela: number,
+    rubro_escuela?: string | null
 ): Promise<TipadoData<{ idAsistencia: number; clasesRestantes: number }>> => {
 
     // 1. Resuelve el DNI del alumno a partir del id_usuario del token
@@ -747,6 +805,7 @@ const altaAsistenciaQR = async(
         estado: "activos",
         dia: diaHoy,
         id_horario_clase: asistencia.id_horario_clase,
+        rubro_escuela,
     });
 
     if (horarioValido.code === "HORARIO_NO_EXISTE") {
@@ -758,7 +817,11 @@ const altaAsistenciaQR = async(
     }
 
     // 4. Bloquea doble asistencia
-    const dobleAsistencia = await asistenciaData.dobleAsitencia(id_inscripcion, asistencia.id_horario_clase);
+    const dobleAsistencia = await asistenciaData.dobleAsitencia(
+        id_inscripcion,
+        asistencia.id_horario_clase,
+        rubro_escuela
+    );
     if (dobleAsistencia.code === "ASISTENCIA_EXISTE") {
         return {
             error: true,
@@ -768,7 +831,11 @@ const altaAsistenciaQR = async(
     }
 
     // 5. Bloquea solapamiento horario
-    const solapamiento = await asistenciaData.solapamientoHorario(id_inscripcion, asistencia.id_horario_clase);
+    const solapamiento = await asistenciaData.solapamientoHorario(
+        id_inscripcion,
+        asistencia.id_horario_clase,
+        rubro_escuela
+    );
     if (solapamiento.code === "ASISTENCIA_EXISTE") {
         return {
             error: true,
@@ -787,7 +854,8 @@ const altaAsistenciaQR = async(
 
     const resultado = await asistenciaData.asistencia(
         dataVerificacionInsc,
-        { id_horario_clase: asistencia.id_horario_clase }
+        { id_horario_clase: asistencia.id_horario_clase },
+        rubro_escuela
     );
 
     if (resultado.code === "TRANSACCION_FALLIDA") {

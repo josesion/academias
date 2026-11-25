@@ -4,7 +4,9 @@ import { buscarExistenteEntidad } from "../hooks/buscarExistenteEntidad";
 import { listarEntidadSinPaginacion } from "../hooks/funcionListarSinPag";
 
 import { HorarioGymInput, HorarioGymCalendarioInput, ModHorarioGymInput, EliminarHorarioGymInput } from "../squemas/horarios_gym";
+import { DataHorarioAsistenciaInputs } from "../squemas/horarios_clases";
 import { ResultadoAltaHorarioGym, ResultCalendarioHorarioGym, ResultModHorarioGym, ResultEliminarHorarioGym } from "../tipados/horarios_gym";
+import { ResultadoDataHorarioAsitencia } from "../tipados/horarios";
 import { TipadoData } from "../tipados/tipado.data";
 
 const verificarSalaHorarioGym = async( data : HorarioGymInput)
@@ -191,6 +193,40 @@ const eliminarHorarioGym = async ( data : EliminarHorarioGymInput)
     });
 };
 
+/**
+ * Busca horarios Gym dentro de la ventana permitida para marcar asistencia.
+ *
+ * @param {DataHorarioAsistenciaInputs} data - Escuela, estado y día actuales.
+ * @returns {Promise<TipadoData<ResultadoDataHorarioAsitencia[]>>} Horarios
+ *   disponibles con el formato común del kiosco.
+ */
+const dataHorarioAsistenciaGym = async( data : DataHorarioAsistenciaInputs )
+: Promise<TipadoData<ResultadoDataHorarioAsitencia[]>> => {
+    const { id_escuela, estado, dia } = data;
+    const sql = `SELECT
+                    hg.id AS id_horario_en_clase,
+                    hg.hora_inicio,
+                    hg.hora_fin,
+                    COALESCE(tc.tipo, 'Sin tipo') AS nombre_clase,
+                    COALESCE(s.nombre, 'Sin sala') AS sala
+                FROM horarios_gym hg
+                LEFT JOIN tipo_clase tc ON tc.id = hg.id_tipo_clase
+                LEFT JOIN salas s ON s.id = hg.id_sala AND s.id_escuela = hg.id_escuela
+                WHERE hg.id_escuela = ?
+                  AND hg.estado = ?
+                  AND hg.vigente = 1
+                  AND hg.dia_semana = ?
+                  AND TIME_TO_SEC(TIMEDIFF(CAST(NOW() AS TIME), hg.hora_inicio)) BETWEEN -900 AND 1800
+                ORDER BY hg.hora_inicio ASC, s.nombre ASC;`;
+
+    return await listarEntidadSinPaginacion<ResultadoDataHorarioAsitencia>({
+        slqListado: sql,
+        valores: [id_escuela, estado, dia],
+        entidad: "horario_asistencia",
+        estado: "en la ventana horaria",
+    });
+};
+
 export const method = {
     altaHorarioGym : tryCatchDatos( altaHorarioGym ),
     modHorarioGym  : tryCatchDatos ( modHorarioGym ),
@@ -198,4 +234,5 @@ export const method = {
     verificarSalaHorarioGym : tryCatchDatos( verificarSalaHorarioGym ),
     verificarProfesorGym : tryCatchDatos( verificarProfesorGym ),
     calendarioGym   : tryCatchDatos( calendarioGym),
+    dataHorarioAsistenciaGym : tryCatchDatos( dataHorarioAsistenciaGym ),
 };

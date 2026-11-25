@@ -139,12 +139,17 @@ const estadoInscripcion =async ( data : VerificarInscripcionInput)
  * - La validación por `CURDATE()` asegura que solo se controle el día actual.
  * - Esta función debe ejecutarse **antes** de intentar insertar una asistencia.
  */
-const dobleAsitencia = async( id_inscripcion : number , id_horario_clase: number )
+const dobleAsitencia = async(
+    id_inscripcion : number,
+    id_horario_clase: number,
+    rubro_escuela?: string | null
+)
 : Promise<TipadoData<number>> =>{
+    const columnaHorario = rubro_escuela === "gym" ? "id_horario_gym" : "id_horario_clase";
     const sql : string =`SELECT 1
                         FROM asistencias
                         WHERE id_inscripcion = ?
-                        AND id_horario_clase = ?
+                        AND ${columnaHorario} = ?
                         AND fecha = CURDATE()
                         LIMIT 1;`; 
     const valores : unknown[]  = [ id_inscripcion , id_horario_clase];
@@ -182,15 +187,22 @@ const dobleAsitencia = async( id_inscripcion : number , id_horario_clase: number
  * - Se usa SELECT 1 únicamente para validar existencia.
  * - La validación por CURDATE() asegura que solo se controle el día actual.
  */
-const solapamientoHorario = async( id_inscripcion : number , id_horario_clase: number )
+const solapamientoHorario = async(
+    id_inscripcion : number,
+    id_horario_clase: number,
+    rubro_escuela?: string | null
+)
 : Promise<TipadoData<number>> =>{
+    const tablaHorarios = rubro_escuela === "gym" ? "horarios_gym" : "horarios_clases";
+    const columnaHorario = rubro_escuela === "gym" ? "id_horario_gym" : "id_horario_clase";
     const sql : string = `
         SELECT 1
         FROM asistencias a
-        INNER JOIN horarios_clases h_existente
-            ON a.id_horario_clase = h_existente.id
-        INNER JOIN horarios_clases h_nuevo
+        INNER JOIN ${tablaHorarios} h_existente
+            ON a.${columnaHorario} = h_existente.id
+        INNER JOIN ${tablaHorarios} h_nuevo
             ON h_nuevo.id = ?
+            AND h_nuevo.id_escuela = h_existente.id_escuela
         WHERE a.id_inscripcion = ?
         AND a.fecha = CURDATE()
         AND CAST(h_nuevo.hora_inicio AS TIME) < CAST(h_existente.hora_fin AS TIME)
@@ -236,10 +248,14 @@ const solapamientoHorario = async( id_inscripcion : number , id_horario_clase: n
  * // Clase a las 21:00
  * // Ventana válida: 20:45 → 21:30
  */
-const ventanaAsistencia = async( id_horario_clase : number) 
+const ventanaAsistencia = async(
+    id_horario_clase : number,
+    rubro_escuela?: string | null
+)
 : Promise<TipadoData<number>> =>{
+    const tablaHorarios = rubro_escuela === "gym" ? "horarios_gym" : "horarios_clases";
     const sql : string = `SELECT 1
-                            FROM horarios_clases
+                            FROM ${tablaHorarios}
                             WHERE id = ?
                             AND NOW() BETWEEN
                             DATE_SUB(
@@ -339,11 +355,16 @@ const ventanaAsistencia = async( id_horario_clase : number)
  *   code: "TRANSACCION_OK"
  * }
  */
-const asistenciaAlta = async( verificacion : VerificarInscripcionInput, asistencia : AsistenciaInputs ) 
+const asistenciaAlta = async(
+    verificacion : VerificarInscripcionInput,
+    asistencia : AsistenciaInputs,
+    rubro_escuela?: string | null
+)
 : Promise<TipadoData<{idAsistencia : number, clasesRestantes : number}>>=>{
 
     const {id_escuela, dni_alumno, pin_asistencia, id_inscripcion} = verificacion;
     const { id_horario_clase} = asistencia;
+    const esGym = rubro_escuela === "gym";
 
     // Si no se envió dni_alumno pero sí pin_asistencia, resolver el DNI desde la BD
     let dniParaGuardar = dni_alumno;
@@ -367,32 +388,53 @@ const asistenciaAlta = async( verificacion : VerificarInscripcionInput, asistenc
 
     // Foto del horario (spec 048): lo que el horario dice HOY, para congelarlo
     // en la asistencia. Los textos quedan copiados, no referenciados.
-    const sqlFotoHorario : string = `SELECT
-                                        hc.id_nivel,
-                                        hc.id_tipo_clase,
-                                        hc.dni_profesor,
-                                        hc.dia_semana,
-                                        TIME(hc.hora_inicio) AS hora_inicio,
-                                        TIME(hc.hora_fin)    AS hora_fin,
-                                        NULLIF(TRIM(CONCAT(IFNULL(p.nombre, ''), ' ', IFNULL(p.apellido, ''))), '') AS nombre_profesor,
-                                        n.nivel,
-                                        tc.tipo              AS tipo_clase,
-                                        hc.id_sala,
-                                        s.nombre             AS sala
-                                    FROM horarios_clases hc
-                                    LEFT JOIN profesores p   ON p.dni = hc.dni_profesor
-                                    LEFT JOIN niveles n      ON n.id = hc.id_nivel
-                                    LEFT JOIN tipo_clase tc  ON tc.id = hc.id_tipo_clase
-                                    LEFT JOIN salas s        ON s.id = hc.id_sala AND s.id_escuela = hc.id_escuela
-                                    WHERE hc.id = ?
-                                    AND hc.id_escuela = ?
-                                    LIMIT 1;`;
+    const sqlFotoHorario : string = esGym
+        ? `SELECT
+                NULL AS id_nivel,
+                hg.id_tipo_clase,
+                hg.dni_profesor,
+                hg.dia_semana,
+                TIME(hg.hora_inicio) AS hora_inicio,
+                TIME(hg.hora_fin) AS hora_fin,
+                NULLIF(TRIM(CONCAT(IFNULL(p.nombre, ''), ' ', IFNULL(p.apellido, ''))), '') AS nombre_profesor,
+                NULL AS nivel,
+                tc.tipo AS tipo_clase,
+                hg.id_sala,
+                s.nombre AS sala
+            FROM horarios_gym hg
+            LEFT JOIN profesores p ON p.dni = hg.dni_profesor
+            LEFT JOIN tipo_clase tc ON tc.id = hg.id_tipo_clase
+            LEFT JOIN salas s ON s.id = hg.id_sala AND s.id_escuela = hg.id_escuela
+            WHERE hg.id = ?
+              AND hg.id_escuela = ?
+            LIMIT 1;`
+        : `SELECT
+                hc.id_nivel,
+                hc.id_tipo_clase,
+                hc.dni_profesor,
+                hc.dia_semana,
+                TIME(hc.hora_inicio) AS hora_inicio,
+                TIME(hc.hora_fin) AS hora_fin,
+                NULLIF(TRIM(CONCAT(IFNULL(p.nombre, ''), ' ', IFNULL(p.apellido, ''))), '') AS nombre_profesor,
+                n.nivel,
+                tc.tipo AS tipo_clase,
+                hc.id_sala,
+                s.nombre AS sala
+            FROM horarios_clases hc
+            LEFT JOIN profesores p ON p.dni = hc.dni_profesor
+            LEFT JOIN niveles n ON n.id = hc.id_nivel
+            LEFT JOIN tipo_clase tc ON tc.id = hc.id_tipo_clase
+            LEFT JOIN salas s ON s.id = hc.id_sala AND s.id_escuela = hc.id_escuela
+            WHERE hc.id = ?
+              AND hc.id_escuela = ?
+            LIMIT 1;`;
 
     const sqlInsertarAsistencia : string = `INSERT INTO asistencias (
                                                 id_escuela,
                                                 dni_alumno,
                                                 id_inscripcion,
                                                 id_horario_clase,
+                                                id_horario_gym,
                                                 id_nivel,
                                                 id_tipo_clase,
                                                 dni_profesor,
@@ -408,7 +450,7 @@ const asistenciaAlta = async( verificacion : VerificarInscripcionInput, asistenc
                                                 estado
                                             )
                                             VALUES (
-                                                ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURDATE(), 'presente'
+                                                ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURDATE(), 'presente'
                                             );`;
 
     const sqlClasesRestantes : string = `SELECT
@@ -443,7 +485,8 @@ const asistenciaAlta = async( verificacion : VerificarInscripcionInput, asistenc
             id_escuela,
             dniParaGuardar,
             id_inscripcion,
-            id_horario_clase,
+            esGym ? null : id_horario_clase,
+            esGym ? id_horario_clase : null,
             foto.id_nivel,
             foto.id_tipo_clase,
             foto.dni_profesor,
@@ -538,15 +581,21 @@ const asistenciaAlta = async( verificacion : VerificarInscripcionInput, asistenc
 const clase_en_curso = async( data : ClasesActualInputs) 
 : Promise<TipadoData<ResultadoClaseEnCruso[]>> =>{
     const { id_escuela , estado, dia } = data ;
+    const tablaHorarios = data.rubro_escuela === "gym" ? "horarios_gym" : "horarios_clases";
+    const joinTipoClase = data.rubro_escuela === "gym"
+        ? "LEFT JOIN tipo_clase tc ON tc.id = hc.id_tipo_clase"
+        : "INNER JOIN tipo_clase tc ON tc.id = hc.id_tipo_clase";
+    const nombreClase = data.rubro_escuela === "gym"
+        ? "COALESCE(tc.tipo, 'Sin tipo')"
+        : "tc.tipo";
     const sql : string = `SELECT 
                                 hc.id AS id_horario_en_clase,
                                 hc.hora_inicio,
                                 hc.hora_fin,
-                                tc.tipo AS nombre_clase,
+                                ${nombreClase} AS nombre_clase,
                                 COALESCE(s.nombre, 'Sin sala') AS sala
-                            FROM horarios_clases hc
-                            INNER JOIN tipo_clase tc 
-                                ON tc.id = hc.id_tipo_clase
+                            FROM ${tablaHorarios} hc
+                            ${joinTipoClase}
                             LEFT JOIN salas s ON s.id = hc.id_sala
                             WHERE
                                 hc.id_escuela = ?
@@ -625,15 +674,21 @@ const clase_en_curso = async( data : ClasesActualInputs)
 const clase_proxima_clase = async( data : ClasesProximaInputs) 
 : Promise<TipadoData<ResultadoClaseProxima[]>>  =>{
     const { id_escuela , estado, dia } = data ;  
+    const tablaHorarios = data.rubro_escuela === "gym" ? "horarios_gym" : "horarios_clases";
+    const joinTipoClase = data.rubro_escuela === "gym"
+        ? "LEFT JOIN tipo_clase tc ON tc.id = hc.id_tipo_clase"
+        : "INNER JOIN tipo_clase tc ON tc.id = hc.id_tipo_clase";
+    const nombreClase = data.rubro_escuela === "gym"
+        ? "COALESCE(tc.tipo, 'Sin tipo')"
+        : "tc.tipo";
     const sql : string = `SELECT 
                             hc.id AS id_horario_prox_clase,
                             hc.hora_inicio,
                             hc.hora_fin,
-                            tc.tipo AS nombre_clase,
+                            ${nombreClase} AS nombre_clase,
                             COALESCE(s.nombre, 'Sin sala') AS sala
-                        FROM horarios_clases hc
-                        INNER JOIN tipo_clase tc 
-                            ON tc.id = hc.id_tipo_clase
+                        FROM ${tablaHorarios} hc
+                        ${joinTipoClase}
                         LEFT JOIN salas s ON s.id = hc.id_sala
                         WHERE 
                             hc.id_escuela = ?
@@ -708,8 +763,9 @@ const infoAlumnoData = async ( data : InfoAlumnoInputs )
 const horarioEnCursoOProxima = async( data : HorarioManualInputs )
 : Promise<TipadoData<number>> =>{
     const { id_escuela, estado, dia, id_horario_clase } = data;
+    const tablaHorarios = data.rubro_escuela === "gym" ? "horarios_gym" : "horarios_clases";
     const sql : string = `SELECT hc.id
-                            FROM horarios_clases hc
+                            FROM ${tablaHorarios} hc
                             WHERE hc.id = ?
                             AND hc.id_escuela = ?
                             AND hc.estado = ?
@@ -735,7 +791,7 @@ const horarioEnCursoOProxima = async( data : HorarioManualInputs )
                                     CAST(hc.hora_inicio AS TIME) > CAST(NOW() AS TIME)
                                     AND hc.id = (
                                         SELECT h2.id
-                                        FROM horarios_clases h2
+                                        FROM ${tablaHorarios} h2
                                         WHERE h2.id_escuela = ?
                                         AND h2.estado = ?
                                         AND h2.vigente = 1
@@ -891,6 +947,7 @@ const horariosConAsistencias = async( data : HorariosAsistenciaInputs )
                                     FROM horarios_clases hc
                                     WHERE hc.id_escuela = ?
                                       AND hc.estado = 'activos'
+                                      AND hc.vigente = 1
                                       AND LOWER(
                                         CASE DAYOFWEEK(?)
                                           WHEN 1 THEN 'domingo'
@@ -949,6 +1006,91 @@ const horariosConAsistencias = async( data : HorariosAsistenciaInputs )
 };
 
 /**
+ * Consulta los horarios Gym del día y sus alumnos presentes. El ID Gym se
+ * expone con el nombre `id_horario_clase` para conservar el contrato del panel.
+ *
+ * @param data Filtros de escuela, fecha y rubro autenticado.
+ * @returns {Promise<TipadoData<HorarioAsistenciaRow[]>>} Horarios y asistencias
+ *   en el formato que agrupa el servicio existente.
+ */
+const horariosConAsistenciasGym = async( data : HorariosAsistenciaInputs )
+: Promise<TipadoData<HorarioAsistenciaRow[]>> => {
+    const { id_escuela, fecha } = data;
+
+    const slqListado = `
+        WITH HorariosDelDia AS (
+            SELECT DISTINCT
+                hg.id AS id_horario_clase,
+                hg.hora_inicio,
+                hg.hora_fin,
+                hg.dia_semana,
+                NULL AS id_nivel,
+                hg.id_tipo_clase,
+                hg.dni_profesor,
+                hg.id_sala
+            FROM horarios_gym hg
+            WHERE hg.id_escuela = ?
+              AND hg.estado = 'activos'
+              AND hg.vigente = 1
+              AND LOWER(
+                CASE DAYOFWEEK(?)
+                  WHEN 1 THEN 'domingo'
+                  WHEN 2 THEN 'lunes'
+                  WHEN 3 THEN 'martes'
+                  WHEN 4 THEN 'miercoles'
+                  WHEN 5 THEN 'jueves'
+                  WHEN 6 THEN 'viernes'
+                  WHEN 7 THEN 'sabado'
+                END
+              ) = LOWER(hg.dia_semana)
+            UNION
+            SELECT DISTINCT
+                ast.id_horario_gym AS id_horario_clase,
+                ast.hora_inicio,
+                ast.hora_fin,
+                ast.dia_semana,
+                ast.id_nivel,
+                ast.id_tipo_clase,
+                ast.dni_profesor,
+                ast.id_sala
+            FROM asistencias ast
+            WHERE ast.id_escuela = ?
+              AND ast.id_horario_gym IS NOT NULL
+              AND ast.fecha = ?
+        )
+        SELECT DISTINCT
+            hd.id_horario_clase,
+            TIME_FORMAT(hd.hora_inicio, '%H:%i') AS hora_inicio,
+            TIME_FORMAT(hd.hora_fin, '%H:%i') AS hora_fin,
+            hd.dia_semana,
+            COALESCE(n.nivel, 'Sin nivel') AS nivel,
+            COALESCE(tc.tipo, 'Sin tipo') AS tipo_clase,
+            COALESCE(CONCAT(p.nombre, ' ', p.apellido), 'Sin profesor') AS profesor,
+            COALESCE(s.nombre, 'Sin sala') AS sala,
+            ast.dni_alumno,
+            CONCAT(al.nombre, ' ', al.apellido) AS nombre_alumno
+        FROM HorariosDelDia hd
+        LEFT JOIN profesores p ON p.dni = hd.dni_profesor
+        LEFT JOIN niveles n ON n.id = hd.id_nivel
+        LEFT JOIN tipo_clase tc ON tc.id = hd.id_tipo_clase
+        LEFT JOIN salas s ON s.id = hd.id_sala
+        LEFT JOIN asistencias ast
+            ON ast.id_horario_gym = hd.id_horario_clase
+           AND ast.id_escuela = ?
+           AND ast.fecha = ?
+           AND ast.estado = 'presente'
+        LEFT JOIN alumnos al ON al.dni_alumno = ast.dni_alumno
+        ORDER BY hora_inicio ASC, nombre_alumno ASC;`;
+
+    return await listarEntidadSinPaginacion<HorarioAsistenciaRow>({
+        slqListado,
+        valores: [id_escuela, fecha, id_escuela, fecha, id_escuela, fecha],
+        entidad: "horarios_asistencia",
+        estado: "en la fecha pedida",
+    });
+};
+
+/**
  * Lista las asistencias de una escuela en un rango de fechas (spec 048).
  *
  * - El rango `desde` / `hasta` es obligatorio y lo aplica siempre el `WHERE`.
@@ -961,15 +1103,34 @@ const horariosConAsistencias = async( data : HorariosAsistenciaInputs )
  *   asignación actual; no requiere columnas nuevas en `asistencias`.
  * - El nombre del alumno **no** es foto: se toma del padrón actual.
  *
- * @param data Filtros ya validados más el `offset` calculado por el servicio.
+ * @param data Filtros validados, rubro de la escuela autenticada y `offset`
+ *   calculado por el servicio.
  * @returns {Promise<TipadoData<ListadoAsistenciaRow[]>>} Listado paginado. Si
  *   no hay filas, `listarEntidad` devuelve `NO_ACTIVE_ASISTENCIAS` sin
  *   `paginacion` (el servicio lo normaliza).
  */
-const listadoAsistencias = async( data : ListadoAsistenciasInputs & { offset : number } )
+const listadoAsistencias = async(
+    data : ListadoAsistenciasInputs & { rubro_escuela: string | null; offset: number }
+)
 : Promise<TipadoData<ListadoAsistenciaRow[]>> => {
     const { offset } = data;
     const limit = data.limit;
+    const esGym = data.rubro_escuela === "gym";
+    const joinHorario = esGym
+        ? `LEFT JOIN horarios_gym hg
+               ON hg.id = a.id_horario_gym
+              AND hg.id_escuela = a.id_escuela
+           LEFT JOIN salas s
+               ON s.id = hg.id_sala
+              AND s.id_escuela = hg.id_escuela`
+        : `LEFT JOIN horarios_clases hc
+               ON hc.id = a.id_horario_clase
+              AND hc.id_escuela = a.id_escuela
+           LEFT JOIN salas s
+               ON s.id = hc.id_sala
+              AND s.id_escuela = hc.id_escuela`;
+    const idSalaHorario = esGym ? "hg.id_sala" : "hc.id_sala";
+    const idSalaAsistencia = esGym ? "COALESCE(hg.id_sala, a.id_sala)" : "COALESCE(hc.id_sala, a.id_sala)";
 
     const condiciones : string[] = [
         "a.id_escuela = ?",
@@ -982,9 +1143,12 @@ const listadoAsistencias = async( data : ListadoAsistenciasInputs & { offset : n
     // esconderla de un indice presente o futuro y para normalizar '17:00'.
     if (data.hora)          { condiciones.push("a.hora_inicio = CAST(? AS TIME)");  valores.push(data.hora); }
     if (data.dni_profesor)  { condiciones.push("a.dni_profesor = ?");              valores.push(data.dni_profesor); }
-    if (data.id_nivel)      { condiciones.push("a.id_nivel = ?");                  valores.push(data.id_nivel); }
+    if (data.id_nivel && data.rubro_escuela !== "gym") {
+        condiciones.push("a.id_nivel = ?");
+        valores.push(data.id_nivel);
+    }
     if (data.id_tipo_clase) { condiciones.push("a.id_tipo_clase = ?");             valores.push(data.id_tipo_clase); }
-    if (data.id_sala)       { condiciones.push("hc.id_sala = ?");                  valores.push(data.id_sala); }
+    if (data.id_sala)       { condiciones.push(`${idSalaHorario} = ?`);              valores.push(data.id_sala); }
 
     const where : string = `WHERE ${condiciones.join("\n  AND ")}`;
 
@@ -993,7 +1157,7 @@ const listadoAsistencias = async( data : ListadoAsistenciasInputs & { offset : n
                                     DATE_FORMAT(a.fecha, '%Y-%m-%d')            AS fecha,
                                     TIME_FORMAT(a.hora_inicio, '%H:%i')         AS hora_inicio,
                                     a.dia_semana,
-                                    a.id_horario_clase,
+                                    COALESCE(a.id_horario_clase, a.id_horario_gym) AS id_horario_clase,
                                     a.dni_alumno,
                                     CONCAT(al.nombre, ' ', al.apellido)         AS alumno,
                                     a.dni_profesor,
@@ -1002,18 +1166,13 @@ const listadoAsistencias = async( data : ListadoAsistenciasInputs & { offset : n
                                     COALESCE(a.nivel, 'Sin nivel')              AS nivel,
                                     a.id_tipo_clase,
                                     COALESCE(a.tipo_clase, 'Sin tipo')          AS tipo_clase,
-                                    hc.id_sala,
-                                    COALESCE(s.nombre, 'Sin sala')              AS sala,
+                                    ${idSalaAsistencia} AS id_sala,
+                                    COALESCE(s.nombre, a.sala, 'Sin sala')      AS sala,
                                     a.estado,
                                     COUNT(*) OVER()                             AS total_registros
                                 FROM asistencias a
                                 INNER JOIN alumnos al ON al.dni_alumno = a.dni_alumno
-                                LEFT JOIN horarios_clases hc
-                                    ON hc.id = a.id_horario_clase
-                                   AND hc.id_escuela = a.id_escuela
-                                LEFT JOIN salas s
-                                    ON s.id = hc.id_sala
-                                   AND s.id_escuela = hc.id_escuela
+                                ${joinHorario}
                                 ${where}
                                 ORDER BY a.fecha DESC,
                                          a.hora_inicio DESC,
@@ -1048,4 +1207,5 @@ export const method = {
     buscarAlumno : tryCatchDatos( buscarAlumnoData ),
     listadoAsistencias : tryCatchDatos( listadoAsistencias ),
     horariosConAsistencias : tryCatchDatos( horariosConAsistencias ),
+    horariosConAsistenciasGym : tryCatchDatos( horariosConAsistenciasGym ),
 };

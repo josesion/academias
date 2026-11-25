@@ -145,7 +145,9 @@ const encabezadoClases = async( data : MetricaInputs )
 :Promise<TipadoData<ResultClase[]>> =>{
 
     const validarInfo : MetricaInputs = MetricasSchema.parse( data ); 
-    const resultClases = await dataMetricas.encabezadoClases( validarInfo.id_escuela );
+    const resultClases = validarInfo.rubro_escuela === "gym"
+        ? await dataMetricas.encabezadoClasesGym( validarInfo.id_escuela )
+        : await dataMetricas.encabezadoClases( validarInfo.id_escuela );
 
     if ( resultClases.code === 'NO_ACTIVE_ENCABEZADO_CLASES'  ){
         return{
@@ -187,7 +189,10 @@ const asistenciaClases = async ( data : MetricaInputs )
 :Promise<TipadoData< ResultClaseConAsistencia[]>> =>{
     
     const validarInfo : MetricaInputs = MetricasSchema.parse( data ); 
-    const clasesResult = await dataMetricas.encabezadoClases( validarInfo.id_escuela );
+    const esGym = validarInfo.rubro_escuela === "gym";
+    const clasesResult = esGym
+        ? await dataMetricas.encabezadoClasesGym( validarInfo.id_escuela )
+        : await dataMetricas.encabezadoClases( validarInfo.id_escuela );
     
     if ( clasesResult.code === 'NO_ACTIVE_ENCABEZADO_CLASES'  ){
         return{
@@ -204,7 +209,9 @@ const asistenciaClases = async ( data : MetricaInputs )
     // Extraer todos los IDs de horario de las clases en curso
     const id_horarios = clasesResult.data.map( c => c.id_clase );
 
-    const asistenciaResult = await dataMetricas.asistenciaClases( id_horarios );
+    const asistenciaResult = esGym
+        ? await dataMetricas.asistenciaClasesGym( id_horarios, validarInfo.id_escuela )
+        : await dataMetricas.asistenciaClases( id_horarios );
 
     // Agrupar alumnos por id_horario_clase
     const alumnosPorClase = new Map<number, ResultAsistencia[]>();

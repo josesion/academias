@@ -98,6 +98,7 @@ export const DataAlumnoVigenteSchema = z.object({
     id_escuela: z.number().int().positive(),  
     estado : EstadoEnum,
     dia : DiaSemanaEnum,
+    rubro_escuela: z.string().nullable().optional(),
     pin_asistencia: z.string()
         .length(4, "El PIN debe tener exactamente 4 dígitos.")
         .regex(/^[0-9]{4}$/, "El PIN debe contener solo dígitos numéricos."), 

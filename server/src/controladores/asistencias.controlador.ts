@@ -21,7 +21,7 @@ import { ListadoAsistenciaRow } from "../data/asistencia.data";
 import { HorarioConAlumnos } from "../Servicio/asistencia.servicio";
 
 /**
- * Datos crudos del listado de asistencias tal como llegan por la query.
+ * Filtros del listado de asistencias y contexto interno de autenticación.
  *
  * `pagina` y `limit` son opcionales a proposito: si no vienen se mandan
  * `undefined` para que Zod aplique sus `.default()` (1 y 15). `desde` y
@@ -29,6 +29,8 @@ import { HorarioConAlumnos } from "../Servicio/asistencia.servicio";
  */
 interface ListadoAsistenciasQuery {
     id_escuela: number;
+    /** Rubro obtenido de la escuela autenticada, nunca de `req.query`. */
+    rubro_escuela: string | null;
     desde: string;
     hasta: string;
     dia_semana: string | null;
@@ -91,7 +93,11 @@ const altaAsistencia = async( req : Request , res: Response)=> {
     };
 
     const dataAsitencia = {id_horario_clase :  Number(req.body.id_horario_clase),}
-    const respuestaAsistencia = await asistenciaServicio.asistencia(data, dataAsitencia);
+    const respuestaAsistencia = await asistenciaServicio.asistencia(
+        data,
+        dataAsitencia,
+        req.usuario?.rubro ?? null
+    );
 
     const config =  MAPA_ALTA_ASISTENCIA[ respuestaAsistencia.code]  || ERROR_INTERNO_SERVIDOR;
 
@@ -141,6 +147,7 @@ const altaAsistenciaManual = async( req : Request , res: Response)=> {
         id_inscripcion : Number( req.body.id_inscripcion),
         dni_alumno : Number( req.body.dni_alumno),
         estado : req.body.estado as "activos" | "inactivos" | "suspendido",
+        rubro_escuela : req.usuario?.rubro ?? null,
     };
 
     await handleControladores<AsistenciaManualInputs, { idAsistencia : number, clasesRestantes : number }>(
@@ -164,7 +171,8 @@ const altaAsistenciaManual = async( req : Request , res: Response)=> {
 const fechasHorarios = async( req : Request, res : Response) =>{
     const data = {
         id_escuela : Number(req.usuario?.id_escuela),
-        estado : req.params.estado as string  
+        estado : req.params.estado as string,
+        rubro_escuela : req.usuario?.rubro ?? null,
     };
 
     const fechaClase_actual_proxima = await asistenciaServicio.fechaAsistencia(data);
@@ -210,6 +218,7 @@ const dataAsistencia = async( req : Request, res : Response) =>{
         id_escuela : Number(req.usuario?.id_escuela),
         pin_asistencia : req.params.pin as string,
         estado : req.params.estado as string,
+        rubro_escuela : req.usuario?.rubro ?? null,
     };
 
     const dataAsitenciaResult = await asistenciaServicio.dataAsistenciaServicio(data);
@@ -300,6 +309,8 @@ const listadoAsistencias = async( req : Request, res : Response ) => {
     const datos : ListadoAsistenciasQuery = {
         // Multi-tenant: la escuela del token, nunca de la query.
         id_escuela : Number( req.usuario?.id_escuela ),
+        // El rubro viene de la BD durante la autenticacion, no de la query.
+        rubro_escuela : req.usuario?.rubro ?? null,
         // Las fechas NO se sanean: si faltan, el Zod responde 400.
         desde : desde as string,
         hasta : hasta as string,
@@ -337,6 +348,7 @@ const horariosAsistencia = async( req : Request, res : Response ) => {
     const data : HorariosAsistenciaInputs = {
         id_escuela : Number( req.usuario?.id_escuela ),
         fecha : req.params.fecha as string,
+        rubro_escuela : req.usuario?.rubro ?? null,
     };
 
     await handleControladores<HorariosAsistenciaInputs, HorarioConAlumnos[]>(
@@ -365,7 +377,12 @@ const altaAsistenciaQR = async( req : Request , res: Response)=> {
     const id_usuario = Number( req.usuario?.id );
     const id_escuela = Number( req.usuario?.id_escuela);
 
-    const respuesta = await asistenciaServicio.asistenciaQR(data, id_usuario, id_escuela);
+    const respuesta = await asistenciaServicio.asistenciaQR(
+        data,
+        id_usuario,
+        id_escuela,
+        req.usuario?.rubro ?? null
+    );
 
     const config = MAPA_ALTA_ASISTENCIA[ respuesta.code ] || ERROR_INTERNO_SERVIDOR;
 
