@@ -23,6 +23,7 @@ export interface TarjetaEscuelaProps {
   escuela: EscuelaAlumnoRow;
   /** Si está cargando la sección de métricas. */
   carga: boolean;
+  dni_alumno?: string;
 }
 
 /** Variantes del chip de estado del plan (spec 037). */
@@ -146,6 +147,7 @@ const construirUrlWhatsApp = (celular: string | null): string | undefined => {
 export const TarjetaEscuela = ({
   escuela,
   carga,
+  dni_alumno,
 }: TarjetaEscuelaProps) => {
   const navigate = useNavigate();
   const [errorImagen, setErrorImagen] = useState(false);
@@ -187,10 +189,18 @@ export const TarjetaEscuela = ({
     vigente: <LuCircleCheck size={14} aria-hidden="true" />,
   }[estado];
 
+  const abrirDetalleEscuela = () => {
+    const parametros = new URLSearchParams({ id_escuela: String(escuela.id_escuela) });
+    if (dni_alumno) parametros.set("dni_alumno", dni_alumno);
+    navigate(`/data_escuela?${parametros.toString()}`, {
+      state: { id_escuela: escuela.id_escuela },
+    });
+  };
+
   const handleClickTarjeta = (e: React.MouseEvent) => {
     const target = e.target as HTMLElement;
     if (target.closest("button") || target.closest("a")) return;
-    navigate("/data_escuela", { state: { id_escuela: escuela.id_escuela } });
+    abrirDetalleEscuela();
   };
 
   return (
@@ -202,9 +212,7 @@ export const TarjetaEscuela = ({
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          navigate("/data_escuela", {
-            state: { id_escuela: escuela.id_escuela },
-          });
+          abrirDetalleEscuela();
         }
       }}
       aria-label={`Ver detalle de ${escuela.razon_social}`}

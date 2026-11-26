@@ -2,11 +2,18 @@ import { tryCatchDatos } from "../utils/tryCatchBD";
 import { method as dataAlumno } from "../data/alumno.data";
 import { method as dataEscuela } from "../data/escuela.data";
 import { registroHistorial } from "../utils/postHistorial";
-import { enviarCorreoEnBackground, generarPlantillaBienvenida, generarTextoBienvenida } from "../utils/emailService";
+import {
+    enviarCorreoEnBackground,
+    generarPlantillaBienvenida,
+    generarTextoBienvenida,
+    generarPlantillaBienvenidaTutor,
+    generarTextoBienvenidaTutor
+} from "../utils/emailService";
 
 
 import {CrearAlumnoSchema, AlumnosInputs,
-        listaAlumnosSchema, ListaAlumnoInputs,
+        ModificarAlumnoSchema, ModificarAlumnoInputs,
+        listaAlumnosSchema, ListaAlumnoInputs,
         EliminarAlumnoEscuelaSchema, EliminarAlumnoInputs,
         ListaAlumnoSinPaginacionInputs, listaAlumnoSinPaginacionSchema,
 } from "../squemas/alumno";
@@ -51,10 +58,98 @@ const altaAlumno = async (data: AlumnosInputs)
     : Promise<TipadoData<RetornoRegistroAlumno>> => {
     
     const alumnoData: AlumnosInputs = CrearAlumnoSchema.parse(data);
+    console.log("Zod", alumnoData);    
+    if (alumnoData.es_menor) {
+        const registroMenor = await dataAlumno.altaAlumnoTransaccion(alumnoData as any);
+        console.log("Result es menor:",registroHistorial)
+
+
+        if (registroMenor.code === "TRANSACCION_FALLIDA") {
+            const codigo = ["TUTOR_EMAIL_EN_USO", "TUTOR_DNI_EN_USO", "ALUMNO_YA_REGISTRADO"].includes(registroMenor.message)
+                ? registroMenor.message
+                : "ERROR_TRANSACCION";
+            return {
+                error: true,
+                message: codigo === "TUTOR_EMAIL_EN_USO"
+                    ? "El correo del tutor ya está asociado a una cuenta incompatible."
+                    : codigo === "TUTOR_DNI_EN_USO"
+                        ? "El DNI del tutor ya está asociado a otra persona."
+                        : codigo === "ALUMNO_YA_REGISTRADO"
+                            ? "El alumno ya se encuentra registrado."
+                            : "Error al registrar al alumno menor, intente nuevamente más tarde.",
+                code: codigo
+            };
+        }
+
+        if (registroMenor.code === "TRANSACCION_OK") {
+            const retorno = registroMenor.data as any || {};
+            const escuela = await dataEscuela.localizarNombreEscuela(alumnoData.id_escuela);
+            const nombreEscuela = escuela.data?.razon_social;
+
+            if (retorno.contrasenaTemporal && alumnoData.tutor) {
+                const htmlContenido = generarPlantillaBienvenidaTutor(
+                    alumnoData.tutor.nombre,
+                    alumnoData.tutor.email,
+                    retorno.contrasenaTemporal,
+                    alumnoData.nombre,
+                    retorno.pin_asistencia,
+                    nombreEscuela
+                );
+                const destinoPrueba = process.env.NODE_ENV === "production"
+                    ? undefined
+                    : process.env.RESEND_DESTINO?.trim();
+                enviarCorreoEnBackground({
+                    to: destinoPrueba || alumnoData.tutor.email,
+                    subject: "Acceso a la plataforma para tu familia",
+                    html: htmlContenido,
+                    text: generarTextoBienvenidaTutor(
+                        alumnoData.tutor.nombre,
+                        alumnoData.tutor.email,
+                        retorno.contrasenaTemporal,
+                        alumnoData.nombre,
+                        retorno.pin_asistencia,
+                        nombreEscuela
+                    ),
+                    replyTo: process.env.CORREO_ADMIN?.trim() || undefined
+                }, `Alta tutor de menor ${retorno.dni}`);
+            }
+
+            await registroHistorial({
+                id_escuela: alumnoData.id_escuela,
+                id_usuario: alumnoData.id_usuario,
+                modulo: "ALUMNOS",
+                accion: "CREAR",
+                id_registro: Number(retorno.dni),
+                descripcion: `Registro de menor ${alumnoData.apellido} ${alumnoData.nombre}`,
+                datos: { ...alumnoData, dni: retorno.dni }
+            });
+
+            return {
+                error: false,
+                message: "Registro del menor correcto.",
+                code: "REGISTRO_ALUMNO_OK",
+                data: {
+                    dni: retorno.dni,
+                    nombre: alumnoData.nombre,
+                    apellido: alumnoData.apellido,
+                    email: alumnoData.email ?? null,
+                    celular: alumnoData.celular ?? "",
+                    es_menor: true,
+                    email_tutor: alumnoData.tutor?.email,
+                    dni_tutor: retorno.dni_tutor,
+                    pin_asistencia: retorno.pin_asistencia,
+                    cuenta_tutor_nueva: Boolean(retorno.contrasenaTemporal)
+                }
+            };
+        }
+
+        return { error: true, message: "No se pudo completar el registro del menor.", code: "ERROR_TRANSACCION" };
+    }
     
     // Si no se proporciona DNI, generar uno interno a partir del email
-    const dniEfectivo = alumnoData.dni || generarDniInterno(alumnoData.email);
-    const alumnoDataConDni = { ...alumnoData, dni: dniEfectivo };
+    const emailAlumno = alumnoData.email as string;
+    const dniEfectivo = alumnoData.dni || generarDniInterno(emailAlumno);
+    const alumnoDataConDni = { ...alumnoData, email: emailAlumno, celular: alumnoData.celular as string, dni: dniEfectivo };
     
     // Verifico si el alumno ya existe en la bd de forma global (por DNI o por email)
     let existeAlumno;
@@ -212,17 +307,64 @@ const altaAlumno = async (data: AlumnosInputs)
  * @throws {ZodError} Si la validación con `CrearAlumnoSchema` falla.
  */
 
-const modAlumno = async (data: AlumnosInputs) 
+const modAlumno = async (data: ModificarAlumnoInputs)
 : Promise<TipadoData<RetornoModAlumno>> => {
 
-    const alumnoData: AlumnosInputs = CrearAlumnoSchema.parse(data);
-    
-    // Si no se proporciona DNI, usar email como identificador
-    const dniEfectivo = alumnoData.dni || generarDniInterno(alumnoData.email);
-    const alumnoDataConDni = { ...alumnoData, dni: dniEfectivo };
+    const alumnoData: ModificarAlumnoInputs = ModificarAlumnoSchema.parse(data);
+   
+    if (!alumnoData.dni) {
+        return { error: true, message: "El DNI del alumno es obligatorio para modificarlo.", code: "ALUMNO_DNI_REQUERIDO" };
+    }
+
+    const tipoAlumno = await dataAlumno.verAlumnoEsMenor(alumnoData.dni);
+    if (tipoAlumno.code !== "ALUMNO_TIPO_EXISTE" || !tipoAlumno.data) {
+        return { error: true, message: "No se encontró el alumno indicado.", code: "ALUMNO_NO_EXISTE" };
+    }
+
+    const esMenorActual = Boolean(tipoAlumno.data.es_menor);
+    if (alumnoData.es_menor === true && !esMenorActual) {
+        return { error: true, message: "No se puede cambiar el tipo de un alumno existente.", code: "ALUMNO_TIPO_INMUTABLE" };
+    }
+
+    if (!esMenorActual && (!alumnoData.email || !alumnoData.celular)) {
+        return { error: true, message: "El correo y celular del alumno son obligatorios.", code: "ALUMNO_DATOS_REQUERIDOS" };
+    }
+   
+
+
+    const alumnoDataConDni = {
+        ...alumnoData,
+        dni: alumnoData.dni,
+        es_menor: esMenorActual
+    };
+
+    if (esMenorActual) {
+        const resultadoMenor = await dataAlumno.modAlumnoTransaccion(alumnoDataConDni);
+        if (resultadoMenor.code === "TRANSACCION_FALLIDA") {
+            return {
+                error: true,
+                message: "Error al actualizar los datos del menor, intente nuevamente.",
+                code: resultadoMenor.message === "ALUMNO_SIN_TUTOR" ? "ALUMNO_SIN_TUTOR" : "ERROR_TRANSACCION"
+            };
+        }
+
+        await registroHistorial({
+            id_escuela: alumnoData.id_escuela,
+            id_usuario: alumnoData.id_usuario,
+            modulo: "ALUMNOS",
+            accion: "MODIFICAR",
+            id_registro: Number(alumnoData.dni),
+            descripcion: `Modificación de menor ${alumnoData.apellido} ${alumnoData.nombre}`,
+            datos: alumnoDataConDni
+        });
+
+        return { error: false, message: "Se modificó correctamente", code: "ALUMNO_MODIFICAR_OK" };
+    }
+
+    const alumnoDataConEmail = { ...alumnoDataConDni, email: alumnoData.email as string };
    
     // 1. Validación de correo por afuera (excluyendo el DNI propio)
-    const correoPropiedadAlumno = await dataAlumno.verificarCorreoExistente2(alumnoDataConDni.email, alumnoDataConDni.dni);
+    const correoPropiedadAlumno = await dataAlumno.verificarCorreoExistente2(alumnoDataConEmail.email, alumnoDataConEmail.dni);
 
     if (correoPropiedadAlumno.code === "USUARIO_CORREO_EXISTE") {
         return {
@@ -233,7 +375,7 @@ const modAlumno = async (data: AlumnosInputs)
     };
 
     // 2. Ejecutar la transacción de actualización limpia en la BD
-    const resultadoModificacion = await dataAlumno.modAlumnoTransaccion(alumnoDataConDni); 
+    const resultadoModificacion = await dataAlumno.modAlumnoTransaccion(alumnoDataConEmail); 
 
   
     if (resultadoModificacion.code === "TRANSACCION_FALLIDA") {
@@ -246,13 +388,13 @@ const modAlumno = async (data: AlumnosInputs)
 
     // 3. Si todo salió bien, guardamos historial y respondemos éxito
     const dataHistorial: HistorialInputs = {
-        id_escuela: alumnoDataConDni.id_escuela,
-        id_usuario: alumnoDataConDni.id_usuario,
+        id_escuela: alumnoDataConEmail.id_escuela,
+        id_usuario: alumnoDataConEmail.id_usuario,
         modulo: "ALUMNOS",
         accion: "MODIFICAR",
-        id_registro: Number(alumnoDataConDni.dni),
-        descripcion: `Modificacion de ${alumnoDataConDni.apellido} ${alumnoDataConDni.nombre}`,
-        datos: alumnoDataConDni
+        id_registro: Number(alumnoDataConEmail.dni),
+        descripcion: `Modificacion de ${alumnoDataConEmail.apellido} ${alumnoDataConEmail.nombre}`,
+        datos: alumnoDataConEmail
     }; 
         
     await registroHistorial(dataHistorial);         

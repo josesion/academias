@@ -37,6 +37,16 @@ export interface EscuelaAlumnoRow {
   porcentaje_clases_asistidas: number | null;
 }
 
+export interface AlumnoTutorRow {
+  dni_alumno: number;
+  nombre: string;
+  apellido: string;
+  es_menor: boolean;
+  relacion_con_alumno: string;
+  tutor_nombre: string;
+  tutor_apellido: string;
+}
+
 
 const obtenerDniAlumno = async ( correo : string)
 :Promise<TipadoData<{dni_alumno : number}>> =>{
@@ -52,6 +62,76 @@ const obtenerDniAlumno = async ( correo : string)
         valores : valor,
         entidad : "DNI_ALUMNO"
     }); 
+};
+
+/** Lista los menores activos vinculados al tutor autenticado. */
+const misAlumnos = async (id_usuario: number): Promise<TipadoData<AlumnoTutorRow[]>> => {
+    const sql = `SELECT a.dni_alumno, a.nombre, a.apellido, a.es_menor,
+                        ta.relacion_con_alumno,
+                        t.nombre AS tutor_nombre,
+                        t.apellido AS tutor_apellido
+                 FROM tutores t
+                 INNER JOIN tutor_alumno ta ON t.id_tutor = ta.id_tutor
+                 INNER JOIN alumnos a ON ta.dni_alumno = a.dni_alumno
+                 WHERE t.id_usuario = ?
+                   AND t.estado = 'activos'
+                   AND COALESCE(ta.estado, 'activos') = 'activos'
+                   AND a.es_menor = 1
+                 ORDER BY a.apellido, a.nombre, a.dni_alumno;`;
+
+    return await listarEntidadSinPaginacion<AlumnoTutorRow>({
+        slqListado: sql,
+        valores: [id_usuario],
+        entidad: "MIS_ALUMNOS",
+        estado: ""
+    });
+};
+
+/** Resuelve el DNI propio de un alumno adulto usando la identidad del token. */
+const obtenerDniAlumnoPorUsuario = async (id_usuario: number): Promise<TipadoData<{ dni_alumno: number }>> => {
+    const sql = `SELECT a.dni_alumno
+                 FROM alumnos a
+                 INNER JOIN usuarios u ON u.correo = a.email
+                 WHERE u.id_usuario = ? AND a.es_menor = 0
+                 LIMIT 1;`;
+
+    return await buscarExistenteEntidad<{ dni_alumno: number }>({
+        slqEntidad: sql,
+        valores: [id_usuario],
+        entidad: "ALUMNO_CUENTA"
+    });
+};
+
+/** Comprueba que el DNI sea del alumno autenticado o de un menor vinculado al tutor. */
+const verificarAlumnoPertenece = async (
+    id_usuario: number,
+    dni_alumno: number
+): Promise<TipadoData<{ dni_alumno: number }>> => {
+    const sql = `SELECT a.dni_alumno
+                 FROM alumnos a
+                 WHERE a.dni_alumno = ?
+                   AND (
+                       (a.es_menor = 0 AND EXISTS (
+                           SELECT 1 FROM usuarios u
+                           WHERE u.id_usuario = ? AND u.correo = a.email
+                       ))
+                       OR EXISTS (
+                           SELECT 1
+                           FROM tutor_alumno ta
+                           INNER JOIN tutores t ON t.id_tutor = ta.id_tutor
+                           WHERE ta.dni_alumno = a.dni_alumno
+                             AND t.id_usuario = ?
+                             AND t.estado = 'activos'
+                             AND COALESCE(ta.estado, 'activos') = 'activos'
+                       )
+                   )
+                 LIMIT 1;`;
+
+    return await buscarExistenteEntidad<{ dni_alumno: number }>({
+        slqEntidad: sql,
+        valores: [dni_alumno, id_usuario, id_usuario],
+        entidad: "ALUMNO_PERTENECE"
+    });
 };
 
 /**
@@ -468,6 +548,9 @@ export const method = {
     obtenerEscuelasPorAlumno : tryCatchDatos( obtenerEscuelasPorAlumno ),
     obtenerClasesEscuelasHoy : tryCatchDatos( obtenerClasesEscuelasHoy),
     obtenerDniAlumno : tryCatchDatos( obtenerDniAlumno),
+    misAlumnos : tryCatchDatos(misAlumnos),
+    obtenerDniAlumnoPorUsuario : tryCatchDatos(obtenerDniAlumnoPorUsuario),
+    verificarAlumnoPertenece : tryCatchDatos(verificarAlumnoPertenece),
     dataEscuela    : tryCatchDatos( dataEscuela ),
     inscripcionActual : tryCatchDatos( inscripcionActual),
     planesActivos : tryCatchDatos( planesActivos),

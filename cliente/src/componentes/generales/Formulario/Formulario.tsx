@@ -21,7 +21,7 @@ export type InputsPropsFormulario = {
     | "file"
     | "tel";
   placeholder?: string;
-  value?: string | number;
+  value?: string | number | boolean;
   name?: string;
   error?: string | null;
   hint?: string;
@@ -35,6 +35,8 @@ export type InputsPropsFormulario = {
   sectionDivider?: string;
   /** Si es true, el campo se renderiza dentro del panel de contacto (celular, email). */
   contactPanel?: boolean;
+  /** Si es true, el checkbox se presenta dentro de un panel propio. */
+  checkboxPanel?: boolean;
 };
 
 interface FormularioProps {
@@ -43,7 +45,7 @@ interface FormularioProps {
   onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
   onCancelar?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   onItemsFormulario?: (event: React.ChangeEvent<HTMLSelectElement>) => void;
-  formData?: Record<string, string | number>;
+  formData?: Record<string, string | number | boolean>;
   errorsZod?: Record<string, string | null>;
   errorGenerico?: string | null;
   tituloFormulario: string;
@@ -175,7 +177,9 @@ export const Formulario = (props: FormularioProps) => {
   const renderInput = (input: InputsPropsFormulario, globalIndex: number) => {
     const isSelect = input.options && input.options.length > 0;
     const isPhone = input.type === "tel";
+    const isCheckbox = input.type === "checkbox";
     const inputKey = input.name ?? `input-${globalIndex}`;
+    const fieldValue = props.formData?.[input.name ?? ""];
 
     // Si no tiene label y tiene hint, renderizar solo la hint sin input
     if (!input.label && input.hint) {
@@ -196,7 +200,7 @@ export const Formulario = (props: FormularioProps) => {
             className="buscador_estado"
             id={inputKey}
             name={input.name}
-            value={props.formData ? props.formData[input.name ?? ""] : ""}
+            value={props.formData ? String(props.formData[input.name ?? ""] ?? "") : ""}
             onChange={props.onItemsFormulario}
           >
             <option value="" disabled>
@@ -239,7 +243,8 @@ export const Formulario = (props: FormularioProps) => {
         type={input.type}
         placeholder={input.placeholder}
         name={input.name}
-        value={props.formData ? props.formData[input.name ?? ""] : ""}
+        value={isCheckbox ? undefined : typeof fieldValue === "boolean" ? "" : fieldValue ?? ""}
+        checked={isCheckbox ? Boolean(fieldValue) : undefined}
         onChange={props.onChange}
         readonly={input.readonly}
         hint={input.hint}
@@ -291,6 +296,17 @@ export const Formulario = (props: FormularioProps) => {
 
     const rendered = renderInput(input, globalIndexCounter);
     globalIndexCounter++;
+
+    if (input.checkboxPanel) {
+      return (
+        <div
+          key={`panel-${groupIndex}`}
+          className="formulario_panel_checkbox"
+        >
+          {rendered}
+        </div>
+      );
+    }
 
     if (dividerElement) {
       return (

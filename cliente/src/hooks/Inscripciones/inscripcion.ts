@@ -49,7 +49,7 @@ interface InscripcionConfig {
     },
     paginacion : PaginacionProps,
 
-    inicialFiltroAlumno : { email?: string, apellido : string},
+    inicialFiltroAlumno : { busqueda: string, email?: string, apellido?: string},
     inicialFiltroPlan   : { descripcion : string }
 };
 

@@ -12,6 +12,10 @@ export const MAPA_ALTA_TUTOR: Record<string, { status: CodigoEstadoHTTP; msg: st
 
     "TUTOR_YA_REGISTRADO": { status: CodigoEstadoHTTP.CONFLICTO, msg: "El tutor ya se encuentra registrado con ese DNI" },
 
+    "TUTOR_EMAIL_EN_USO": { status: CodigoEstadoHTTP.CONFLICTO, msg: "El correo del tutor ya está asociado a una cuenta incompatible." },
+
+    "TUTOR_DNI_EN_USO": { status: CodigoEstadoHTTP.CONFLICTO, msg: "El DNI del tutor ya está asociado a otra persona." },
+
     "REGISTRO_TUTOR_OK": { status: CodigoEstadoHTTP.OK, msg: "Se registró correctamente el tutor" },
 
     "ERROR_SERVIDOR": { status: CodigoEstadoHTTP.ERROR_INTERNO_SERVIDOR, msg: "Error en el servidor, intentar nuevamente." }

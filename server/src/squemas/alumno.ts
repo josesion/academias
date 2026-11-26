@@ -1,4 +1,29 @@
 import { z } from "zod";
+import { TutorAltaMenorSchema } from "./tutores";
+
+const emailAlumnoOpcionalSchema = z.preprocess(
+    (valor) => valor === "" ? undefined : valor,
+    z.string({ message: "El correo debe ser una cadena de texto" })
+        .email({ message: "El formato del correo no es válido" })
+        .max(255, { message: "El correo es muy largo" })
+        .nullable()
+        .optional()
+);
+
+const celularAlumnoOpcionalSchema = z.preprocess(
+    (valor) => valor === "" || valor === null ? undefined : valor,
+    z.union([z.string(), z.array(z.string())])
+        .transform((valor) => Array.isArray(valor) ? valor.join("") : valor)
+        .transform((valor) => valor.replace(/[^0-9]/g, ""))
+        .pipe(
+            z.string()
+                .nonempty({ message: "Celular no debe estar vacío" })
+                .min(10, { message: "El celular debe tener al menos 10 dígitos" })
+                .max(15, { message: "El celular no puede tener más de 15 dígitos" })
+                .regex(/^\d+$/, { message: "El celular debe contener solo números" })
+        )
+        .optional()
+);
 
 export const CrearAlumnoSchema = z.object({
 dni :       z.string({message : "El dni debe ser una cadena de texto"})
@@ -14,33 +39,13 @@ apellido :   z.string({message: "EL Apellido debe ser una cadena de texto"})
                 .min(4,{message: "El Apellido debe tener min. 4 letras"})
                 .max(60 ,{message: "El Apellido es muy largo"}) ,
 
-email:     z.string({message: "El correo debe ser una cadena de texto"})
-                .nonempty({message: "El correo no debe estar vacio"})
-                .email({message: "El formato del correo no es válido"})
-                .max(255, {message: "El correo es muy largo"}),
+email: emailAlumnoOpcionalSchema,
 
-celular :   z.union([
-                z.string(),
-                z.array(z.string())
-            ])
-            .transform((val) => {
-                // Si viene como array de strings, unir; si es string, usar directo
-                if (Array.isArray(val)) {
-                    return val.join('');
-                }
-                return val;
-            })
-            .transform((val) => {
-                // Eliminar caracteres no numéricos (+, espacios, guiones, paréntesis)
-                return val.replace(/[^0-9]/g, '');
-            })
-            .pipe(
-                z.string()
-                    .nonempty({message : "Celular no debe estar vacio"})
-                    .min(10, { message: "El celular debe tener al menos 10 dígitos" })
-                    .max(15, { message: "El celular no puede tener más de 15 dígitos" })
-                    .regex(/^\d+$/, { message: "El celular debe contener solo números" })
-            ),
+celular: celularAlumnoOpcionalSchema,
+
+es_menor: z.boolean().default(false),
+
+tutor: TutorAltaMenorSchema.optional(),
 
 id_escuela :    z.number({message : "id Escuela debe ser numerico"}) 
                         .min(0 , {message : "El id debe ser mayor de 0"})
@@ -50,6 +55,31 @@ id_usuario :    z.number({message : "id Usuario debe ser numerico"})
                         .min(0 , {message : "El id debe ser mayor de 0"})
                         .positive({ message: 'El limite debe ser un número positivo.' })                        
                 
+}).superRefine((data, contexto) => {
+    if (data.es_menor) {
+        if (!data.tutor) {
+            contexto.addIssue({ code: "custom", path: ["tutor"], message: "El menor debe tener un tutor" });
+        }
+        if (data.dni && !/^\d{7,9}$/.test(data.dni)) {
+            contexto.addIssue({ code: "custom", path: ["dni"], message: "El DNI del menor debe tener entre 7 y 9 dígitos" });
+        }
+        return;
+    }
+
+    if (!data.email) {
+        contexto.addIssue({ code: "custom", path: ["email"], message: "El correo del alumno es obligatorio" });
+    }
+    if (!data.celular) {
+        contexto.addIssue({ code: "custom", path: ["celular"], message: "El celular del alumno es obligatorio" });
+    }
+});
+
+export const ModificarAlumnoSchema = z.object({
+    ...CrearAlumnoSchema.shape,
+    dni: z.string({ message: "El DNI es obligatorio para modificar al alumno" })
+        .regex(/^\d{7,9}$/, { message: "El DNI debe tener entre 7 y 9 dígitos" }),
+    es_menor: z.boolean().optional(),
+    tutor: TutorAltaMenorSchema.optional(),
 });
 
 export const CrearAlumnoEscuelaSchema = z.object({
@@ -90,8 +120,12 @@ dni :       z.string({message : "El dni debe ser una cadena de texto"})
 email:      z.string({message: "El correo debe ser una cadena de texto"})
                 .optional(),
 
+nombre: z.string({ message: "El nombre debe ser una cadena de texto" }).max(60).optional(),
+
+busqueda: z.string({ message: "La búsqueda debe ser texto" }).max(100).optional(),
+
 apellido :   z.string({message: "EL Apellido debe ser una cadena de texto"})
-                .max(60 ,{message: "El Apellido es muy largo"}) ,
+                .max(60 ,{message: "El Apellido es muy largo"}).optional(),
 
 escuela : z.number({message:"id escuela debe ser de tipo numerico"})
                 .int({ message: 'id escuela debe ser un número entero.' })
@@ -126,6 +160,10 @@ dni :       z.string({message : "El dni debe ser una cadena de texto"})
 email:      z.string({message: "El correo debe ser una cadena de texto"})
                 .optional(),
 
+nombre: z.string({ message: "El nombre debe ser una cadena de texto" }).max(60).optional(),
+
+busqueda: z.string({ message: "La búsqueda debe ser texto" }).max(100).optional(),
+
 escuela : z.number({message:"Limit debe ser de tipo numerico"})
                 .int({ message: 'El offset debe ser un número entero.' })
                 .min(0, { message: 'El offset debe ser un número  mayor a 0.' }),                
@@ -156,33 +194,13 @@ export const CrearAlumnoTreansaccionSchema = z.object({
         .min(2, { message: "El Apellido debe tener min. 2 letras" })
         .max(100, { message: "El Apellido es muy largo" }),
 
-    email : z.string({ message: "El correo debe ser una cadena de texto" })
-        .nonempty({ message: "El correo no debe estar vacio" })
-        .email({ message: "El formato del correo no es válido" })
-        .max(255, { message: "El correo es muy largo" }),
+    email: emailAlumnoOpcionalSchema,
 
-    celular: z.union([
-        z.string(),
-        z.array(z.string())
-    ])
-    .transform((val) => {
-        // Si viene como array de strings, unir; si es string, usar directo
-        if (Array.isArray(val)) {
-            return val.join('');
-        }
-        return val;
-    })
-    .transform((val) => {
-        // Eliminar caracteres no numéricos (+, espacios, guiones, paréntesis)
-        return val.replace(/[^0-9]/g, '');
-    })
-    .pipe(
-        z.string()
-            .nonempty({ message: "Celular no debe estar vacio" })
-            .min(10, { message: "El celular debe tener al menos 10 dígitos" })
-            .max(15, { message: "El celular no puede tener más de 15 dígitos" })
-            .regex(/^\d+$/, { message: "El celular debe contener solo números" })
-    ),
+    celular: celularAlumnoOpcionalSchema,
+
+    es_menor: z.boolean().default(false),
+
+    tutor: TutorAltaMenorSchema.optional(),
 
     id_escuela: z.number({ message: "id Escuela debe ser numerico" })
         .min(1, { message: "El id debe ser mayor o igual a 1" }),
@@ -204,11 +222,29 @@ export const CrearAlumnoTreansaccionSchema = z.object({
         .default('activos')
         .optional(),
           
+}).superRefine((data, contexto) => {
+    if (data.es_menor) {
+        if (!data.tutor) {
+            contexto.addIssue({ code: "custom", path: ["tutor"], message: "El menor debe tener un tutor" });
+        }
+        if (data.dni && !/^\d{7,9}$/.test(data.dni)) {
+            contexto.addIssue({ code: "custom", path: ["dni"], message: "El DNI del menor debe tener entre 7 y 9 dígitos" });
+        }
+        return;
+    }
+
+    if (!data.email) {
+        contexto.addIssue({ code: "custom", path: ["email"], message: "El correo del alumno es obligatorio" });
+    }
+    if (!data.celular) {
+        contexto.addIssue({ code: "custom", path: ["celular"], message: "El celular del alumno es obligatorio" });
+    }
 });
 
 
 
 export type AlumnosInputs = z.infer<typeof CrearAlumnoSchema>;
+export type ModificarAlumnoInputs = z.infer<typeof ModificarAlumnoSchema>;
 export type AlumnosTransaccionInputs = z.infer<typeof CrearAlumnoTreansaccionSchema>;
 export type AlumnoEscuelaInputs = z.infer<typeof CrearAlumnoEscuelaSchema>;
 export type EliminarAlumnoInputs = z.infer<typeof EliminarAlumnoEscuelaSchema>; 

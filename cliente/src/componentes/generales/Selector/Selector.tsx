@@ -77,21 +77,43 @@ export const SelectorPlegable = <T,>(parametros: PropSelector<T>) => {
 
       <datalist id={parametros.input_list} className="selector_contenedor">
         {parametros.objetoListado.map((item: T, index) => {
-          let valueToReturn: any = (item as any)[parametros.valueKey];
-          let displayLabel: any = valueToReturn;
+          const itemData = item as unknown as Record<string, unknown>;
+          let valueToReturn = itemData[parametros.valueKey];
+          let displayLabel: string | number = typeof valueToReturn === "string" || typeof valueToReturn === "number"
+            ? valueToReturn
+            : "";
+          const nombre = itemData.Nombre;
+          const apellido = itemData.Apellido;
 
           if (
             parametros.displayKey === "persona" &&
-            (item as any).Nombre &&
-            (item as any).Apellido
+            typeof nombre === "string" &&
+            typeof apellido === "string"
           ) {
-            // Usar email como identificador principal, DNI como fallback
-            valueToReturn = (item as any).email || (item as any).Dni || "";
-            displayLabel = `${(item as any).Nombre} ${(item as any).Apellido}`;
+            const email = typeof itemData.email === "string" ? itemData.email : "";
+            const dni = typeof itemData.Dni === "string" || typeof itemData.Dni === "number"
+              ? itemData.Dni
+              : "";
+            valueToReturn = email || dni;
+            const nombreCompleto = `${nombre} ${apellido}`;
+            const esMenor = itemData.es_menor === true || Number(itemData.es_menor) === 1;
+            const tutor = [itemData.tutor_nombre, itemData.tutor_apellido]
+              .filter((parte): parte is string => typeof parte === "string" && parte.length > 0)
+              .join(" ");
+            displayLabel = esMenor
+              ? `${nombreCompleto} (menor${tutor ? `, tutor: ${tutor}` : ""})`
+              : nombreCompleto;
           }
 
+          const optionValue = typeof valueToReturn === "string" || typeof valueToReturn === "number"
+            ? valueToReturn
+            : "";
+          const optionKey = typeof itemData.id === "string" || typeof itemData.id === "number"
+            ? itemData.id
+            : index;
+
           return (
-            <option key={(item as any).id || index} value={valueToReturn}>
+            <option key={optionKey} value={optionValue}>
               {displayLabel}
             </option>
           );

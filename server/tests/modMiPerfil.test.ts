@@ -2,6 +2,10 @@ import { method as servicioUsuario } from "../src/Servicio/usuario.servicio";
 import { method as dataUsuario } from "../src/data/usuario.data";
 import { TipadoData } from "../src/tipados/tipado.data";
 
+jest.mock("../src/utils/postHistorial", () => ({
+  registroHistorial: jest.fn().mockResolvedValue({ error: false, code: "HISTORIAL_REGISTRADO" }),
+}));
+
 const modMiPerfil = servicioUsuario.modMiPerfil;
 
 // Mock de la capa data (sin MySQL)
@@ -13,6 +17,7 @@ jest.mock("../src/data/usuario.data", () => ({
     buscarCorreoAlumno: jest.fn(),
     buscarUsuarioDisponible: jest.fn(),
     buscarDniAlumno: jest.fn(),
+    esTutor: jest.fn(),
     verificarContrasenaActual: jest.fn(),
     buscarIdUsuario: jest.fn(),
     modMiPerfil: jest.fn(),
@@ -50,7 +55,7 @@ const perfilAlumno: TipadoData<{
     rol: "alumno",
     id_escuela: 1,
   },
-  code: "PROFILE_FETCHED",
+  code: "PERFIL_EXISTE",
 };
 
 const perfilUsuario: TipadoData<{
@@ -73,7 +78,7 @@ const perfilUsuario: TipadoData<{
     rol: "usuario",
     id_escuela: 1,
   },
-  code: "PROFILE_FETCHED",
+  code: "PERFIL_EXISTE",
 };
 
 const exitoTransaccion: TipadoData<any> = {
@@ -98,6 +103,16 @@ describe("modMiPerfil - casos de validación y transacción", () => {
     // Por defecto, obtenerMiPerfil retorna alumno y modMiPerfil retorna éxito
     dataUsuarioMock.obtenerMiPerfil.mockResolvedValue(perfilAlumno);
     dataUsuarioMock.modMiPerfil.mockResolvedValue(exitoTransaccion);
+    dataUsuarioMock.esTutor.mockResolvedValue({ code: "TUTOR_NO_EXISTE" } as any);
+    dataUsuarioMock.buscarDniAlumno.mockResolvedValue({
+      code: "DNI_ALUMNO_EXISTE",
+      data: { dni_alumno: 123 },
+    } as any);
+    dataUsuarioMock.buscarCorreoAlumno.mockResolvedValue({ code: "CORREO_NO_EXISTE" } as any);
+    require("../src/utils/postHistorial").registroHistorial.mockResolvedValue({
+      error: false,
+      code: "HISTORIAL_REGISTRADO",
+    });
   });
 
   it("CASO 1: solo cambiar celular (sin contraseña, sin otros campos) -> 200", async () => {
@@ -109,10 +124,9 @@ describe("modMiPerfil - casos de validación y transacción", () => {
     expect(resultado.code).toBe("PROFILE_UPDATED");
     expect(resultado.error).toBe(false);
     expect(dataUsuarioMock.modMiPerfil).toHaveBeenCalledWith(
-      expect.objectContaining({ celular: "9876543210", dni_alumno: undefined })
+      expect.objectContaining({ celular: "9876543210", dni_alumno: 123 })
     );
-    // No debe llamar a buscarDniAlumno (solo cambió celular)
-    expect(dataUsuarioMock.buscarDniAlumno).not.toHaveBeenCalled();
+    expect(dataUsuarioMock.buscarDniAlumno).toHaveBeenCalledWith(1);
   });
 
   it("CASO 2: alumno, correo repetido en alumnos.email -> 409 ALUMNO_EMAIL_EXISTE", async () => {
@@ -147,12 +161,28 @@ describe("modMiPerfil - casos de validación y transacción", () => {
     expect(dataUsuarioMock.modMiPerfil).not.toHaveBeenCalled();
   });
 
-  it("CASO 3: alumno, nuevo_usuario repetido en usuarios.usuario -> 409 USERNAME_TAKEN", async () => {
-    // nuevo_usuario debe ser email válido para alumno
-    dataUsuarioMock.buscarUsuarioDisponible.mockResolvedValue({
+  it("permite editar el correo de un tutor sin resolver un DNI de alumno", async () => {
+    dataUsuarioMock.esTutor.mockResolvedValue({ code: "TUTOR_EXISTE" } as any);
+    dataUsuarioMock.buscarCorreoAlumno.mockResolvedValue({ code: "CORREO_NO_EXISTE" } as any);
+
+    const resultado = await modMiPerfil({
+      ...baseData,
+      nuevo_usuario: "ana.nueva@mail.com",
+      correo: "ana.nueva@mail.com",
+    });
+
+    expect(resultado.code).toBe("PROFILE_UPDATED");
+    expect(dataUsuarioMock.buscarDniAlumno).not.toHaveBeenCalled();
+    expect(dataUsuarioMock.modMiPerfil).toHaveBeenCalledWith(
+      expect.objectContaining({ es_tutor: true, dni_alumno: undefined })
+    );
+  });
+
+  it("CASO 3: alumno, nuevo_usuario repetido como correo de alumno -> 409 EMAIL_TAKEN", async () => {
+    dataUsuarioMock.buscarCorreoAlumno.mockResolvedValue({
       error: true,
-      message: "El nombre de usuario ya está en uso",
-      code: "USUARIO_EXISTE",
+      message: "El correo ya está en uso",
+      code: "CORREO_EXISTE",
     } as any);
 
     const resultado = await modMiPerfil({
@@ -161,20 +191,16 @@ describe("modMiPerfil - casos de validación y transacción", () => {
     });
 
     expect(resultado.error).toBe(true);
-    expect(dataUsuarioMock.buscarUsuarioDisponible).toHaveBeenCalledWith(
+    expect(dataUsuarioMock.buscarCorreoAlumno).toHaveBeenCalledWith(
       "otroalumno@mail.com",
-      1
+      1,
+      123
     );
     expect(dataUsuarioMock.modMiPerfil).not.toHaveBeenCalled();
   });
 
   it("CASO 4: alumno, nuevo_usuario repetido en usuarios.email -> 409 EMAIL_TAKEN", async () => {
-    dataUsuarioMock.buscarUsuarioDisponible.mockResolvedValue({
-      error: false,
-      message: "Usuario disponible",
-      code: "USUARIO_NO_EXISTE",
-    } as any);
-    dataUsuarioMock.buscarPorCorreo.mockResolvedValue({
+    dataUsuarioMock.buscarCorreoAlumno.mockResolvedValue({
       error: true,
       message: "El correo ya esta en uso",
       code: "CORREO_EXISTE",
@@ -186,15 +212,16 @@ describe("modMiPerfil - casos de validación y transacción", () => {
     });
 
     expect(resultado.error).toBe(true);
-    expect(dataUsuarioMock.buscarPorCorreo).toHaveBeenCalledWith("otro@mail.com", 1);
+    expect(dataUsuarioMock.buscarCorreoAlumno).toHaveBeenCalledWith("otro@mail.com", 1, 123);
     expect(dataUsuarioMock.modMiPerfil).not.toHaveBeenCalled();
   });
 
   it("CASO 5: cualquier rol, correo repetido en usuarios.email -> 409 EMAIL_TAKEN", async () => {
-    dataUsuarioMock.buscarPorCorreo.mockResolvedValue({
+    dataUsuarioMock.obtenerMiPerfil.mockResolvedValue(perfilUsuario);
+    dataUsuarioMock.buscarCorreoUsuario.mockResolvedValue({
       error: true,
       message: "El correo ya esta en uso",
-      code: "EMAIL_TAKEN",
+      code: "CORREO_EXISTE",
     } as any);
 
     const resultado = await modMiPerfil({
@@ -205,6 +232,7 @@ describe("modMiPerfil - casos de validación y transacción", () => {
     expect(resultado.code).toBe("EMAIL_TAKEN");
     expect(resultado.error).toBe(true);
     expect(dataUsuarioMock.modMiPerfil).not.toHaveBeenCalled();
+    expect(dataUsuarioMock.buscarCorreoUsuario).toHaveBeenCalledWith("otro@mail.com", 1);
   });
 
   it("CASO 6: rol usuario (no alumno), cambiar nuevo_usuario a email valido -> 200", async () => {

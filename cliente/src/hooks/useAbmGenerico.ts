@@ -159,7 +159,7 @@ export const useAbmGenerico = <TData>( config : AbmConfig) =>{
     const handleChangeFormulario = (e: React.ChangeEvent<HTMLInputElement>) => { 
         setFormData({
             ...formData,
-            [e.target.name] : e.target.value,
+            [e.target.name] : e.target.type === "checkbox" ? e.target.checked : e.target.value,
         });
     };    
 
@@ -246,9 +246,16 @@ export const useAbmGenerico = <TData>( config : AbmConfig) =>{
         let mensajeFinal = resultado.message;
 
         if (tipoFormulario === "alta" && config.recursoSingular.toLowerCase() === "alumno") {
-            // Si el backend devuelve el PIN de asistencia, incluirlo en el mensaje
-            const pin = (resultado as any).data?.pin_asistencia;
-            if (pin) {
+            const datosRegistro = (resultado as any).data;
+            const pin = datosRegistro?.pin_asistencia;
+            const esMenor = formData.es_menor === true || Number(formData.es_menor) === 1;
+
+            if (esMenor) {
+                const accesoTutor = datosRegistro?.cuenta_tutor_nueva
+                    ? `Se enviaron las credenciales a ${datosRegistro.email_tutor}.`
+                    : `El tutor ya tenía una cuenta; no se enviaron credenciales nuevas.`;
+                mensajeFinal = `¡Menor registrado con éxito! ${accesoTutor}${pin ? ` PIN de asistencia: ${pin}.` : ""}`;
+            } else if (pin) {
                 mensajeFinal = `¡Alumno registrado con éxito! Se le envió los datos de acceso a su correo: ${formData.email}. PIN de asistencia: ${pin}`;
             } else {
                 mensajeFinal = `¡Alumno registrado con éxito! Se le envió los datos de acceso a su correo: ${formData.email}.`;

@@ -1,10 +1,30 @@
 import { z } from "zod";
 
-/** Esquema para crear/modificar un tutor */
-export const CrearTutorSchema = z.object({
-    dni_tutor: z.string({ message: "El DNI del tutor debe ser una cadena de texto" })
-        .nonempty({ message: "El DNI del tutor no debe estar vacío" })
-        .min(8, { message: "El DNI del tutor está incompleto" }),
+const celularTutorOpcionalSchema = z.preprocess(
+    (valor) => valor === "" || valor === null ? undefined : valor,
+    z.union([z.string(), z.array(z.string())])
+        .transform((valor) => Array.isArray(valor) ? valor.join("") : valor)
+        .transform((valor) => valor.replace(/[^0-9]/g, ""))
+        .pipe(
+            z.string()
+                .nonempty({ message: "Celular no debe estar vacío" })
+                .min(10, { message: "El celular debe tener al menos 10 dígitos" })
+                .max(15, { message: "El celular no puede tener más de 15 dígitos" })
+                .regex(/^\d+$/, { message: "El celular debe contener solo números" })
+        )
+        .optional()
+);
+
+const dniTutorOpcionalSchema = z.preprocess(
+    (valor) => valor === "" ? undefined : valor,
+    z.string({ message: "El DNI del tutor debe ser una cadena de texto" })
+        .regex(/^\d{7,9}$/, { message: "El DNI del tutor debe tener entre 7 y 9 dígitos" })
+        .optional()
+);
+
+/** Esquema de los datos personales del tutor. */
+export const TutorMenorSchema = z.object({
+    dni_tutor: dniTutorOpcionalSchema,
 
     nombre: z.string({ message: "El nombre debe ser una cadena de texto" })
         .nonempty({ message: "El nombre no debe estar vacío" })
@@ -16,32 +36,16 @@ export const CrearTutorSchema = z.object({
         .min(2, { message: "El apellido debe tener al menos 2 letras" })
         .max(100, { message: "El apellido es muy largo" }),
 
-    celular: z.union([
-        z.string(),
-        z.array(z.string())
-    ])
-    .transform((val) => {
-        if (Array.isArray(val)) {
-            return val.join('');
-        }
-        return val;
-    })
-    .transform((val) => {
-        return val.replace(/[^0-9]/g, '');
-    })
-    .pipe(
-        z.string()
-            .nonempty({ message: "Celular no debe estar vacío" })
-            .min(10, { message: "El celular debe tener al menos 10 dígitos" })
-            .max(15, { message: "El celular no puede tener más de 15 dígitos" })
-            .regex(/^\d+$/, { message: "El celular debe contener solo números" })
-    ),
+    celular: celularTutorOpcionalSchema,
 
     email: z.string({ message: "El correo debe ser una cadena de texto" })
         .email({ message: "El formato del correo no es válido" })
-        .max(255, { message: "El correo es muy largo" })
-        .optional(),
+        .max(50, { message: "El correo no puede exceder los 50 caracteres" }),
 
+});
+
+/** Esquema para el vínculo entre un tutor y un alumno. */
+export const TutorAlumnoSchema = z.object({
     relacion_con_alumno: z.string({ message: "La relación es requerida" })
         .nonempty({ message: "La relación con el alumno no debe estar vacía" })
         .min(2, { message: "La relación debe tener al menos 2 caracteres" })
@@ -49,6 +53,16 @@ export const CrearTutorSchema = z.object({
 
     dni_alumno: z.string({ message: "El DNI del alumno es requerido" })
         .nonempty({ message: "El DNI del alumno no debe estar vacío" }),
+});
+
+/** Esquema combinado para recibir los datos del tutor y el vínculo al menor. */
+export const TutorAltaMenorSchema = TutorMenorSchema.extend({
+    relacion_con_alumno: TutorAlumnoSchema.shape.relacion_con_alumno
+});
+
+/** Esquema compatible con el alta actual, separado internamente en persona y vínculo. */
+export const CrearTutorSchema = TutorMenorSchema.extend({
+    ...TutorAlumnoSchema.shape,
 
     id_escuela: z.number({ message: "id Escuela debe ser numérico" })
         .min(0, { message: "El id debe ser mayor de 0" })
@@ -145,6 +159,9 @@ export const tutoresPorAlumnoSchema = z.object({
 });
 
 export type TutorInputs = z.infer<typeof CrearTutorSchema>;
+export type TutorMenorInputs = z.infer<typeof TutorMenorSchema>;
+export type TutorAltaMenorInputs = z.infer<typeof TutorAltaMenorSchema>;
+export type TutorAlumnoInputs = z.infer<typeof TutorAlumnoSchema>;
 export type EliminarTutorInputs = z.infer<typeof EliminarTutorSchema>;
 export type ListaTutorInputs = z.infer<typeof listaTutoresSchema>;
 export type ListaTutorSinPaginacionInputs = z.infer<typeof listaTutoresSinPaginacionSchema>;

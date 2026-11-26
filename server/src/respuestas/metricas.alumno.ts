@@ -7,6 +7,10 @@ const ERROR_SERVIDOR = { status : CodigoEstadoHTTP.ERROR_INTERNO_SERVIDOR ,
 export const MAPA_METRICAS_ALUMNOS : Record<string , { status : CodigoEstadoHTTP, msg  : string }> = {
 
     ERROR_SERVIDOR,
+
+    "ALUMNO_NO_PERTENECE": { status: CodigoEstadoHTTP.PROHIBIDO, msg: "El alumno indicado no pertenece a la cuenta autenticada." },
+
+    "CUENTA_SIN_ALUMNOS": { status: CodigoEstadoHTTP.NO_ENCONTRADO, msg: "La cuenta no tiene alumnos vinculados." },
  
    "CORREO_INVALIDO_SERVIDOR" : {
             status: CodigoEstadoHTTP.NO_AUTORIZADO,
@@ -24,6 +28,10 @@ export const MAPA_METRICAS_ALUMNOS : Record<string , { status : CodigoEstadoHTTP
 export const MAPA_INFO_ESCUELA : Record<string , { status : CodigoEstadoHTTP, msg  : string }> = {
 
     ERROR_SERVIDOR,
+
+    "ALUMNO_NO_PERTENECE": { status: CodigoEstadoHTTP.PROHIBIDO, msg: "El alumno indicado no pertenece a la cuenta autenticada." },
+
+    "CUENTA_SIN_ALUMNOS": { status: CodigoEstadoHTTP.NO_ENCONTRADO, msg: "La cuenta no tiene alumnos vinculados." },
  
    "CORREO_INVALIDO_SERVIDOR" : {
             status: CodigoEstadoHTTP.NO_AUTORIZADO,
@@ -63,4 +71,18 @@ export const MAPA_ASISTENCIAS_INSCRIPCION : Record<string , { status : CodigoEst
             msg: "Asistencias de la inscripción ok."
         },
 
+};
+
+export const MAPA_MIS_ALUMNOS: Record<string, { status: CodigoEstadoHTTP; msg: string }> = {
+    ERROR_SERVIDOR,
+
+    "MIS_ALUMNOS_OK": {
+        status: CodigoEstadoHTTP.OK,
+        msg: "Alumnos vinculados obtenidos correctamente."
+    },
+
+    "CUENTA_SIN_ALUMNOS": {
+        status: CodigoEstadoHTTP.NO_ENCONTRADO,
+        msg: "La cuenta no tiene alumnos vinculados."
+    }
 };

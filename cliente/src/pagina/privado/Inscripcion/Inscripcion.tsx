@@ -46,6 +46,7 @@ export const InscripcionPage = () => {
         <InscripcionForm
           errorGenerico={state.errorGenerico}
           listadoPlan={state.listadoPlan}
+          busquedaAlumno={state.filtrosBusqueda.filtroBusquedaAlumno.busqueda ?? ""}
           plan={state.plan}
           handleCachearPlan={handleCachearPlan}
           listadoAlumno={state.listadoAlumno}

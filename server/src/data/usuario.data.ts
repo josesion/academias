@@ -183,6 +183,15 @@ const buscarDniAlumno = async (
     });
 };
 
+/** Verifica si la cuenta está vinculada a una persona tutora. */
+const esTutor = async (usuario_id: number): Promise<TipadoData<{ id_tutor: number }>> => {
+    return await buscarExistenteEntidad<{ id_tutor: number }>({
+        slqEntidad: `SELECT id_tutor FROM tutores WHERE id_usuario = ? LIMIT 1;`,
+        valores: [usuario_id],
+        entidad: "TUTOR"
+    });
+};
+
 /**
  * Verifica que la contraseña actual enviada por el usuario sea la correcta.
  *
@@ -309,7 +318,7 @@ const buscarIdUsuario = async (id: number): Promise<TipadoData<DataIdUsuario>> =
  */
 const modMiPerfil = async (parametro: ModMiPerfilInput): Promise<TipadoData<DataMiPerfil>> => {
     // OJO: contrasena_actual NO se destructura — ya la validó el Servicio (noUnusedLocals)
-    const { usuario_id, nuevo_usuario, nueva_contrasena, correo, celular, dni_alumno } = parametro;
+    const { usuario_id, nuevo_usuario, nueva_contrasena, correo, celular, dni_alumno, es_tutor } = parametro;
 
     // 1. Leer estado actual (SIN la contraseña: ya no se verifica acá)
     //    Nota: `celular` se tipea `string` para respetar el contrato DataMiPerfil
@@ -364,6 +373,7 @@ const modMiPerfil = async (parametro: ModMiPerfilInput): Promise<TipadoData<Data
     const esAlumno    = rol === "alumno";
     const cambioLogin = usuarioFinal !== usuarioBD || correoFinal !== correoBD;
     const sincronizarAlumno = esAlumno && cambioLogin && dni_alumno !== undefined;
+    const sincronizarTutor = es_tutor === true && (cambioLogin || celularFinal !== celularBD);
 
     const transaccion = await iudEntidadTransaction<DataMiPerfil>(async (conn) => {
         // Un solo UPDATE de usuarios con el SET armado dinámicamente
@@ -377,6 +387,13 @@ const modMiPerfil = async (parametro: ModMiPerfilInput): Promise<TipadoData<Data
             await conn.execute(
                 `UPDATE alumnos SET email = ? WHERE dni_alumno = ?;`,
                 [correoFinal, dni_alumno]
+            );
+        }
+
+        if (sincronizarTutor) {
+            await conn.execute(
+                `UPDATE tutores SET email = ?, numero_celular = ? WHERE id_usuario = ?;`,
+                [correoFinal, celularFinal, usuario_id]
             );
         }
 
@@ -419,6 +436,7 @@ export const method = {
     buscarCorreoAlumno      : tryCatchDatos(buscarCorreoAlumno),
     buscarUsuarioDisponible : tryCatchDatos(buscarUsuarioDisponible),
     buscarDniAlumno         : tryCatchDatos(buscarDniAlumno),
+    esTutor                 : tryCatchDatos(esTutor),
     verificarContrasenaActual: tryCatchDatos(verificarContrasenaActual),
     buscarIdUsuario         : tryCatchDatos(buscarIdUsuario),
     modMiPerfil             : tryCatchDatos(modMiPerfil),

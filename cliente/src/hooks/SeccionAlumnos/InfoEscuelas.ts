@@ -1,42 +1,71 @@
-import { useReducer } from "react";
+import { useEffect, useReducer, useState } from "react";
 import { initialInfoEscuela, InfoEscuelaReducer ,type  InfoEscuelaAction } from "../../reducers/infoEscuela";
 import { useEffectServicio } from "../../utils/useEfectServicio";
 
 import { type  ResultInfoEscuela } from "../../servicio/principal.alumnos.fetch";
+import type { HorarioClaseData } from "../../componentes/SeccionAlumnos/Horarios/Horarios";
 import type { AsistenciaInscripcionRow } from "../../tipadosTs/asistencia.typado";
-type ServicioCrud = (data: any, signal?: AbortSignal) => Promise<any>;
+import type { AlumnoVinculado } from "../../servicio/principal.alumnos.fetch";
+import type { ApiResponse } from "../../utils/apiFetch";
+
+type ServicioDataEscuela = (datos?: { correo: string; id_escuela: number; dni_alumno?: string }, signal?: AbortSignal) => Promise<ApiResponse<ResultInfoEscuela>>;
+type ServicioMisAlumnos = (datos?: unknown, signal?: AbortSignal) => Promise<ApiResponse<AlumnoVinculado[]>>;
+type ServicioHorarioEscuela = (datos?: { id_escuela: number }, signal?: AbortSignal) => Promise<ApiResponse<HorarioClaseData[]>>;
+type ServicioAsistencias = (datos?: { id_inscripcion: number }, signal?: AbortSignal) => Promise<ApiResponse<AsistenciaInscripcionRow[]>>;
 
 interface InfoEscuelaProps {
     usuario : string,
+    dni_alumno?: string,
     servicios : {
-        dataEscuela : ServicioCrud,
-        horarioEscuela : ServicioCrud,
-        asistenciasPorInscripcion : ServicioCrud,
+        dataEscuela : ServicioDataEscuela,
+        misAlumnos: ServicioMisAlumnos,
+        horarioEscuela : ServicioHorarioEscuela,
+        asistenciasPorInscripcion : ServicioAsistencias,
     }
 };
 
 
-export const infoEscuelas = ( config : InfoEscuelaProps) =>{
+export const useInfoEscuelas = ( config : InfoEscuelaProps) =>{
 
     const [ state , dispatch] = useReducer(InfoEscuelaReducer, initialInfoEscuela() );
+    const [alumnosVinculados, setAlumnosVinculados] = useState<AlumnoVinculado[]>([]);
+    const [errorAlumnosVinculados, setErrorAlumnosVinculados] = useState<string | null>(null);
+    const servicioMisAlumnos = config.servicios.misAlumnos;
+
+    useEffect(() => {
+        const controlador = new AbortController();
+        servicioMisAlumnos({}, controlador.signal)
+            .then((respuesta) => {
+                if (controlador.signal.aborted) return;
+                if (respuesta.error === false) setAlumnosVinculados(respuesta.data ?? []);
+                else if (respuesta.code === "CUENTA_SIN_ALUMNOS") setAlumnosVinculados([]);
+                else setErrorAlumnosVinculados(respuesta.message || "No se pudieron cargar los alumnos vinculados.");
+            })
+            .catch((error: unknown) => {
+                if (!controlador.signal.aborted) {
+                    setErrorAlumnosVinculados(error instanceof Error ? error.message : "No se pudieron cargar los alumnos vinculados.");
+                }
+            });
+        return () => controlador.abort();
+    }, [servicioMisAlumnos]);
 
     const cerrarMensajeError = () =>{
         dispatch({ type : "SET_CERRAR_MODAL_ERROR" });
     };
  
-    useEffectServicio<{ correo: string, id_escuela : number }, ResultInfoEscuela, InfoEscuelaAction>({
+    useEffectServicio<{ correo: string, id_escuela : number; dni_alumno?: string }, ResultInfoEscuela, InfoEscuelaAction>({
         servicios : config.servicios.dataEscuela,
-        valores : {correo: config.usuario || "" , id_escuela : state.id_escuela || 0 },
+        valores : {correo: config.usuario || "" , id_escuela : state.id_escuela || 0, dni_alumno: config.dni_alumno },
         dispatch : dispatch,
         accionResultado : ( data ) => ({ type : "INFO_ESCUELA_OK" , payload : data }),
         accionCarga     : ( carga ) =>({ type : "SET_CARGA_INFO_ESCUELA", payload : carga}),
         accionError     : ( mensaje ) => ({ type : "SET_CARGA_ERROR" , payload : mensaje }),
         useAbort : true,
-        dependencias : [state.id_escuela],
+        dependencias : [state.id_escuela, config.dni_alumno],
         enabled: Boolean(state.id_escuela)
     });
 
-    useEffectServicio<{id_escuela : number}, any, InfoEscuelaAction>({
+    useEffectServicio<{id_escuela : number}, HorarioClaseData[], InfoEscuelaAction>({
         servicios : config.servicios.horarioEscuela,
         valores : {id_escuela : state.id_escuela || 0},
         dispatch: dispatch,
@@ -90,6 +119,8 @@ export const infoEscuelas = ( config : InfoEscuelaProps) =>{
     return{
         state,
         dispatch,
+        alumnosVinculados,
+        errorAlumnosVinculados,
         cerrarMensajeError,
         abrirModalClases,
         cerrarModalClases,

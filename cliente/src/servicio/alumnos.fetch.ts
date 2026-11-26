@@ -5,60 +5,78 @@ import { apiFetch ,type ApiResponse  } from "../utils/apiFetch";
 import type * as TipadoAlumnos from "../tipadosTs/alumnos";
 
 /**
- * Registra un nuevo alumno en el backend. El email es el identificador principal.
- * El backend genera un PIN de 4 dígitos y lo devuelve en la respuesta.
+ * Registra un alumno adulto o un menor con tutor; el backend devuelve el PIN generado.
  */
 export const registroAlumno = async( parametro : TipadoAlumnos.RegistroResquest ) 
     :Promise<ApiResponse<TipadoAlumnos.UserData>> =>{
     const ruta  = `${PAGINA}api/registro_alumno`;
+    const esMenor = parametro.es_menor === true || parametro.es_menor === "Menor";
+    const tutor: TipadoAlumnos.TutorRegistro | undefined = esMenor ? {
+        dni_tutor: parametro.tutor_dni || undefined,
+        nombre: parametro.tutor_nombre || "",
+        apellido: parametro.tutor_apellido || "",
+        email: parametro.tutor_email || "",
+        celular: parametro.tutor_celular || undefined,
+        relacion_con_alumno: parametro.relacion_con_alumno || ""
+    } : undefined;
+
     return await apiFetch( ruta , {
         method : "POST",
         body :{
             dni         : parametro.dni || undefined,
             nombre      : parametro.nombre,
             apellido    : parametro.apellido,
-            email       : parametro.email, 
-            celular     : parametro.celular
+            email       : esMenor ? parametro.email || null : parametro.email,
+            celular     : esMenor ? parametro.celular || null : parametro.celular,
+            ...(esMenor ? { es_menor: true, tutor } : {})
         }
     });
 }
 
 /**
- * Modifica los datos de un alumno existente. Usa el email como identificador en la URL.
+ * Modifica los datos de un alumno existente mediante el DNI de la ruta.
  */
 export const modAlumno = async(parametros : TipadoAlumnos.RegistroResquest )
 :  Promise<ApiResponse<TipadoAlumnos.AlumnosResponse>> =>{
-    const ruta = `${PAGINA}api/mod_alumno/${parametros.email}`;
+    const ruta = `${PAGINA}api/mod_alumno/${parametros.dni}`;
+    const esMenor = parametros.es_menor === true || parametros.es_menor === "Menor";
     return await apiFetch( ruta ,{
         method : "PUT" ,
         body   :{
             dni         : parametros.dni,
             nombre      : parametros.nombre,
             apellido    : parametros.apellido,
-            email       : parametros.email,
-            celular     : parametros.celular,
+            email       : parametros.email ?? null,
+            celular     : parametros.celular ?? null,
+            ...(esMenor ? {
+                es_menor: true,
+                tutor: {
+                    dni_tutor: parametros.tutor_dni || undefined,
+                    nombre: parametros.tutor_nombre || "",
+                    apellido: parametros.tutor_apellido || "",
+                    email: parametros.tutor_email || "",
+                    celular: parametros.tutor_celular || undefined,
+                    relacion_con_alumno: parametros.relacion_con_alumno || ""
+                }
+            } : {})
         }
     } );
 }
 
 /**
- * Da de baja o restaura un alumno. Usa el email como identificador principal,
- * con el DNI como fallback para compatibilidad con el backend actual.
+ * Da de baja o restaura un alumno usando su DNI.
  */
 export const eliminarAlumno = async( parametro : TipadoAlumnos.bajaAlumno ) 
 : Promise<ApiResponse<TipadoAlumnos.bajaAlumno>> =>{
-    const { email, dni, estado } = parametro;
-    // Usar email como identificador principal; DNI como fallback
-    const identificador = email || dni;
-    const ruta = `${PAGINA}api/borrar_alumno/${identificador}/${estado}`;
+    const { dni, estado } = parametro;
+    const ruta = `${PAGINA}api/borrar_alumno/${dni}/${estado}`;
     return await apiFetch( ruta , {
         method : "DELETE"
     });
 }
 
 /**
- * Lista alumnos con paginación. Los filtros incluyen email como identificador principal
- * y DNI como filtro adicional para compatibilidad.
+ * Lista alumnos con paginación y filtros por DNI, nombre, apellido o email.
  */
 export const listadoAlumnos = async( parametrosQuery : TipadoAlumnos.DataAlumnosListado & TipadoAlumnos.Paginacion,
     signal? : AbortSignal ) 
@@ -66,17 +84,18 @@ export const listadoAlumnos = async( parametrosQuery : TipadoAlumnos.DataAlumnos
 
     const parametrosConvertidos: Record<string, string> = {
         estado : parametrosQuery.estado,
-        apellido : parametrosQuery.apellido,
         limit : parametrosQuery.limite.toString(),
         pagina : parametrosQuery.pagina.toString()
     };
 
-    // Agregar email como filtro principal si está presente
+    if (parametrosQuery.busqueda) parametrosConvertidos.busqueda = parametrosQuery.busqueda;
+    if (parametrosQuery.apellido) parametrosConvertidos.apellido = parametrosQuery.apellido;
+    if (parametrosQuery.nombre) parametrosConvertidos.nombre = parametrosQuery.nombre;
+
     if (parametrosQuery.email) {
         parametrosConvertidos.email = parametrosQuery.email;
     }
 
-    // Mantener DNI como filtro adicional para compatibilidad
     if (parametrosQuery.dni) {
         parametrosConvertidos.dni = parametrosQuery.dni.toString();
     }
@@ -89,13 +108,15 @@ const rutaCompleta = `${PAGINA}api/listar_alumno?${new URLSearchParams(parametro
 };
 
 /**
- * Lista alumnos sin paginación. Usa email como filtro principal con DNI como fallback.
+ * Lista alumnos sin paginación, incluyendo la búsqueda unificada usada en inscripciones.
  */
 export const listadoAlumnoSinPag = async ( parametros : TipadoAlumnos.DataAlumnosListado, signal? : AbortSignal)
 : Promise<ApiResponse<TipadoAlumnos.AlumnosResponse[]>> =>{
      const parametrosFormateado: Record<string, string> = {
         estado      : parametros.estado
      };
+
+     if (parametros.busqueda) parametrosFormateado.busqueda = parametros.busqueda;
 
      // Agregar email como filtro principal si está presente
      if (parametros.email) {

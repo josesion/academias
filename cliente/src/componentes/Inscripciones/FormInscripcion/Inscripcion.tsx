@@ -29,6 +29,7 @@ interface InscripcionProps {
 
   listadoPlan: DataPlan[];
   listadoAlumno: DataAlumno[];
+  busquedaAlumno: string;
   listaMetodo: MetodoPago[];
   /**
    * Id del método de pago elegido (spec 039): lo que muestra el `SelectorOpt`.
@@ -55,6 +56,7 @@ export const InscripcionForm: React.FC<InscripcionProps> = (props) => {
     errorGenerico,
     listadoPlan,
     listadoAlumno,
+    busquedaAlumno,
     handleCachearPlan,
     handleCachearAlumno,
     handleCachearMetodoPago,
@@ -95,8 +97,9 @@ export const InscripcionForm: React.FC<InscripcionProps> = (props) => {
           valueKey="email"
           displayKey="persona"
           tipo="text"
-          name="email"
-          hint="Escribe nombre, apellido o correo para filtrar..."
+          name="busqueda"
+          value={busquedaAlumno}
+          hint="Busca por DNI, nombre o apellido..."
         />
       </div>
 

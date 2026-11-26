@@ -27,6 +27,7 @@ interface InputsProps {
     | "tel";
   placeholder?: string;
   value?: string | number;
+  checked?: boolean;
   name?: string;
   readonly: boolean;
   required?: boolean;
@@ -105,6 +106,7 @@ export const Inputs = forwardRef<HTMLInputElement, InputsProps>(
             placeholder={inputPlaceholder}
             id={inputId}
             value={parametros.value}
+            checked={inputType === "checkbox" ? parametros.checked : undefined}
             name={parametros.name}
             onChange={parametros.onChange}
             className="inputs"

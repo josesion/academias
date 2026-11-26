@@ -7,9 +7,11 @@ import { MetricasAlumnoSchema, MetricasAlumnosInputs,
          DataEscuelaInputs, DataEscuelaSchema,
          IdEscuelaInputs, IdEscuelaSchema,
          AsistenciasInscripcionSchema, AsistenciasInscripcionInputs,
+         MisAlumnosSchema, MisAlumnosInputs,
  } from "../squemas/metricas.alumno"; 
 import { TipadoData } from "../tipados/tipado.data";
 import { FlayerDataResult  } from "../data/flayer.data";
+import { AlumnoTutorRow } from "../data/metricas.alumnos.data";
 
 export interface  RespuestaMetricasAlumnos {
      /** Escuelas del alumno con los datos de su inscripción activa (plan, vencimiento y % de clases) y el logo. */
@@ -18,13 +20,91 @@ export interface  RespuestaMetricasAlumnos {
      flayers  : FlayerDataResult[] | null | undefined, // por el momento 
 };
 
+const resolverDniAlumno = async (
+    id_usuario: number,
+    dni_alumno?: string
+): Promise<TipadoData<{ dni_alumno: number }>> => {
+    if (dni_alumno !== undefined) {
+        const alumnoAutorizado = await dataMetricasAlumno.verificarAlumnoPertenece(
+            id_usuario,
+            Number(dni_alumno)
+        );
+        if (alumnoAutorizado.code !== "ALUMNO_PERTENECE_EXISTE" || !alumnoAutorizado.data) {
+            return {
+                error: true,
+                message: "El alumno indicado no pertenece a la cuenta autenticada.",
+                code: "ALUMNO_NO_PERTENECE"
+            };
+        }
+
+        return {
+            error: false,
+            message: "Alumno autorizado.",
+            data: alumnoAutorizado.data,
+            code: "ALUMNO_AUTORIZADO"
+        };
+    }
+
+    const hijos = await dataMetricasAlumno.misAlumnos(id_usuario);
+    if (hijos.code === "MIS_ALUMNOS_LISTED" && hijos.data?.length) {
+        return {
+            error: false,
+            message: "Hijo predeterminado resuelto.",
+            data: { dni_alumno: hijos.data[0].dni_alumno },
+            code: "ALUMNO_AUTORIZADO"
+        };
+    }
+
+    if (hijos.code !== "NO_ACTIVE_MIS_ALUMNOS") {
+        return { error: true, message: "Error al resolver los alumnos de la cuenta.", code: "ERROR_SERVIDOR" };
+    }
+
+    const alumnoAdulto = await dataMetricasAlumno.obtenerDniAlumnoPorUsuario(id_usuario);
+    if (alumnoAdulto.code === "ALUMNO_CUENTA_EXISTE" && alumnoAdulto.data) {
+        return {
+            error: false,
+            message: "Alumno propio resuelto.",
+            data: alumnoAdulto.data,
+            code: "ALUMNO_AUTORIZADO"
+        };
+    }
+
+    if (alumnoAdulto.code === "ALUMNO_CUENTA_NO_EXISTE") {
+        return { error: true, message: "La cuenta no tiene alumnos vinculados.", code: "CUENTA_SIN_ALUMNOS" };
+    }
+
+    return { error: true, message: "Error al resolver el alumno de la cuenta.", code: "ERROR_SERVIDOR" };
+};
+
+const misAlumnosServicio = async (
+    data: MisAlumnosInputs
+): Promise<TipadoData<AlumnoTutorRow[]>> => {
+    const datosValidados = MisAlumnosSchema.parse(data);
+    const resultado = await dataMetricasAlumno.misAlumnos(datosValidados.id_usuario);
+
+    if (resultado.code === "MIS_ALUMNOS_LISTED" && resultado.data?.length) {
+        return {
+            error: false,
+            message: "Alumnos vinculados obtenidos correctamente.",
+            data: resultado.data,
+            code: "MIS_ALUMNOS_OK"
+        };
+    }
+
+    if (resultado.code === "NO_ACTIVE_MIS_ALUMNOS") {
+        return { error: true, message: "La cuenta no tiene alumnos vinculados.", code: "CUENTA_SIN_ALUMNOS" };
+    }
+
+    return { error: true, message: "Error al obtener los alumnos vinculados.", code: "ERROR_SERVIDOR" };
+};
+
 
 /**
  * Métricas principales del alumno: sus escuelas (con los datos de la
  * inscripción activa: plan, vencimiento, días restantes, % de clases y logo),
  * las clases de hoy y los flayers.
  *
- * @param {MetricasAlumnosInputs} data - Correo del alumno.
+ * @param {MetricasAlumnosInputs} data - Identidad autenticada y DNI opcional seleccionado.
  * @returns {Promise<TipadoData<RespuestaMetricasAlumnos>>} Métricas del alumno.
  */
 const metricasAlumnoPrincipal = async ( data : MetricasAlumnosInputs)
@@ -32,17 +112,11 @@ const metricasAlumnoPrincipal = async ( data : MetricasAlumnosInputs)
 
     const correoValidado : MetricasAlumnosInputs = MetricasAlumnoSchema.parse( data );
 
-    const validarCorreo = await dataMetricasAlumno.obtenerDniAlumno( correoValidado.correo);
-
-    if ( validarCorreo.code === "DNI_ALUMNO_NO_EXISTE"){
-        return {
-            error : true,
-            message : "Correo no valido, verificar en servidor.",
-            code : "CORREO_INVALIDO_SERVIDOR" // ESTO ES ASI POR Q SI O SI TENDRIA Q TENER CORREO ASOCIADO A UN DNI
-        };
+    const resolverAlumno = await resolverDniAlumno(correoValidado.id_usuario, correoValidado.dni_alumno);
+    if (resolverAlumno.error || !resolverAlumno.data) {
+        return { error: true, message: resolverAlumno.message, code: resolverAlumno.code };
     }
-    
-    const dni = validarCorreo.data?.dni_alumno ? validarCorreo.data?.dni_alumno : 0
+    const dni = resolverAlumno.data.dni_alumno;
     
     const [respuestaMetricas, respuestaClasesHoy, respuestaFlayers] = await Promise.all([
             dataMetricasAlumno.obtenerEscuelasPorAlumno(dni),
@@ -98,7 +172,7 @@ export interface ResultInfoEscuela {
  * Datos de la pantalla de una escuela: hero (datos de la escuela + logo),
  * flayers, inscripción actual del alumno y planes activos.
  *
- * @param {DataEscuelaInputs} data - Correo del alumno e id de la escuela.
+ * @param {DataEscuelaInputs} data - Identidad autenticada, id de escuela y DNI opcional.
  * @returns {Promise<TipadoData<ResultInfoEscuela>>} Datos de la escuela.
  */
 const dataEscuelaServicio = async ( data : DataEscuelaInputs )
@@ -106,19 +180,14 @@ const dataEscuelaServicio = async ( data : DataEscuelaInputs )
 
     const validarData : DataEscuelaInputs = DataEscuelaSchema.parse( data);
    
-    const validarCorreo = await dataMetricasAlumno.obtenerDniAlumno( validarData.correo);
-
-    if ( validarCorreo.code === "DNI_ALUMNO_NO_EXISTE"){
-        return {
-            error : true,
-            message : "Correo no valido, verificar en servidor.",
-            code : "CORREO_INVALIDO_SERVIDOR" // ESTO ES ASI POR Q SI O SI TENDRIA Q TENER CORREO ASOCIADO A UN DNI
-        };
+    const resolverAlumno = await resolverDniAlumno(validarData.id_usuario, validarData.dni_alumno);
+    if (resolverAlumno.error || !resolverAlumno.data) {
+        return { error: true, message: resolverAlumno.message, code: resolverAlumno.code };
     }
-    
+
     const dataInscripcion ={
         ...validarData,
-        dni_alumno : validarCorreo.data?.dni_alumno,
+        dni_alumno : resolverAlumno.data.dni_alumno,
     };
 
     const [ infoEscuela , infoFlayers, infoInscripcion, infoPlanes ] = await Promise.all([
@@ -256,6 +325,7 @@ const asistenciasInscripcionServicio = async ( data : AsistenciasInscripcionInpu
 export const method = {
 
     metricasAlumnoPrincipal : tryCatchDatos( metricasAlumnoPrincipal ),
+    misAlumnosServicio : tryCatchDatos(misAlumnosServicio),
     dataEscuelaServicio : tryCatchDatos( dataEscuelaServicio),
     horarioEscuelaServicio : tryCatchDatos( horarioEscuelaServicio),
     asistenciasInscripcionServicio : tryCatchDatos( asistenciasInscripcionServicio ),

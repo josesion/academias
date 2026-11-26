@@ -25,8 +25,17 @@ export function ItemGenerico<T extends object>({
   const otherEntries = entries.filter(
     ([key]) =>
       !key.toLowerCase().includes("id") &&
-      !key.toLowerCase().includes("codigo"),
+      !key.toLowerCase().includes("codigo") &&
+      !["es_menor", "tutor_dni", "tutor_nombre", "tutor_apellido", "tutor_email", "tutor_celular", "relacion_con_alumno"].includes(key.toLowerCase()),
   );
+
+  const esMenorEntry = entries.find(([key]) => key.toLowerCase() === "es_menor");
+  const esMenor = esMenorEntry?.[1] === true || Number(esMenorEntry?.[1]) === 1;
+  const nombreTutor = [
+    entries.find(([key]) => key.toLowerCase() === "tutor_nombre")?.[1],
+    entries.find(([key]) => key.toLowerCase() === "tutor_apellido")?.[1],
+  ].filter(Boolean).join(" ");
+  const relacionTutor = entries.find(([key]) => key.toLowerCase() === "relacion_con_alumno")?.[1];
 
   // Helpers para identificar claves específicas y darles contexto visual si querés
   const formatLabel = (key: string) => {
@@ -81,6 +90,20 @@ export function ItemGenerico<T extends object>({
               </div>
             );
           })}
+          {esMenor && (
+            <div className="item_bloque_detalle">
+              <span className="item_label_editorial">Tipo de alumno</span>
+              <span className="item_valor_sub">Menor</span>
+            </div>
+          )}
+          {esMenor && nombreTutor && (
+            <div className="item_bloque_detalle">
+              <span className="item_label_editorial">Tutor</span>
+              <span className="item_valor_sub">
+                {nombreTutor}{relacionTutor ? ` (${relacionTutor})` : ""}
+              </span>
+            </div>
+          )}
         </div>
       </div>
 

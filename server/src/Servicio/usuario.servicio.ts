@@ -158,13 +158,14 @@ const modMiPerfil = async (data: ModInputsMiPerfil & { usuario_id: number }): Pr
     }
 
     const esAlumno = perfilActual.data.rol === "alumno";
+    const esTutor = esAlumno && (await dataUsuario.esTutor(data.usuario_id)).code === "TUTOR_EXISTE";
     // Se resuelve una sola vez y se REUTILIZA: para excluir al alumno de su
     // propio choque de correo (6a) y para que la data sincronize alumnos.email.
     let dniAlumno: number | undefined;
 
     // 4b. El dni se resuelve SIEMPRE para alumno (no solo si viene correo),
     //     porque de él depende poder sincronizar alumnos.email al escribir.
-    if (esAlumno) {
+    if (esAlumno && !esTutor) {
         const dni = await dataUsuario.buscarDniAlumno(data.usuario_id);
         dniAlumno = dni.code === "DNI_ALUMNO_EXISTE" ? dni.data?.dni_alumno : undefined;
     }
@@ -238,7 +239,7 @@ const modMiPerfil = async (data: ModInputsMiPerfil & { usuario_id: number }): Pr
     //    sincronizado con `usuarios.correo`. No se escribe NADA (tampoco
     //    celular o contraseña) para no dejar los datos a medias. El mensaje
     //    NO revela el detalle del dni: se reporta como falla interna.
-    if (esAlumno && dniAlumno === undefined) {
+    if (esAlumno && !esTutor && dniAlumno === undefined) {
         return {
             error: true,
             message: "Error interno al procesar la solicitud. Intente nuevamente.",
@@ -255,6 +256,7 @@ const modMiPerfil = async (data: ModInputsMiPerfil & { usuario_id: number }): Pr
         correo: parametros.correo,
         celular: parametros.celular,
         dni_alumno: dniAlumno,
+        es_tutor: esTutor,
     });
 
     // 9. Traducir códigos de data a códigos de servicio

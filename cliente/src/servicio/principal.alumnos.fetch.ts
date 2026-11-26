@@ -63,9 +63,25 @@ export interface  RespuestaMetricasAlumnos {
      flayers  :  FlayerDataResult[] | null // por el momento 
 };
 
-export const alumnosEscuelas = async  (data :{ correo : string} )
+export interface AlumnoVinculado {
+  dni_alumno: number;
+  nombre: string;
+  apellido: string;
+  es_menor: boolean | number;
+  relacion_con_alumno: string;
+  tutor_nombre: string;
+  tutor_apellido: string;
+}
+
+export const misAlumnos = async (_data?: unknown, signal?: AbortSignal): Promise<ApiResponse<AlumnoVinculado[]>> =>
+  await apiFetch(`${PAGINA}api/mis_alumnos`, { method: "GET", signal });
+
+export const alumnosEscuelas = async  (data :{ correo : string; dni_alumno?: string } )
 :Promise<ApiResponse<RespuestaMetricasAlumnos>> =>{
- const ruta  = `${PAGINA}api/metricas_principal_alumno/${data.correo}`;  
+ const parametros = new URLSearchParams();
+ if (data.dni_alumno) parametros.set("dni_alumno", data.dni_alumno);
+ const consulta = parametros.size > 0 ? `?${parametros.toString()}` : "";
+ const ruta  = `${PAGINA}api/metricas_principal_alumno/${encodeURIComponent(data.correo)}${consulta}`;
  return await apiFetch( ruta, { 
     method : "GET"
  })
@@ -81,9 +97,12 @@ export interface ResultInfoEscuela {
 
 };
 
-export const dataEscuela = async (data :{ correo : string, id_escuela : number})
+export const dataEscuela = async (data :{ correo : string, id_escuela : number; dni_alumno?: string})
 :Promise<ApiResponse<ResultInfoEscuela>> =>{
-    const ruta  = `${PAGINA}api/data_escuela_alumno/${data.correo}/${data.id_escuela}`; 
+    const parametros = new URLSearchParams();
+    if (data.dni_alumno) parametros.set("dni_alumno", data.dni_alumno);
+    const consulta = parametros.size > 0 ? `?${parametros.toString()}` : "";
+    const ruta  = `${PAGINA}api/data_escuela_alumno/${encodeURIComponent(data.correo)}/${data.id_escuela}${consulta}`;
     
     return await apiFetch( ruta, { method : "GET"});    
 

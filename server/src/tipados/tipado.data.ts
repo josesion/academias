@@ -98,6 +98,8 @@ export interface ModMiPerfilInput {
     contrasena_actual?: string;
     /** Resuelto por el Servicio fuera de la transacción para rol alumno */
     dni_alumno?: number;
+    /** Confirmado por el Servicio para sincronizar los datos personales del tutor. */
+    es_tutor?: boolean;
 }
 
 // Sin `contrasena`: el hash NUNCA se selecciona ni sale por la API

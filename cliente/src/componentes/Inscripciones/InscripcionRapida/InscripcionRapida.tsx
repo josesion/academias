@@ -76,6 +76,7 @@ export const InscripcionRapida = ({
           notas={state.notas}
           enviando={state.enviando}
           listadoPlan={state.listadoPlan}
+          busquedaAlumno={state.filtrosBusqueda.filtroBusquedaAlumno.busqueda ?? ""}
           listadoAlumno={state.listadoAlumno}
           listaMetodo={state.listadoMetodoPago}
           metodoPagoSeleccionado={state.cuenta}

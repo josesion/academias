@@ -10,7 +10,7 @@ import { tryCatch } from "../utils/tryCatch";
 import { method as servicioAlumno } from "../Servicio/alumnos.servicios";
 
 
-import {  AlumnosInputs, EliminarAlumnoInputs ,ListaAlumnoInputs,  ListaAlumnoSinPaginacionInputs } from "../squemas/alumno";
+import { AlumnosInputs, ModificarAlumnoInputs, EliminarAlumnoInputs, ListaAlumnoInputs, ListaAlumnoSinPaginacionInputs } from "../squemas/alumno";
 import type { RetornoRegistroAlumno , RetornoModAlumno, DataAlumnosListado ,DataAlumnosListadoSinPag} from "../tipados/alumno.data";
 
 import { MAPA_ALTA_ALUMNO, MAPA_MOD_ALUMNO , MAPA_LISTAR_SIN_PAGINACION_ALUMNOS,
@@ -51,10 +51,14 @@ const altaAlumno = async( req :  Request , res : Response) =>{
         apellido : req.body.apellido,
         celular  : req.body.celular,
         email : req.body.email,
+        es_menor: req.body.es_menor === true,
+        tutor: req.body.tutor,
         id_escuela : Number(req.usuario?.id_escuela),
         id_usuario : Number(req.usuario?.id),
         usuario : req.body.email,
     };
+
+    console.log("Controladores",dataAlumno)
 
     await handleControladores<AlumnosInputs,RetornoRegistroAlumno >(
         res, dataAlumno, servicioAlumno.altaAlumno, MAPA_ALTA_ALUMNO
@@ -98,14 +102,16 @@ const modAlumno = async( req : Request, res : Response) =>{
     const datoAlumno = { 
         dni : dni ,
         nombre : nombre ,
-        apellido : apellido ,
-        celular  : Array.isArray(celular) ? celular.join('') : String(celular),
-        email : req.body.email,
+        apellido : apellido ,
+        celular  : celular === undefined ? undefined : Array.isArray(celular) ? celular.join('') : String(celular),
+        email : req.body.email ?? null,
+        es_menor: req.body.es_menor === true,
+        tutor: req.body.tutor,
         id_escuela : Number(req.usuario?.id_escuela),
         id_usuario : Number(req.usuario?.id)
     };
 
-    await handleControladores<AlumnosInputs, RetornoModAlumno>(
+    await handleControladores<ModificarAlumnoInputs, RetornoModAlumno>(
         res, datoAlumno, servicioAlumno.modAlumno, MAPA_MOD_ALUMNO
     );
 };
@@ -181,6 +187,8 @@ const listarAlumno = async( req: Request  , res : Response) =>{
     const estado = String(req.query.estado ?? "");
     const dni = String(req.query.dni ?? "");
     const email = String(req.query.email ?? "");
+    const nombre = String(req.query.nombre ?? "");
+    const busqueda = String(req.query.busqueda ?? "");
     const apellido = String(req.query.apellido ?? "");
     const offset = ( Number(pagina) -1 ) * Number(limit) ;
 
@@ -189,6 +197,8 @@ const listarAlumno = async( req: Request  , res : Response) =>{
         
         dni ,
         email, 
+        nombre,
+        busqueda,
         apellido , 
         escuela : Number(req.usuario?.id_escuela) ,
         id_usuario : Number(req.usuario?.id),
@@ -229,11 +239,13 @@ const listarAlumno = async( req: Request  , res : Response) =>{
  * // /api/alumnos/sin-paginacion?dni=12345678&estado=activo
  */
 const listaAlumnoSinPag = async ( req : Request , res : Response) =>{
-    const { dni , email, estado} = req.query ;
+    const { dni , email, nombre, busqueda, estado} = req.query ;
 
     const data : ListaAlumnoSinPaginacionInputs = {
-        dni : String(dni) ,
-        email : String(email) ,
+        dni : typeof dni === "string" ? dni : undefined,
+        email : typeof email === "string" ? email : undefined,
+        nombre : typeof nombre === "string" ? nombre : undefined,
+        busqueda : typeof busqueda === "string" ? busqueda : undefined,
         estado : String(estado) ,
         escuela : Number(req.usuario?.id_escuela),
         id_usuario : Number(req.usuario?.id)

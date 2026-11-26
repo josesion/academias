@@ -1,5 +1,5 @@
 import { useState, useEffect, useId, useMemo } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { EstadoVacio } from "../../../../componentes/SeccionAlumnos/ComponteVacio/ComponteVacio";
 import { RobotError } from "../../../../componentes/SeccionAlumnos/RobotRoto/RobotError";
 
@@ -18,22 +18,44 @@ import { SpinnerTarjeta } from "../../../../componentes/Metricas/SipinnerMetrica
 import { ArrowLeft, Calendar, CheckCircle2, Clock } from "lucide-react";
 import "./dataescuela.css";
 
-import { configInfoEscuelas } from "../../../../hookNegocios/infoEscuela";
+import { useConfigInfoEscuelas } from "../../../../hookNegocios/infoEscuela";
 
 export const DataEscuela = () => {
-  const { state, dispatch, cerrarMensajeError, abrirModalClases, cerrarModalClases, reintentarClases, reintentarHorario } = configInfoEscuelas();
-  const { data } = state;
-
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const dniAlumno = searchParams.get("dni_alumno") || undefined;
+  const idEscuelaQuery = Number(searchParams.get("id_escuela")) || undefined;
+  const { state, dispatch, alumnosVinculados, errorAlumnosVinculados, cerrarMensajeError, abrirModalClases, cerrarModalClases, reintentarClases, reintentarHorario } = useConfigInfoEscuelas(dniAlumno);
+  const { data } = state;
 
   useEffect(() => {
-    const { id_escuela } = location.state || {};
+    const id_escuela = location.state?.id_escuela || idEscuelaQuery;
     if (id_escuela) {
       dispatch({ type: "RESET_INFO_ESCUELA" });
       dispatch({ type: "SET_ID_ESCUELA", payload: id_escuela });
     }
-  }, [location]);
+  }, [dispatch, idEscuelaQuery, location]);
+
+  useEffect(() => {
+    if (dniAlumno || alumnosVinculados.length === 0) return;
+    const parametros = new URLSearchParams(searchParams);
+    parametros.set("dni_alumno", String(alumnosVinculados[0].dni_alumno));
+    setSearchParams(parametros, { replace: true });
+  }, [alumnosVinculados, dniAlumno, searchParams, setSearchParams]);
+
+  const cambiarAlumno = (dni: string) => {
+    const parametros = new URLSearchParams(searchParams);
+    if (dni) parametros.set("dni_alumno", dni);
+    setSearchParams(parametros);
+  };
+
+  const volverAlPanel = () => {
+    const parametros = new URLSearchParams(location.search);
+    parametros.delete("id_escuela");
+    const consulta = parametros.toString();
+    navigate({ pathname: "/alumno_principal", search: consulta ? `?${consulta}` : "" });
+  };
 
   const [modalHorario, setModalHorario] = useState(false);
 
@@ -118,11 +140,35 @@ export const DataEscuela = () => {
 
       {/* 1. Navegación Superior */}
       <nav className="nav-superior" aria-label="Navegación de la academia">
-        <button className="btn-volver" onClick={() => navigate("/alumno_principal")}>
+        <button className="btn-volver" onClick={volverAlPanel}>
           <ArrowLeft size={18} aria-hidden="true" />
           <span>Volver al Panel Principal</span>
         </button>
       </nav>
+
+      {alumnosVinculados.length > 0 && (
+        <section className="seccion-contenedor" aria-label="Seleccionar alumno">
+          <label className="seccion-titulo" htmlFor="alumno-activo-detalle">
+            Consultar información de
+          </label>
+          <select
+            id="alumno-activo-detalle"
+            className="escuelas-toolbar_buscar_input"
+            value={alumnosVinculados.some((alumno) => String(alumno.dni_alumno) === dniAlumno) ? dniAlumno : ""}
+            onChange={(evento) => cambiarAlumno(evento.target.value)}
+          >
+            <option value="" disabled>
+              {dniAlumno ? "El alumno no pertenece a esta cuenta" : "Seleccioná un alumno"}
+            </option>
+            {alumnosVinculados.map((alumno) => (
+              <option key={alumno.dni_alumno} value={String(alumno.dni_alumno)}>
+                {alumno.nombre} {alumno.apellido} — DNI {alumno.dni_alumno}
+              </option>
+            ))}
+          </select>
+          </section>
+        )}
+        {errorAlumnosVinculados && <p role="alert">{errorAlumnosVinculados}</p>}
 
       {/* 2. Cabecera Institucional y Horarios Juntos Arriba (Grid Superior) */}
       <section className="top-dashboard-grid" aria-label="Informacion de la academia">

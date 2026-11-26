@@ -7,7 +7,7 @@ export interface inscripcionData{
     id_plan                     : number ,
     
     dni_alumno?                 : number,
-    email_alumno?               : string,
+    email_alumno?               : string | null,
     fecha_inicio                : string,
     fecha_fin                   : string,
     monto                       : number | null,
@@ -33,18 +33,22 @@ export  interface DataPlan {
     Dni : string | undefined,
     Nombre : string , 
     Apellido : string,
-    email : string
+    email : string | null,
+    es_menor?: boolean | number,
+    tutor_nombre?: string | null,
+    tutor_apellido?: string | null,
 };
 
 /**
  * Filtro para buscar alumnos en el formulario de inscripción.
- * Usa `email` como identificador principal; `dni` se mantiene como
- * fallback para compatibilidad con el backend.
+ * Busca por un término que puede corresponder al DNI, nombre, apellido o correo.
  */
 export interface FiltroAlumno extends Paginacion {
     dni?: string;
     email?: string;
-    apellido: string;
+    busqueda?: string;
+    nombre?: string;
+    apellido?: string;
     estado: string;
 };
 
@@ -55,7 +59,7 @@ export interface FiltroPlan extends Paginacion {
 
 export interface FiltroBusqueda {
     dni_alumno : string,
-    email_alumno : string,
+    email_alumno?: string,
     nombre_alumno : string,
     fecha_desde : string,
     fecha_hasta : string,
@@ -69,8 +73,12 @@ export interface InscripcionListadoResult {
   estado :string,  
   id_inscripcion: number;
   dni_alumno: number;
-  email_alumno: string;
+  email_alumno: string | null;
   nombre_completo: string;
+  es_menor: boolean | number;
+  tutor_nombre: string | null;
+  tutor_apellido: string | null;
+  tipo_alumno?: string;
   nombre_plan: string;
   clases_usadas: number;
   clases_totales: number;

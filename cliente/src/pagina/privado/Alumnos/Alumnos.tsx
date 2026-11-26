@@ -39,6 +39,7 @@ export const AmbAlumnos = () => {
     handleCancelar,
     handleSubmit,
     handleChangeFormulario,
+    handleItemsFormulario,
     handleAgragar,
     handleEstado,
     handlePaginaCambiada,
@@ -48,29 +49,38 @@ export const AmbAlumnos = () => {
     handleSubmitEliminar,
   } = useAbmAlumnos();
 
-  //  Lógica específica del componente (Manipulación de inputs en modificación)
-  // En modificación: el email es readonly (es el identificador único),
-  // el DNI es editable, y el PIN se muestra de solo lectura.
-  const inputsModificar = inputsFormulario.map((input) => {
-    if (tipoFormulario === "modificar") {
+  const esMenor = formData.es_menor === true || Number(formData.es_menor) === 1;
+  const camposTutor = new Set([
+    "tutor_nombre",
+    "tutor_apellido",
+    "tutor_dni",
+    "tutor_email",
+    "tutor_celular",
+    "relacion_con_alumno",
+  ]);
+  const inputsVisibles = inputsFormulario
+    .filter((input) => {
+      if (input.name === "es_menor") return tipoFormulario === "alta";
+      return esMenor || !camposTutor.has(input.name || "");
+    })
+    .map((input) => {
+      if (input.name === "pin_asistencia") {
+        return { ...input, readonly: true };
+      }
+      if (input.name === "dni" && tipoFormulario === "modificar") {
+        return { ...input, readonly: true };
+      }
       if (input.name === "email") {
         return {
           ...input,
-          readonly: true,
-          hint: "Este correo es el usuario de acceso del alumno. Para cambiarlo, el alumno debe hacerlo desde su cuenta.",
+          readonly: tipoFormulario === "modificar" && !esMenor,
+          hint: esMenor
+            ? "Opcional. Contacto propio del menor."
+            : "Este correo es el usuario de acceso del alumno adulto.",
         };
       }
-      if (input.name === "dni") {
-        // En modificación, el DNI es editable (puede agregarse o cambiarse)
-        return { ...input, readonly: false };
-      }
-      if (input.name === "pin_asistencia") {
-        // El PIN siempre es de solo lectura
-        return { ...input, readonly: true };
-      }
-    }
-    return input;
-  });
+      return input;
+    });
 
   //  Renderizado (Paso de props al componente de Vista)
   return (
@@ -82,9 +92,7 @@ export const AmbAlumnos = () => {
       entidad={entidad}
       tituloPagina={tituloPagina}
       // Lógica para elegir qué inputs mostrar
-      inputsEntidad={
-        tipoFormulario === "alta" ? inputsFormulario : inputsModificar
-      }
+      inputsEntidad={inputsVisibles}
       formData={formData}
       // Manejo de Errores y Validación
       errorsZod={errorsZod}
@@ -92,6 +100,7 @@ export const AmbAlumnos = () => {
       // Handlers de Formulario
       onHandleCancelar={handleCancelar}
       onHandleChangeFormulario={handleChangeFormulario}
+      onHandleItemsFormulario={handleItemsFormulario}
       onHandleSubmit={handleSubmit}
       //  PROPS DE FILTRO Y LISTADO ===
       inputsFiltro={inputsFiltro}

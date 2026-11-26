@@ -461,6 +461,52 @@
    background: var(--borde);
 }
 
+.formulario_panel_checkbox {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.9rem 1rem;
+  background: color-mix(in srgb, var(--fondo-secundario) 60%, transparent);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-md);
+}
+
+.formulario_panel_checkbox .inputs_contenedor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.formulario_panel_checkbox .inputs_contenedor > label {
+  color: var(--texto-principal);
+  font-family: var(--fuente-principal);
+  font-size: var(--texto-md);
+  font-weight: var(--peso-semi-negrita);
+  letter-spacing: normal;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.formulario_panel_checkbox .inputs_wrapper {
+  width: auto;
+}
+
+.formulario_panel_checkbox .inputs[type="checkbox"] {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+  cursor: pointer;
+}
+
+.formulario_panel_checkbox .error_espacio,
+.formulario_panel_checkbox .inputs_hint {
+  grid-column: 1 / -1;
+}
+
+.formulario_panel_checkbox .error_espacio:empty {
+  display: none;
+}
+
 /* ==========================================================================
    ANIMACIÓN STAGGER — Campos aparecen con delay
    ========================================================================== */

@@ -8,13 +8,20 @@ import { registroAlumno , listadoAlumnos, modAlumno , eliminarAlumno} from "../s
 
 import { useAbmGenerico } from "../hooks/useAbmGenerico";
 
-//  Datos para el filtro de búsqueda — email como identificador principal
+// Datos para filtrar alumnos por DNI, nombre, apellido o correo.
 const inputsFiltro  : InputsPropsBuscador[] =[
     {
-        name: "email",
-        label: "Correo electrónico",
-        type: "email",
-        placeholder: "Ingrese correo electrónico",
+        name: "dni",
+        label: "DNI",
+        type: "text",
+        placeholder: "Ingrese DNI",
+        value: ""
+    },
+    {
+        name: "nombre",
+        label: "Nombre",
+        type: "text",
+        placeholder: "Ingrese nombre",
         value: ""
     },
     {
@@ -23,31 +30,29 @@ const inputsFiltro  : InputsPropsBuscador[] =[
         type: "text",
         placeholder: "Ingrese Apellido",
         value: ""
+    },
+    {
+        name: "email",
+        label: "Correo electrónico",
+        type: "email",
+        placeholder: "Ingrese correo electrónico",
+        value: ""
     }
     
 ]
 
-// Datos para el formulario de alta — email como primer campo obligatorio
+// Datos para el formulario de alta de alumnos adultos y menores.
 const inputsAlumnos : InputsPropsFormulario[] = [
     {
         name: "email",
-        label: "Correo Electrónico",
+        label: "Correo del alumno",
         type: "email",
         placeholder: "ejemplo@correo.com",
         value: "",
         readonly: false,
         columnGroup: 1,
-        hint: "Este correo será el usuario de acceso del alumno."
-    },
-    {
-        name: "dni",
-        label: "Dni Alumno",
-        type: "text",
-        placeholder: "Ingrese Dni (opcional)",
-        value: "",
-        readonly: false,
-        columnGroup: 2,
-        hint: "Opcional — solo para seguro o certificados. Si no se ingresa, se generará un número aleatorio."
+        contactPanel: true,
+        hint: "Adultos: correo de acceso. Menores: contacto propio opcional."
     },
     {
         name: "apellido",
@@ -56,7 +61,17 @@ const inputsAlumnos : InputsPropsFormulario[] = [
         placeholder: "Ingrese Apellido",
         value: "",
         readonly: false,
-        columnGroup: 2
+        columnGroup: 1
+    },
+    {
+        name: "dni",
+        label: "DNI del alumno",
+        type: "text",
+        placeholder: "Ingrese Dni (opcional)",
+        value: "",
+        readonly: false,
+        fullWidth: true,
+        hint: "Opcional. En menores sin DNI se generará uno interno."
     },
     {
         name: "nombre",
@@ -78,6 +93,69 @@ const inputsAlumnos : InputsPropsFormulario[] = [
         contactPanel: true
     },
     {
+        name: "es_menor",
+        label: "Es menor",
+        type: "checkbox",
+        value: false,
+        readonly: false,
+        fullWidth: true,
+        checkboxPanel: true
+    },
+    {
+        name: "tutor_nombre",
+        label: "Nombre del tutor",
+        type: "text",
+        placeholder: "Ingrese el nombre del tutor",
+        value: "",
+        readonly: false,
+        sectionDivider: "Datos del tutor"
+    },
+    {
+        name: "tutor_apellido",
+        label: "Apellido del tutor",
+        type: "text",
+        placeholder: "Ingrese el apellido del tutor",
+        value: "",
+        readonly: false,
+        fullWidth: true
+    },
+    {
+        name: "tutor_dni",
+        label: "DNI del tutor",
+        type: "text",
+        placeholder: "Opcional",
+        value: "",
+        readonly: false,
+        fullWidth: true
+    },
+    {
+        name: "relacion_con_alumno",
+        label: "Relación con el menor",
+        type: "text",
+        placeholder: "Madre, padre, tutor...",
+        value: "",
+        readonly: false,
+        fullWidth: true
+    },
+    {
+        name: "tutor_email",
+        label: "Correo del tutor",
+        type: "email",
+        placeholder: "correo@ejemplo.com",
+        value: "",
+        readonly: false,
+        columnGroup: 2
+    },
+    {
+        name: "tutor_celular",
+        label: "Celular del tutor",
+        type: "tel",
+        placeholder: "+54 9 11 1234-5678",
+        value: "",
+        readonly: false,
+        columnGroup: 2
+    },
+    {
         name: "pin_asistencia",
         type: "text",
         placeholder: "",
@@ -85,28 +163,34 @@ const inputsAlumnos : InputsPropsFormulario[] = [
         readonly: true,
         columnGroup: 2,
         contactPanel: true,
-        hint: "Se generará automáticamente un PIN de 4 dígitos y se enviará al correo del alumno."
+        hint: "Se generará automáticamente un PIN de 4 dígitos."
     }
 ];
 
 /** Mapea los datos del listado al formato del formulario para modificar un alumno. */
 const mapAlumnoForm =( dataM : any) =>({
     dni: dataM.Dni || "",
+    es_menor: dataM.es_menor === true || Number(dataM.es_menor) === 1,
     apellido: dataM.Apellido,
     nombre: dataM.Nombre,
     email: dataM.email || dataM.Email || "",
     celular: dataM.Celular || "",
-    pin_asistencia: dataM.pin_asistencia || ""
+    pin_asistencia: dataM.pin_asistencia || "",
+    tutor_dni: dataM.tutor_dni || "",
+    tutor_nombre: dataM.tutor_nombre || "",
+    tutor_apellido: dataM.tutor_apellido || "",
+    tutor_email: dataM.tutor_email || "",
+    tutor_celular: dataM.tutor_celular || "",
+    relacion_con_alumno: dataM.relacion_con_alumno || ""
 });
 
-/** Mapea los datos de un alumno para darlo de baja, usando el email como identificador. */
+/** Mapea los datos de un alumno para darlo de baja mediante su DNI. */
 const mapAlumnoEliminar =( data : any) =>({
-    email: data.email || data.Email || "",
-    dni: data.Dni || ""
+    dni: String(data.Dni || data.dni_alumno || "")
 });
 
 const mapTextoEliminar = (dataE: any) => 
-    ` El estado del Alumno "${dataE.Nombre} ${dataE.Apellido}" (Email: ${dataE.email || dataE.Email}) cambiará`;
+    `El estado del alumno "${dataE.Nombre} ${dataE.Apellido}" (DNI: ${dataE.Dni}) cambiará.`;
 
 
 
@@ -131,11 +215,18 @@ const config = {
     
     inicialFormData :{
         dni: '',
+        es_menor: false,
         apellido: '',
         nombre: '',
         email: '',
         celular: "",
-        pin_asistencia: ""
+        pin_asistencia: "",
+        tutor_dni: "",
+        tutor_nombre: "",
+        tutor_apellido: "",
+        tutor_email: "",
+        tutor_celular: "",
+        relacion_con_alumno: ""
     },
 
     estados: ["activos", "inactivos"],
@@ -147,6 +238,8 @@ const config = {
     },
 
     inicialFiltros : { 
+        dni: "",
+        nombre: "",
         email : "", 
         apellido : "" 
     },

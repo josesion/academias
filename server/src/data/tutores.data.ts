@@ -1,13 +1,181 @@
+import bcrypt from "bcryptjs";
 import { tryCatchDatos } from "../utils/tryCatchBD";
 import { listarEntidad } from "../hooks/funcionListar";
 import { iudEntidad } from "../hooks/iudEntidad";
+import { iudEntidadTransaction } from "../hooks/iudEntidadTRansaccion";
 import { buscarExistenteEntidad } from "../hooks/buscarExistenteEntidad";
 import { listarEntidadSinPaginacion } from "../hooks/funcionListarSinPag";
 
 import { TipadoData } from "../tipados/tipado.data";
-import { TutorInputs, ListaTutorInputs, EliminarTutorInputs, ListaTutorSinPaginacionInputs } from "../squemas/tutores";
+import { TutorInputs, TutorMenorInputs, ListaTutorInputs, EliminarTutorInputs, ListaTutorSinPaginacionInputs } from "../squemas/tutores";
 import { RetornoRegistroTutor, DataTutoresListado, RetornoModTutor, RetornoEliminacionTutor,
          RetornoVerTutorExistente, DataTutoresListadoSinPag, DataTutoresPorAlumno } from "../tipados/tutores.data";
+
+const generarDni = (): string =>
+    String(Math.floor(100000000 + Math.random() * 900000000));
+
+const filasDe = async <T>(conn: any, sql: string, valores: unknown[]): Promise<T[]> => {
+    const [filas] = await conn.execute(sql, valores);
+    return filas as T[];
+};
+
+/** Busca una persona tutora por correo dentro de la transacción que la modifica. */
+export const verTutorExistentePorEmail = async (conn: any, email: string) => {
+    const filas = await filasDe<any>(
+        conn,
+        `SELECT id_tutor, dni_tutor, id_usuario, id_escuela, email
+         FROM tutores WHERE email = ? LIMIT 1 FOR UPDATE;`,
+        [email]
+    );
+    return filas[0];
+};
+
+/** Busca una persona tutora por DNI dentro de la transacción que la modifica. */
+export const verTutorExistentePorDni = async (conn: any, dni_tutor: string | number) => {
+    const filas = await filasDe<any>(
+        conn,
+        `SELECT id_tutor, dni_tutor, id_usuario, id_escuela, email
+         FROM tutores WHERE dni_tutor = ? LIMIT 1 FOR UPDATE;`,
+        [dni_tutor]
+    );
+    return filas[0];
+};
+
+/** Crea o reutiliza la persona y la cuenta del tutor dentro de una transacción existente. */
+export const altaTutorTransaccion = async (
+    conn: any,
+    tutor: TutorMenorInputs,
+    id_escuela: number
+): Promise<{ id_tutor: number; id_usuario: number; dni_tutor: string; contrasenaTemporal?: string }> => {
+    let tutorExistente = await verTutorExistentePorEmail(conn, tutor.email);
+    const usuariosCoincidentes = await filasDe<any>(
+        conn,
+        `SELECT id_usuario, rol, id_escuela
+         FROM usuarios WHERE correo = ? OR usuario = ? FOR UPDATE;`,
+        [tutor.email, tutor.email]
+    );
+
+    if (usuariosCoincidentes.length > 1) {
+        throw new Error("TUTOR_EMAIL_EN_USO");
+    }
+
+    let usuario = usuariosCoincidentes[0];
+    if (tutorExistente?.id_usuario) {
+        const usuarioTutor = await filasDe<any>(
+            conn,
+            `SELECT id_usuario, rol, id_escuela FROM usuarios WHERE id_usuario = ? FOR UPDATE;`,
+            [tutorExistente.id_usuario]
+        );
+        if (usuario && usuario.id_usuario !== tutorExistente.id_usuario) {
+            throw new Error("TUTOR_EMAIL_EN_USO");
+        }
+        usuario = usuarioTutor[0];
+    }
+
+    if (usuario && usuario.rol !== "alumno") {
+        throw new Error("TUTOR_EMAIL_EN_USO");
+    }
+
+    if (tutorExistente && tutor.dni_tutor && Number(tutor.dni_tutor) !== Number(tutorExistente.dni_tutor)) {
+        throw new Error("TUTOR_DNI_EN_USO");
+    }
+
+    let dniTutor = tutorExistente?.dni_tutor ? String(tutorExistente.dni_tutor) : tutor.dni_tutor;
+    if (!dniTutor) {
+        for (let intento = 0; intento < 3; intento++) {
+            const candidato = generarDni();
+            if (!await verTutorExistentePorDni(conn, candidato)) {
+                dniTutor = candidato;
+                break;
+            }
+        }
+        if (!dniTutor) throw new Error("TUTOR_DNI_EN_USO");
+    }
+
+    if (!tutorExistente) {
+        const tutorPorDni = await verTutorExistentePorDni(conn, dniTutor);
+        if (tutorPorDni && tutorPorDni.email !== tutor.email) {
+            throw new Error("TUTOR_DNI_EN_USO");
+        }
+        if (tutorPorDni) {
+            tutorExistente = tutorPorDni;
+            if (tutorExistente.id_usuario) {
+                const usuarioTutor = await filasDe<any>(
+                    conn,
+                    `SELECT id_usuario, rol, id_escuela FROM usuarios WHERE id_usuario = ? FOR UPDATE;`,
+                    [tutorExistente.id_usuario]
+                );
+                if (usuario && usuario.id_usuario !== tutorExistente.id_usuario) {
+                    throw new Error("TUTOR_EMAIL_EN_USO");
+                }
+                usuario = usuarioTutor[0];
+                if (usuario && usuario.rol !== "alumno") {
+                    throw new Error("TUTOR_EMAIL_EN_USO");
+                }
+            }
+        }
+    }
+
+    let contrasenaTemporal: string | undefined;
+    let idUsuario = usuario?.id_usuario ?? tutorExistente?.id_usuario;
+    let escuelaCuenta = usuario?.id_escuela ?? tutorExistente?.id_escuela ?? id_escuela;
+
+    if (!idUsuario) {
+        contrasenaTemporal = String(Math.floor(100000 + Math.random() * 900000));
+        const contrasenaHash = await bcrypt.hash(contrasenaTemporal, 10);
+        const [resultadoUsuario] = await conn.execute(
+            `INSERT INTO usuarios
+                (usuario, contrasena, nombre, apellido, celular, rol, correo, estado, id_escuela)
+             VALUES (?, ?, ?, ?, ?, 'alumno', ?, 'activos', ?);`,
+            [tutor.email, contrasenaHash, tutor.nombre, tutor.apellido, tutor.celular ?? null, tutor.email, id_escuela]
+        );
+        idUsuario = (resultadoUsuario as any).insertId;
+        escuelaCuenta = id_escuela;
+    }
+
+    if (tutorExistente) {
+        if (!tutorExistente.id_usuario) {
+            await conn.execute(
+                `UPDATE tutores SET id_usuario = ?, id_escuela = ? WHERE id_tutor = ?;`,
+                [idUsuario, escuelaCuenta, tutorExistente.id_tutor]
+            );
+        }
+        return {
+            id_tutor: tutorExistente.id_tutor,
+            id_usuario: idUsuario,
+            dni_tutor: String(tutorExistente.dni_tutor),
+            contrasenaTemporal
+        };
+    }
+
+    const [resultadoTutor] = await conn.execute(
+        `INSERT INTO tutores
+            (dni_tutor, nombre, apellido, numero_celular, email, id_usuario, id_escuela)
+         VALUES (?, ?, ?, ?, ?, ?, ?);`,
+        [dniTutor, tutor.nombre, tutor.apellido, tutor.celular ?? null, tutor.email, idUsuario, escuelaCuenta]
+    );
+
+    return {
+        id_tutor: (resultadoTutor as any).insertId,
+        id_usuario: idUsuario,
+        dni_tutor: String(dniTutor),
+        contrasenaTemporal
+    };
+};
+
+/** Guarda el vínculo independiente del tutor con el menor dentro de la transacción existente. */
+export const vincularAlumno = async (
+    conn: any,
+    id_tutor: number,
+    dni_alumno: string | number,
+    relacion_con_alumno: string
+): Promise<void> => {
+    await conn.execute(
+        `INSERT INTO tutor_alumno (id_tutor, dni_alumno, relacion_con_alumno)
+         VALUES (?, ?, ?);`,
+        [id_tutor, dni_alumno, relacion_con_alumno]
+    );
+};
 
 /** Verifica si el tutor ya existe en la BD por DNI */
 const verTutorExistente = async (dni: string)
@@ -28,21 +196,39 @@ const verTutorExistente = async (dni: string)
 const registrarTutor = async (parametros: TutorInputs)
 : Promise<TipadoData<RetornoRegistroTutor>> => {
 
-    const { dni_tutor, nombre, apellido, email, celular, relacion_con_alumno, dni_alumno } = parametros;
+    const resultado = await iudEntidadTransaction(async (conn) => {
+        const tutorCreado = await altaTutorTransaccion(conn, parametros, parametros.id_escuela);
+        await vincularAlumno(
+            conn,
+            tutorCreado.id_tutor,
+            parametros.dni_alumno,
+            parametros.relacion_con_alumno
+        );
+        const [alumnoRows]: any = await conn.execute(
+            `SELECT nombre, pin_asistencia FROM alumnos WHERE dni_alumno = ?;`,
+            [parametros.dni_alumno]
+        );
 
-    const sql: string = `INSERT INTO tutores 
-                        (dni_tutor, nombre, apellido, email, numero_celular, relacion_con_alumno, dni_alumno)
-                        VALUES (?, ?, ?, ?, ?, ?, ?);`;
-
-    const valores: unknown[] = [dni_tutor, nombre, apellido, email || null, celular, relacion_con_alumno, dni_alumno];
-
-    return await iudEntidad({
-        slqEntidad: sql,
-        valores,
-        entidad: "Tutor",
-        metodo: "CREAR",
-        datosRetorno: { dni_tutor, nombre, apellido, celular, email, relacion_con_alumno, dni_alumno }
+        return {
+            id: tutorCreado.id_tutor,
+            dni_tutor: tutorCreado.dni_tutor,
+            nombre: parametros.nombre,
+            apellido: parametros.apellido,
+            celular: parametros.celular ?? "",
+            email: parametros.email,
+            relacion_con_alumno: parametros.relacion_con_alumno,
+            dni_alumno: parametros.dni_alumno,
+            contrasenaTemporal: tutorCreado.contrasenaTemporal,
+            nombre_alumno: alumnoRows[0]?.nombre,
+            pin_asistencia: alumnoRows[0]?.pin_asistencia
+        };
     });
+
+    if (resultado.code === "TRANSACCION_OK" && resultado.data) {
+        return { error: false, message: "Tutor registrado", data: resultado.data, code: "TUTOR_CREAR" };
+    }
+
+    return { error: true, message: resultado.message, code: resultado.message, detail: resultado.detail };
 };
 
 /** Modifica los datos de un tutor existente */
@@ -50,20 +236,34 @@ const modTutor = async (parametros: TutorInputs)
 : Promise<TipadoData<RetornoModTutor>> => {
 
     const { dni_tutor, nombre, apellido, email, celular, relacion_con_alumno } = parametros;
-    const sql: string = `UPDATE tutores
-                        SET nombre = ?, apellido = ?, email = ?, numero_celular = ?, relacion_con_alumno = ?
-                        WHERE dni_tutor = ?;`;
+    const resultado = await iudEntidadTransaction(async (conn) => {
+        const filas = await filasDe<any>(
+            conn,
+            `SELECT id_tutor FROM tutores WHERE dni_tutor = ? FOR UPDATE;`,
+            [dni_tutor]
+        );
+        if (!filas[0]) throw new Error("TUTOR_NO_EXISTE");
 
-    const valores: unknown[] = [nombre, apellido, email || null, celular, relacion_con_alumno, dni_tutor];
-    const datosADevolver: RetornoRegistroTutor = { dni_tutor, nombre, apellido, celular, email, relacion_con_alumno, dni_alumno: '' };
+        await conn.execute(
+            `UPDATE tutores
+             SET nombre = ?, apellido = ?, email = ?, numero_celular = ?
+             WHERE id_tutor = ?;`,
+            [nombre, apellido, email, celular ?? null, filas[0].id_tutor]
+        );
+        await conn.execute(
+            `UPDATE tutor_alumno SET relacion_con_alumno = ?
+             WHERE id_tutor = ? AND dni_alumno = ?;`,
+            [relacion_con_alumno, filas[0].id_tutor, parametros.dni_alumno]
+        );
 
-    return await iudEntidad({
-        slqEntidad: sql,
-        valores,
-        entidad: "Tutor",
-        metodo: "MODIFICAR",
-        datosRetorno: datosADevolver
+        return { dni_tutor: dni_tutor ?? "", nombre, apellido, celular: celular ?? "", email, relacion_con_alumno, dni_alumno: parametros.dni_alumno };
     });
+
+    if (resultado.code === "TRANSACCION_OK" && resultado.data) {
+        return { error: false, message: "Tutor actualizado", data: resultado.data, code: "TUTOR_MODIFICAR" };
+    }
+
+    return { error: true, message: resultado.message, code: resultado.message, detail: resultado.detail };
 };
 
 /** Cambia el estado de un tutor (activar/inactivar) */
@@ -117,12 +317,13 @@ const listaTutores = async (
                             tutores.apellido,
                             tutores.email,
                             tutores.numero_celular,
-                            tutores.relacion_con_alumno,
-                            tutores.dni_alumno,
+                            ta.relacion_con_alumno,
+                            ta.dni_alumno,
                             tutores.estado,
                             COUNT(*) OVER() as total_registros
                         FROM tutores
-                        JOIN alumnos_en_escuela aee ON tutores.dni_alumno = aee.dni_alumno
+                        JOIN tutor_alumno ta ON tutores.id_tutor = ta.id_tutor
+                        JOIN alumnos_en_escuela aee ON ta.dni_alumno = aee.dni_alumno
                         WHERE
                             ${condiciones.join("\n                            AND ")}
                         ORDER BY tutores.apellido
@@ -169,11 +370,12 @@ const listadoSinPaginacion = async (parametros: ListaTutorSinPaginacionInputs)
                                 tutores.apellido,
                                 tutores.email,
                                 tutores.numero_celular,
-                                tutores.relacion_con_alumno,
-                                tutores.dni_alumno,
+                                ta.relacion_con_alumno,
+                                ta.dni_alumno,
                                 tutores.estado
                             FROM tutores
-                            JOIN alumnos_en_escuela aee ON tutores.dni_alumno = aee.dni_alumno
+                            JOIN tutor_alumno ta ON tutores.id_tutor = ta.id_tutor
+                            JOIN alumnos_en_escuela aee ON ta.dni_alumno = aee.dni_alumno
                             WHERE
                                 ${condiciones.join("\n                                AND ")}
                             ORDER BY tutores.apellido
@@ -200,17 +402,14 @@ const tutoresPorAlumno = async (dni_alumno: string, id_escuela: number)
                             tutores.apellido,
                             tutores.email,
                             tutores.numero_celular,
-                            tutores.relacion_con_alumno,
+                            ta.relacion_con_alumno,
                             tutores.estado
                         FROM tutores
-                        WHERE tutores.dni_alumno = ?
+                        JOIN tutor_alumno ta ON tutores.id_tutor = ta.id_tutor
+                        JOIN alumnos_en_escuela aee ON ta.dni_alumno = aee.dni_alumno
+                        WHERE ta.dni_alumno = ?
+                        AND aee.id_escuela = ?
                         AND tutores.estado = 'activos'
-                        AND EXISTS (
-                            SELECT 1
-                            FROM alumnos_en_escuela aee
-                            WHERE aee.dni_alumno = tutores.dni_alumno
-                            AND aee.id_escuela = ?
-                        )
                         ORDER BY tutores.apellido;`;
 
     const valores: unknown[] = [Number(dni_alumno), id_escuela];

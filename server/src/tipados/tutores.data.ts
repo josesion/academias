@@ -31,6 +31,10 @@ export interface RetornoRegistroTutor {
     email?: string;
     relacion_con_alumno: string;
     dni_alumno: string;
+    contrasenaTemporal?: string;
+    cuenta_tutor_nueva?: boolean;
+    nombre_alumno?: string;
+    pin_asistencia?: string;
 }
 
 export interface DataTutoresListado {

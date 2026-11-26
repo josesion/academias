@@ -24,11 +24,15 @@ export interface AlumnoBase {
 
 
 export interface RetornoRegistroAlumno  {
-        celular  : string,
+        celular  : string | null,
         dni: string | undefined;
         apellido: string;
         nombre: string;
-        email : string,
+        email : string | null,
+        es_menor?: boolean,
+        email_tutor?: string,
+        dni_tutor?: string,
+        cuenta_tutor_nueva?: boolean,
         contrasenaTemporal?: string,
         pin_asistencia?: string
 }
@@ -37,8 +41,15 @@ export interface DataAlumnosListado {
     dni_alumno: number,
     nombre: string,
     apellido: string,
-    email : string,
-    numero_celular: number,
+    email : string | null,
+    numero_celular: number | null,
+    es_menor: boolean,
+    tutor_dni?: number | null,
+    tutor_nombre?: string | null,
+    tutor_apellido?: string | null,
+    tutor_email?: string | null,
+    tutor_celular?: number | string | null,
+    relacion_con_alumno?: string | null,
     total_registros: number
 }
 
@@ -46,8 +57,15 @@ export interface DataAlumnosListadoSinPag {
     Dni: number,
     Nombre: string,
     Apellido: string,
-    Celular: number,
-    Email : string,
+    Celular: number | null,
+    Email : string | null,
+    es_menor: boolean,
+    tutor_dni?: number | null,
+    tutor_nombre?: string | null,
+    tutor_apellido?: string | null,
+    tutor_email?: string | null,
+    tutor_celular?: number | string | null,
+    relacion_con_alumno?: string | null,
 }
 
 export interface RetornoModAlumno extends RetornoRegistroAlumno {

@@ -3,14 +3,14 @@ import { useEffect } from "react";
 import { peticiones } from "../../utils/peticiones";
 //Reducer
 import type { InscripcionTipado, InscripcionAcciones } from "../../reducers/inscripcionReducer";
-
-type ServicioCrud = (data: any, signal?: AbortSignal) => Promise<any>;
+import type { listadoAlumnos, listadoAlumnoSinPag } from "../../servicio/alumnos.fetch";
+import type { AlumnosResponse } from "../../tipadosTs/alumnos";
 
 interface AlumnoInscripciones {
 
      servicios :{
-        listaAlumnosPaginado    : ServicioCrud,
-        listadoAlumnosBusqueda  : ServicioCrud,
+        listaAlumnosPaginado    : typeof listadoAlumnos,
+        listadoAlumnosBusqueda  : typeof listadoAlumnoSinPag,
      },
      state : InscripcionTipado,
      dispatch :  React.Dispatch<InscripcionAcciones>;
@@ -20,14 +20,10 @@ interface AlumnoInscripciones {
 export const InscripcionAlumno = ( config : AlumnoInscripciones ) => {
 
     const { state , dispatch} = config;
+    const { listaAlumnosPaginado, listadoAlumnosBusqueda } = config.servicios;
 
     // ──────────────────────────────────────────────────────────────
-    /**
-     * Busca al alumno en el listado por su correo electrónico.
-     * El DNI se captura del objeto encontrado para enviarlo al backend,
-     * pero la búsqueda se hace solo por email. Si el campo está vacío,
-     * se resetea el alumno seleccionado.
-     */
+    /** Busca al alumno por DNI, nombre, apellido o correo y cachea la selección. */
     const handleCachearAlumno = (e: React.ChangeEvent<HTMLInputElement>) =>{
 
         dispatch({type : "SET_FILTROS_ALUMNO", payload : {
@@ -36,18 +32,29 @@ export const InscripcionAlumno = ( config : AlumnoInscripciones ) => {
             [e.target.name] : e.target.value
         }})
 
-        const emailBuscado = e.target.value.trim();
+        const termino = e.target.value.trim();
 
         // Si el campo está vacío, resetear el alumno seleccionado
-        if (emailBuscado === "") {
+        if (termino === "") {
             dispatch({ type : "SET_ALUMNO" , payload : null});
             dispatch({ type : "SET_ERROR_GENERICO" , payload : null});
             return;
         }
 
-        // Buscar alumno por email: match parcial (mientras escribes) o exacto
+        const normalizar = (valor: string) => valor
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase();
+        const terminoNormalizado = normalizar(termino);
         const alumnoSeleccionado = state.listadoAlumno.find(
-            alumno => (alumno.email || "").toLowerCase().includes(emailBuscado.toLowerCase())
+            (alumno) => [
+                String(alumno.Dni || ""),
+                alumno.Nombre,
+                alumno.Apellido,
+                `${alumno.Nombre} ${alumno.Apellido}`,
+                `${alumno.Apellido} ${alumno.Nombre}`,
+                alumno.email || ""
+            ].some((valor) => normalizar(valor).includes(terminoNormalizado))
         );
 
         if (alumnoSeleccionado){
@@ -73,40 +80,50 @@ export const InscripcionAlumno = ( config : AlumnoInscripciones ) => {
             });
         const listadoAlumnoPaginacion = async() => {
 
-            const servicioApiFetch = config.servicios.listaAlumnosPaginado;
-            const servicioApiFetchSinPag = config.servicios.listadoAlumnosBusqueda;
-            
                 try{
-                    // Si hay filtro por email o apellido, usar búsqueda sin paginación
-                    const filtroEmail = (state.filtrosBusqueda.filtroBusquedaAlumno as any).email || "";
-                    const filtroApellido = (state.filtrosBusqueda.filtroBusquedaAlumno as any).apellido || "";
+                    // Si hay búsqueda, cargar todas las coincidencias para el selector.
+                    const { busqueda = "", email = "", apellido = "" } = state.filtrosBusqueda.filtroBusquedaAlumno;
 
-                    // Normaliza los datos del backend (Email, Dni, Nombre...) al formato del frontend (email, Dni, Nombre...)
-                    const normalizarAlumno = (item: any) => ({
-                        Dni: item.Dni || item.dni || undefined,
-                        Nombre: item.Nombre || item.nombre || "",
-                        Apellido: item.Apellido || item.apellido || "",
-                        email: item.Email || item.email || ""
+                    const normalizarAlumno = (item: AlumnosResponse) => ({
+                        Dni: item.Dni === undefined ? undefined : String(item.Dni),
+                        Nombre: item.Nombre,
+                        Apellido: item.Apellido,
+                        email: item.Email ?? item.email ?? null,
+                        es_menor: item.es_menor,
+                        tutor_nombre: item.tutor_nombre,
+                        tutor_apellido: item.tutor_apellido
                     });
 
-                    if (filtroEmail === "" && filtroApellido === ""){
+                    if (busqueda === "" && email === "" && apellido === ""){
                         // Sin filtro: listado paginado
-                        const listado = await servicioApiFetch(state.filtrosBusqueda.filtroBusquedaAlumno, signal);
+                        const filtrosPaginados = {
+                            ...state.filtrosBusqueda.filtroBusquedaAlumno,
+                            pagina: state.filtrosBusqueda.filtroBusquedaAlumno.pagina ?? 1,
+                            limite: state.filtrosBusqueda.filtroBusquedaAlumno.limite ?? 10,
+                        };
+                        const listado = await listaAlumnosPaginado(filtrosPaginados, signal);
 
                         if( listado.error === false) {
                             dispatch({ type : "SET_LISTADO_ALUMNO", payload : listado.data.map(normalizarAlumno)});
+                        } else if (String(listado.code || "").startsWith("NO_ACTIVE_")) {
+                            dispatch({ type: "SET_LISTADO_ALUMNO", payload: [] });
                         };
                     } else {
                         // Con filtro: búsqueda sin paginación
-                        const listadoFiltro = await servicioApiFetchSinPag(state.filtrosBusqueda.filtroBusquedaAlumno, signal);
+                        const listadoFiltro = await listadoAlumnosBusqueda(state.filtrosBusqueda.filtroBusquedaAlumno, signal);
 
                         if (listadoFiltro.error === false){
                             dispatch({type : "SET_LISTADO_ALUMNO" , payload : listadoFiltro.data.map(normalizarAlumno)});                    
+                        } else if (String(listadoFiltro.code || "").startsWith("NO_ACTIVE_")) {
+                            dispatch({ type: "SET_LISTADO_ALUMNO", payload: [] });
                         };
                     };
 
-                }catch( error ){
-                    dispatch({ type: 'SET_ERROR_GENERICO', payload: 'Ocurrió un error inesperado  donde esal cargar los datos Alumnmos.' })
+                } catch (error) {
+                    dispatch({
+                        type: 'SET_ERROR_GENERICO',
+                        payload: error instanceof Error ? error.message : 'Ocurrió un error al cargar los alumnos.'
+                    });
                 }finally{
                     clearTimeout(timeoutId);
                     dispatch({ type: "FINALIZAR_OPERACION"})
@@ -120,7 +137,13 @@ export const InscripcionAlumno = ( config : AlumnoInscripciones ) => {
                 clearTimeout(timeoutId);
             };
 
-    },[state.filtrosBusqueda.filtroBusquedaAlumno, state.actualizarListado]);   
+    }, [
+        dispatch,
+        listaAlumnosPaginado,
+        listadoAlumnosBusqueda,
+        state.filtrosBusqueda.filtroBusquedaAlumno,
+        state.actualizarListado
+    ]);
 
 
     return { handleCachearAlumno, };

@@ -7,8 +7,11 @@ import "./elementolista.css";
 export interface InscripcionListado {
   id_inscripcion: number;
   dni_alumno: number;
-  email_alumno: string;
+  email_alumno: string | null;
   nombre_completo: string;
+  es_menor: boolean | number;
+  tutor_nombre: string | null;
+  tutor_apellido: string | null;
   nombre_plan: string;
   clases_usadas: number;
   clases_totales: number;
@@ -71,11 +74,18 @@ export const ElementoLista: React.FC<ElementoListaProps> = ({
   const claseSello = CLASE_SELLO[inscripcion.estado] ?? "sello_neutro";
   const textoSello = TEXTO_SELLO[inscripcion.estado] ?? inscripcion.estado;
   const iconoSello = ICONO_SELLO[inscripcion.estado] ?? null;
+  const esMenor = inscripcion.es_menor === true || Number(inscripcion.es_menor) === 1;
+  const nombreTutor = [inscripcion.tutor_nombre, inscripcion.tutor_apellido]
+    .filter(Boolean)
+    .join(" ");
+  const referenciaAlumno = esMenor
+    ? `Menor — DNI: ${inscripcion.dni_alumno.toLocaleString("es-AR")}${nombreTutor ? ` — Tutor: ${nombreTutor}` : ""}`
+    : inscripcion.email_alumno || `DNI: ${inscripcion.dni_alumno.toLocaleString("es-AR")}`;
 
   const filaId = useId();
   const progressId = useId();
 
-  const ariaLabelFila = `Inscripción de ${inscripcion.nombre_completo}, plan ${inscripcion.nombre_plan}, ${inscripcion.clases_usadas} de ${inscripcion.clases_totales} clases consumidas, estado ${textoSello}`;
+  const ariaLabelFila = `Inscripción de ${inscripcion.nombre_completo}${esMenor && nombreTutor ? `, menor a cargo de ${nombreTutor}` : ""}, plan ${inscripcion.nombre_plan}, ${inscripcion.clases_usadas} de ${inscripcion.clases_totales} clases consumidas, estado ${textoSello}`;
 
   const handleClick = () =>
     onSeleccionar(
@@ -83,9 +93,9 @@ export const ElementoLista: React.FC<ElementoListaProps> = ({
       inscripcion.metodo_pago,
       inscripcion.monto_pagado,
       inscripcion.nombre_completo,
-      inscripcion.clases_totales,
-      inscripcion.clases_usadas,
       inscripcion.dni_alumno,
+      inscripcion.clases_usadas,
+      inscripcion.clases_totales,
       inscripcion.vigencia,
       inscripcion.estado,
     );
@@ -118,7 +128,7 @@ export const ElementoLista: React.FC<ElementoListaProps> = ({
               </span>
 
               <span className="dni_tabla">
-                {inscripcion.email_alumno || `DNI: ${inscripcion.dni_alumno.toLocaleString("es-AR")}`}
+                {referenciaAlumno}
               </span>
             </div>
           </td>
@@ -212,7 +222,7 @@ export const ElementoLista: React.FC<ElementoListaProps> = ({
               </span>
 
               <span className="alumno_dni">
-                {inscripcion.email_alumno || `DNI: ${inscripcion.dni_alumno.toLocaleString("es-AR")}`}
+                {referenciaAlumno}
               </span>
             </div>
 

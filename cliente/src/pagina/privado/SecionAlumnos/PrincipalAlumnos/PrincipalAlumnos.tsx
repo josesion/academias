@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   LuImageOff,
   LuBuilding2,
@@ -25,7 +26,7 @@ import type { FilaAnuncioPublico, TipoContacto } from "../../../../servicio/anun
 
 import "./principalalumno.css";
 
-import { configMetricasAlumnos } from "../../../../hookNegocios/metricas.alumnos";
+import { useConfigMetricasAlumnos } from "../../../../hookNegocios/metricas.alumnos";
 import { usePerfilRapido } from "../../../../hooks/SeccionAlumnos/usePerfilRapido";
 import { EscaneoQR } from "../../../../componentes/SeccionAlumnos/EscaneoQR/EscaneoQR";
 import "../../../../componentes/SeccionAlumnos/EscaneoQR/escaneoQR.css";
@@ -104,7 +105,9 @@ const aItemDeGaleria = (fila: FilaAnuncioPublico): EmprendedorItem => {
 };
 
 export const PrincipalAlumnos = () => {
-  const { state } = configMetricasAlumnos();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const dniAlumno = searchParams.get("dni_alumno") || undefined;
+  const { state, alumnosVinculados, errorAlumnosVinculados } = useConfigMetricasAlumnos(dniAlumno);
   const { data } = state;
   const { perfil } = usePerfilRapido();
 
@@ -123,6 +126,20 @@ export const PrincipalAlumnos = () => {
 
   const handleBannerClose = () => {
     setBannerVisible(false);
+  };
+
+  useEffect(() => {
+    if (dniAlumno || alumnosVinculados.length === 0) return;
+    const parametros = new URLSearchParams(searchParams);
+    parametros.set("dni_alumno", String(alumnosVinculados[0].dni_alumno));
+    setSearchParams(parametros, { replace: true });
+  }, [alumnosVinculados, dniAlumno, searchParams, setSearchParams]);
+
+  const cambiarAlumno = (dni: string) => {
+    const parametros = new URLSearchParams(searchParams);
+    if (dni) parametros.set("dni_alumno", dni);
+    else parametros.delete("dni_alumno");
+    setSearchParams(parametros);
   };
 
   // Centinela del carrusel: cuando el usuario se acerca al final
@@ -300,6 +317,30 @@ export const PrincipalAlumnos = () => {
 
       {!cargandoInicial && (
         <>
+          {alumnosVinculados.length > 0 && (
+            <section className="seccion-contenedor" aria-label="Seleccionar alumno">
+              <label className="seccion-titulo" htmlFor="alumno-activo">
+                Consultar información de
+              </label>
+              <select
+                id="alumno-activo"
+                className="escuelas-toolbar_buscar_input"
+                value={alumnosVinculados.some((alumno) => String(alumno.dni_alumno) === dniAlumno) ? dniAlumno : ""}
+                onChange={(evento) => cambiarAlumno(evento.target.value)}
+              >
+                <option value="" disabled>
+                  {dniAlumno ? "El alumno no pertenece a esta cuenta" : "Seleccioná un alumno"}
+                </option>
+                {alumnosVinculados.map((alumno) => (
+                  <option key={alumno.dni_alumno} value={String(alumno.dni_alumno)}>
+                    {alumno.nombre} {alumno.apellido} — DNI {alumno.dni_alumno}
+                  </option>
+                ))}
+              </select>
+            </section>
+          )}
+          {errorAlumnosVinculados && <p role="alert">{errorAlumnosVinculados}</p>}
+
           {/* Encabezado de bienvenida con datos del usuario y próxima clase */}
           {perfil && (
             <section className="saludo-seccion" aria-label="Bienvenida">
@@ -463,6 +504,7 @@ export const PrincipalAlumnos = () => {
                     key={escuela.id_escuela}
                     carga={state.carga.metricas}
                     escuela={escuela}
+                    dni_alumno={dniAlumno}
                   />
                 ))
               ) : (

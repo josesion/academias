@@ -71,6 +71,7 @@ export const useInscripcionRapida = ({
       contadorPagina: 0,
     },
     inicialFiltroAlumno: {
+      busqueda: "",
       dni: "",
       email: "",
       apellido: "",

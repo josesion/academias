@@ -8,10 +8,11 @@ import { iudEntidad } from "../hooks/iudEntidad";
 import { buscarExistenteEntidad } from "../hooks/buscarExistenteEntidad";
 import { listarEntidadSinPaginacion } from "../hooks/funcionListarSinPag";
 import { iudEntidadTransaction } from "../hooks/iudEntidadTRansaccion";
+import { altaTutorTransaccion, vincularAlumno } from "./tutores.data";
 
 import { TipadoData } from "../tipados/tipado.data";
 import { AlumnosInputs , ListaAlumnoInputs, AlumnoEscuelaInputs, EliminarAlumnoInputs , ListaAlumnoSinPaginacionInputs,
-          AlumnosTransaccionInputs
+          AlumnosTransaccionInputs, ModificarAlumnoInputs, CrearAlumnoTreansaccionSchema
 } from "../squemas/alumno";
 import { RetornoRegistroAlumno, DataAlumnosListado , RetornoModAlumno, RetornoEliminaciom,
          RetornoVerAlumnoExistente, RetornoIncripcionAlumnoEscuela , DataAlumnosListadoSinPag
@@ -39,6 +40,14 @@ const verAlumnoExistente = async( dni : string)
 
     });
 
+};
+
+const verAlumnoEsMenor = async (dni: string): Promise<TipadoData<{ es_menor: boolean }>> => {
+    return await buscarExistenteEntidad<{ es_menor: boolean }>({
+        slqEntidad: `SELECT es_menor FROM alumnos WHERE dni_alumno = ?;`,
+        valores: [dni],
+        entidad: "ALUMNO_TIPO"
+    });
 };
 
 // verifico si el alumno existe por email (cuando no tiene DNI)
@@ -107,7 +116,7 @@ const registarAlumno  = async( parametros : AlumnosInputs)
         valores    : valores,
         entidad :"Alumno",
         metodo :"CREAR",
-        datosRetorno : { dni, nombre, apellido, email, celular }
+        datosRetorno : { dni, nombre, apellido, email: email ?? null, celular: celular ?? null }
     });
 
 };
@@ -152,7 +161,14 @@ const modAlumno = async( parametros : AlumnosInputs)  : Promise<TipadoData<Retor
 
     const valores : unknown[]  = [ nombre, apellido, email, celular, dni ];
 
-    const datosADevolver: RetornoRegistroAlumno = { dni, nombre, apellido, email, celular };
+    const datosADevolver: RetornoRegistroAlumno = {
+        dni,
+        nombre,
+        apellido,
+        email: email ?? null,
+        celular: celular ?? null,
+        es_menor: parametros.es_menor
+    };
 
     return await iudEntidad({
         slqEntidad : sql,
@@ -187,7 +203,7 @@ const listaAlumnos = async(
     params : ListaAlumnoInputs,
     pagina : string
 ) : Promise<TipadoData<DataAlumnosListado[]>>  =>{
-    const { estado, dni , email, apellido ,limit , offset, escuela} = params ;
+    const { estado, dni , email, nombre, apellido, busqueda, limit , offset, escuela} = params ;
     
     // Construir condiciones WHERE dinámicamente para evitar LIKE en BIGINT
     const condiciones: string[] = [
@@ -195,6 +211,19 @@ const listaAlumnos = async(
         "alumnos_en_escuela.id_escuela = ?"
     ];
     const valoresBase: unknown[] = [estado, escuela];
+
+    if (busqueda && busqueda.trim() !== "") {
+        const termino = `%${busqueda.trim()}%`;
+        condiciones.push(`(
+            CAST(alumnos.dni_alumno AS CHAR) LIKE ?
+            OR alumnos.nombre LIKE ?
+            OR alumnos.apellido LIKE ?
+            OR CONCAT(alumnos.nombre, ' ', alumnos.apellido) LIKE ?
+            OR CONCAT(alumnos.apellido, ' ', alumnos.nombre) LIKE ?
+            OR alumnos.email LIKE ?
+        )`);
+        valoresBase.push(termino, termino, termino, termino, termino, termino);
+    }
 
     if (dni && dni.trim() !== "") {
         condiciones.push("CAST(alumnos.dni_alumno AS CHAR) LIKE ?");
@@ -204,6 +233,11 @@ const listaAlumnos = async(
     if (email && email.trim() !== "") {
         condiciones.push("alumnos.email LIKE ?");
         valoresBase.push((email || "") + "%");
+    }
+
+    if (nombre && nombre.trim() !== "") {
+        condiciones.push("alumnos.nombre LIKE ?");
+        valoresBase.push(nombre + "%");
     }
 
     if (apellido && apellido.trim() !== "") {
@@ -217,9 +251,18 @@ const listaAlumnos = async(
                             alumnos.nombre as Nombre,
                             alumnos.email as Email,
                             alumnos.numero_celular as Celular,
+                            alumnos.es_menor as es_menor,
+                            t.dni_tutor as tutor_dni,
+                            t.nombre as tutor_nombre,
+                            t.apellido as tutor_apellido,
+                            t.email as tutor_email,
+                            t.numero_celular as tutor_celular,
+                            ta.relacion_con_alumno as relacion_con_alumno,
                             count(*) over() as total_registros
                                 from alumnos
                                 join alumnos_en_escuela on alumnos.dni_alumno = alumnos_en_escuela.dni_alumno
+                                left join tutor_alumno ta on alumnos.dni_alumno = ta.dni_alumno
+                                left join tutores t on ta.id_tutor = t.id_tutor
                             where
                                 ${condiciones.join("\n                                and ")}
                                 order by alumnos.dni_alumno
@@ -242,7 +285,7 @@ const listaAlumnos = async(
 
 const listadoSinPaginacion = async( parametros : ListaAlumnoSinPaginacionInputs) 
 :Promise<TipadoData<DataAlumnosListadoSinPag[]>> => {
-    const {dni , email, escuela ,estado} = parametros ;
+    const {dni , email, nombre, busqueda, escuela ,estado} = parametros ;
     
     // Construir condiciones WHERE dinámicamente para evitar LIKE en BIGINT
     const condiciones: string[] = [
@@ -250,6 +293,19 @@ const listadoSinPaginacion = async( parametros : ListaAlumnoSinPaginacionInputs)
         "alumnos_en_escuela.id_escuela = ?"
     ];
     const valoresBase: unknown[] = [estado, escuela];
+
+    if (busqueda && busqueda.trim() !== "") {
+        const termino = `%${busqueda.trim()}%`;
+        condiciones.push(`(
+            CAST(alumnos.dni_alumno AS CHAR) LIKE ?
+            OR alumnos.nombre LIKE ?
+            OR alumnos.apellido LIKE ?
+            OR CONCAT(alumnos.nombre, ' ', alumnos.apellido) LIKE ?
+            OR CONCAT(alumnos.apellido, ' ', alumnos.nombre) LIKE ?
+            OR alumnos.email LIKE ?
+        )`);
+        valoresBase.push(termino, termino, termino, termino, termino, termino);
+    }
 
     if (dni && dni.trim() !== "") {
         condiciones.push("CAST(alumnos.dni_alumno AS CHAR) LIKE ?");
@@ -261,14 +317,28 @@ const listadoSinPaginacion = async( parametros : ListaAlumnoSinPaginacionInputs)
         valoresBase.push((email || "") + "%");
     }
 
+    if (nombre && nombre.trim() !== "") {
+        condiciones.push("alumnos.nombre LIKE ?");
+        valoresBase.push(nombre + "%");
+    }
+
     const sql : string = `select
                                 alumnos.dni_alumno as Dni,
                                 alumnos.apellido as Apellido,
                                 alumnos.nombre as Nombre,
                                 alumnos.email as Email,
-                                alumnos.numero_celular as Celular
+                                alumnos.numero_celular as Celular,
+                                alumnos.es_menor as es_menor,
+                                t.dni_tutor as tutor_dni,
+                                t.nombre as tutor_nombre,
+                                t.apellido as tutor_apellido,
+                                t.email as tutor_email,
+                                t.numero_celular as tutor_celular,
+                                ta.relacion_con_alumno as relacion_con_alumno
                             from alumnos
                                 join alumnos_en_escuela on alumnos.dni_alumno = alumnos_en_escuela.dni_alumno
+                                left join tutor_alumno ta on alumnos.dni_alumno = ta.dni_alumno
+                                left join tutores t on ta.id_tutor = t.id_tutor
                             where
                                 ${condiciones.join("\n                                and ")}
                             order by 
@@ -343,6 +413,82 @@ export const verificarCorreoExistente2 = async (email: string, dniActual?: numbe
 
 
 export const altaAlumnoTransaccion = async (data: AlumnosTransaccionInputs) => {
+    if (data.es_menor) {
+        const datos = CrearAlumnoTreansaccionSchema.parse(data);
+        return await iudEntidadTransaction(async (conn) => {
+            let dniAlumno = datos.dni;
+            if (dniAlumno) {
+                const [alumnoExistente]: any = await conn.execute(
+                    `SELECT dni_alumno FROM alumnos WHERE dni_alumno = ? FOR UPDATE;`,
+                    [dniAlumno]
+                );
+                if (alumnoExistente.length > 0) throw new Error("ALUMNO_YA_REGISTRADO");
+            } else {
+                for (let intento = 0; intento < 10; intento++) {
+                    const candidato = String(Math.floor(100000000 + Math.random() * 900000000));
+                    const [alumnoExistente]: any = await conn.execute(
+                        `SELECT dni_alumno FROM alumnos WHERE dni_alumno = ? FOR UPDATE;`,
+                        [candidato]
+                    );
+                    if (alumnoExistente.length === 0) {
+                        dniAlumno = candidato;
+                        break;
+                    }
+                }
+                if (!dniAlumno) throw new Error("DNI_INTERNO_NO_DISPONIBLE");
+            }
+
+            const tutor = await altaTutorTransaccion(conn, datos.tutor!, datos.id_escuela);
+
+            let pinAsistencia = "";
+            for (let intento = 0; intento < 100; intento++) {
+                const candidato = String(Math.floor(1000 + Math.random() * 9000));
+                const [pinRows]: any = await conn.execute(
+                    `SELECT a.pin_asistencia FROM alumnos a
+                     INNER JOIN alumnos_en_escuela aee ON a.dni_alumno = aee.dni_alumno
+                     WHERE a.pin_asistencia = ? AND aee.id_escuela = ? FOR UPDATE;`,
+                    [candidato, datos.id_escuela]
+                );
+                if (pinRows.length === 0) {
+                    pinAsistencia = candidato;
+                    break;
+                }
+            }
+            if (!pinAsistencia) throw new Error("PIN_ASISTENCIA_NO_DISPONIBLE");
+
+            await conn.execute(
+                `INSERT INTO alumnos
+                    (dni_alumno, nombre, apellido, email, numero_celular, pin_asistencia, es_menor)
+                 VALUES (?, ?, ?, ?, ?, ?, 1);`,
+                [dniAlumno, datos.nombre, datos.apellido, datos.email ?? null, datos.celular ?? null, pinAsistencia]
+            );
+            await conn.execute(
+                `INSERT INTO alumnos_en_escuela (dni_alumno, id_escuela, fecha_alta_escuela)
+                 VALUES (?, ?, ?);`,
+                [dniAlumno, datos.id_escuela, new Date()]
+            );
+            await vincularAlumno(
+                conn,
+                tutor.id_tutor,
+                dniAlumno,
+                datos.tutor!.relacion_con_alumno
+            );
+
+            return {
+                id_usuario: tutor.id_usuario,
+                dni: dniAlumno,
+                email: datos.email ?? null,
+                es_menor: true,
+                email_tutor: datos.tutor!.email,
+                nombre_tutor: datos.tutor!.nombre,
+                apellido_tutor: datos.tutor!.apellido,
+                dni_tutor: tutor.dni_tutor,
+                contrasenaTemporal: tutor.contrasenaTemporal,
+                pin_asistencia: pinAsistencia
+            };
+        });
+    }
+
     return await iudEntidadTransaction(async (conn) => {
 
         
@@ -428,7 +574,45 @@ export const altaAlumnoTransaccion = async (data: AlumnosTransaccionInputs) => {
 };
 
 
-export const modAlumnoTransaccion = async (data: AlumnosInputs) => {
+export const modAlumnoTransaccion = async (data: ModificarAlumnoInputs) => {
+    if (data.es_menor) {
+        return await iudEntidadTransaction(async (conn) => {
+            const [alumnoRows]: any = await conn.execute(
+                `SELECT dni_alumno FROM alumnos WHERE dni_alumno = ? FOR UPDATE;`,
+                [data.dni]
+            );
+            if (!alumnoRows[0]) throw new Error("ALUMNO_NO_EXISTE");
+
+            const [tutorRows]: any = await conn.execute(
+                `SELECT t.id_tutor FROM tutores t
+                 INNER JOIN tutor_alumno ta ON t.id_tutor = ta.id_tutor
+                 WHERE ta.dni_alumno = ? LIMIT 1 FOR UPDATE;`,
+                [data.dni]
+            );
+            if (!tutorRows[0]) throw new Error("ALUMNO_SIN_TUTOR");
+
+            await conn.execute(
+                `UPDATE alumnos SET nombre = ?, apellido = ?, email = ?, numero_celular = ?, es_menor = 1
+                 WHERE dni_alumno = ?;`,
+                [data.nombre, data.apellido, data.email ?? null, data.celular ?? null, data.dni]
+            );
+            if (data.tutor) {
+                await conn.execute(
+                    `UPDATE tutores SET nombre = ?, apellido = ?, email = ?, numero_celular = ?
+                     WHERE id_tutor = ?;`,
+                    [data.tutor.nombre, data.tutor.apellido, data.tutor.email, data.tutor.celular ?? null, tutorRows[0].id_tutor]
+                );
+                await conn.execute(
+                    `UPDATE tutor_alumno SET relacion_con_alumno = ?
+                     WHERE id_tutor = ? AND dni_alumno = ?;`,
+                    [data.tutor.relacion_con_alumno, tutorRows[0].id_tutor, data.dni]
+                );
+            }
+
+            return { code: "TRANSACCION_OK", dni: data.dni, es_menor: true };
+        });
+    }
+
     return await iudEntidadTransaction(async (conn) => {
 
         // 1. Buscamos el correo viejo que tiene actualmente en la BD usando el DNI
@@ -488,6 +672,7 @@ export const modAlumnoTransaccion = async (data: AlumnosInputs) => {
 
 export const  method = {
     verAlumnoExistente : tryCatchDatos( verAlumnoExistente ),
+    verAlumnoEsMenor : tryCatchDatos(verAlumnoEsMenor),
     verAlumnoExistentePorEmail : tryCatchDatos( verAlumnoExistentePorEmail ),
     verAlumnoEscuelaExistente : tryCatchDatos( verAlumnoEscuelaExistente ),
     registarAlumno :    tryCatchDatos( registarAlumno , "Alumno" ),

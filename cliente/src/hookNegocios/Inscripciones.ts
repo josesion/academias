@@ -43,6 +43,7 @@ export const useIncripcionesUsuarios = () =>{
 
 
         inicialFiltroAlumno : {
+            busqueda: "",
             email    : "",
             apellido : ""
         }, 

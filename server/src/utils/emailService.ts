@@ -292,6 +292,56 @@ export const generarTextoBienvenida = (
     return lineas.filter(linea => linea !== null).join('\n');
 };
 
+/** Genera el correo de acceso para un tutor cuando se crea una cuenta nueva. */
+export const generarPlantillaBienvenidaTutor = (
+    nombreTutor: string,
+    email: string,
+    passwordTemp: string,
+    nombreMenor: string,
+    pinAsistencia: string,
+    nombreEscuela?: string
+): string => {
+    const nombre = escaparHtml(nombreTutor);
+    const correo = escaparHtml(email);
+    const menor = escaparHtml(nombreMenor);
+    const pin = escaparHtml(pinAsistencia);
+    const escuela = nombreEscuela ? escaparHtml(nombreEscuela) : 'la academia';
+
+    return `<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Acceso de tutor</title></head>
+<body style="margin:0;padding:20px;background-color:#F3F4F6;font-family:Arial,sans-serif;color:#333;">
+    <div style="max-width:600px;margin:0 auto;padding:24px;background:#fff;border:1px solid #eaeaea;border-radius:8px;">
+        <h2 style="color:#4F46E5;">Acceso a ${escaparHtml(escuela)}</h2>
+        <p>Hola <b>${nombre}</b>, registramos a ${menor} bajo tu responsabilidad.</p>
+        <p>Podés consultar su información ingresando con estas credenciales:</p>
+        <p><b>Correo:</b> ${correo}<br /><b>Contraseña temporal:</b> ${escaparHtml(passwordTemp)}</p>
+        <p><b>PIN de asistencia de ${menor}:</b> ${pin}</p>
+        <p>Al ingresar, podrás cambiar la contraseña y consultar los datos de tus hijos vinculados a tu cuenta.</p>
+        <p><a href="${escaparHtml(`${urlCliente()}/login`)}">Iniciar sesión</a></p>
+    </div>
+</body>
+</html>`;
+};
+
+/** Versión en texto plano del correo de acceso enviado a un tutor nuevo. */
+export const generarTextoBienvenidaTutor = (
+    nombreTutor: string,
+    email: string,
+    passwordTemp: string,
+    nombreMenor: string,
+    pinAsistencia: string,
+    nombreEscuela?: string
+): string => [
+    `Hola ${nombreTutor},`,
+    `Registramos a ${nombreMenor} bajo tu responsabilidad en ${nombreEscuela || 'la academia'}.`,
+    '',
+    `Correo: ${email}`,
+    `Contraseña temporal: ${passwordTemp}`,
+    `PIN de asistencia de ${nombreMenor}: ${pinAsistencia}`,
+    `Iniciar sesión: ${urlCliente()}/login`
+].join('\n');
+
 /**
  * Plantilla HTML del aviso que recibe la casilla del administrador cuando falla
  * el envío de un correo al alumno.

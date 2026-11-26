@@ -1,6 +1,11 @@
 import { tryCatchDatos } from "../utils/tryCatchBD";
 import { method as dataTutor } from "../data/tutores.data";
 import { registroHistorial } from "../utils/postHistorial";
+import {
+    enviarCorreoEnBackground,
+    generarPlantillaBienvenidaTutor,
+    generarTextoBienvenidaTutor
+} from "../utils/emailService";
 
 import { CrearTutorSchema, TutorInputs,
         listaTutoresSchema, ListaTutorInputs,
@@ -22,21 +27,38 @@ const altaTutor = async (data: TutorInputs)
 
     const tutorData: TutorInputs = CrearTutorSchema.parse(data);
 
-    // Verificar que el tutor no exista ya
-    const existeTutor = await dataTutor.verTutorExistente(tutorData.dni_tutor);
-
-    if (existeTutor.code === 'TUTOR_EXISTE') {
-        return {
-            error: true,
-            message: "El tutor ya se encuentra registrado con ese DNI",
-            code: "TUTOR_YA_REGISTRADO"
-        };
-    }
-
-    // Registrar el tutor
     const registrarTutor = await dataTutor.registrarTutor(tutorData);
 
     if (registrarTutor.code === "TUTOR_CREAR") {
+        if (!registrarTutor.data) {
+            return { error: true, message: "Error al registrar el tutor, intente nuevamente.", code: "ERROR_SERVIDOR" };
+        }
+
+        if (registrarTutor.data?.contrasenaTemporal && registrarTutor.data.nombre_alumno && registrarTutor.data.pin_asistencia) {
+            const destinoPrueba = process.env.NODE_ENV === "production"
+                ? undefined
+                : process.env.RESEND_DESTINO?.trim();
+            enviarCorreoEnBackground({
+                to: destinoPrueba || tutorData.email,
+                subject: "Acceso a la plataforma para tu familia",
+                html: generarPlantillaBienvenidaTutor(
+                    tutorData.nombre,
+                    tutorData.email,
+                    registrarTutor.data.contrasenaTemporal,
+                    registrarTutor.data.nombre_alumno,
+                    registrarTutor.data.pin_asistencia
+                ),
+                text: generarTextoBienvenidaTutor(
+                    tutorData.nombre,
+                    tutorData.email,
+                    registrarTutor.data.contrasenaTemporal,
+                    registrarTutor.data.nombre_alumno,
+                    registrarTutor.data.pin_asistencia
+                ),
+                replyTo: process.env.CORREO_ADMIN?.trim() || undefined
+            }, `Alta tutor de menor ${tutorData.dni_alumno}`);
+        }
+
         const dataHistorial: HistorialInputs = {
             id_escuela: tutorData.id_escuela,
             id_usuario: tutorData.id_usuario,
@@ -48,12 +70,26 @@ const altaTutor = async (data: TutorInputs)
         };
 
         await registroHistorial(dataHistorial);
+        const { contrasenaTemporal, ...datosPublicos } = registrarTutor.data;
 
         return {
             error: false,
             message: "Se registró correctamente el tutor",
             code: "REGISTRO_TUTOR_OK",
-            data: registrarTutor.data
+            data: {
+                ...datosPublicos,
+                cuenta_tutor_nueva: Boolean(contrasenaTemporal)
+            }
+        };
+    }
+
+    if (registrarTutor.code === "TUTOR_EMAIL_EN_USO" || registrarTutor.code === "TUTOR_DNI_EN_USO") {
+        return {
+            error: true,
+            message: registrarTutor.code === "TUTOR_EMAIL_EN_USO"
+                ? "El correo del tutor ya está asociado a una cuenta incompatible."
+                : "El DNI del tutor ya está asociado a otra persona.",
+            code: registrarTutor.code
         };
     }
 
