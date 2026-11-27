@@ -33,6 +33,10 @@
     max-width: 720px;
 }
 
+.modal-contenido-finanzas.asistencia_rapida_modal > * {
+    flex: 0 0 auto;
+}
+
 .asistencia_rapida_tabs {
     display: flex;
     gap: 8px;
@@ -127,6 +131,10 @@
     gap: 12px;
 }
 
+.asistencia_rapida_alumno_fila .error_espacio:empty {
+    display: none;
+}
+
 /* Botones con su ancho natural */
 .asistencia_rapida_acciones {
     display: flex;
@@ -213,13 +221,61 @@
    4. FICHA DEL ALUMNO (modo individual)
    ============================================================ */
 
+.asistencia_rapida_alumno_seleccionado {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+    padding: 10px 12px;
+
+    background: var(--fondo-superficie);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-sm);
+}
+
+.asistencia_rapida_alumno_seleccionado_datos {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.asistencia_rapida_alumno_seleccionado_datos strong {
+    overflow-wrap: anywhere;
+    font-size: var(--texto-md);
+    font-weight: var(--peso-semi-negrita);
+    color: var(--texto-principal);
+}
+
+.asistencia_rapida_cambiar_alumno {
+    flex: 0 0 auto;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 8px 12px;
+
+    font-family: var(--fuente-principal);
+    font-size: var(--texto-sm);
+    font-weight: var(--peso-semi-negrita);
+    color: var(--color-secundario);
+
+    background: transparent;
+    border: 1px solid var(--borde-hover);
+    border-radius: var(--radio-sm);
+    cursor: pointer;
+}
+
+.asistencia_rapida_cambiar_alumno:hover {
+    background: var(--fondo-hover);
+}
+
 .asistencia_rapida_ficha {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 12px;
+    gap: 10px;
 
-    padding: 16px;
+    padding: 12px;
 
     background: var(--fondo-superficie);
     border: 1px solid var(--borde);
@@ -228,7 +284,8 @@
 
 .asistencia_rapida_ficha_cabecera {
     display: flex;
-    align-items: flex-start;
+    flex-wrap: wrap;
+    align-items: center;
     justify-content: space-between;
     gap: 12px;
     width: 100%;
@@ -241,23 +298,33 @@
     min-width: 0;
 }
 
-.asistencia_rapida_ficha_nombre {
-    font-family: var(--fuente-titulos);
-    font-size: var(--titulo-sm);
-    font-weight: var(--peso-medio);
-    line-height: var(--linea-titulo);
-    color: var(--texto-principal);
-}
-
 .asistencia_rapida_ficha_plan {
     font-size: var(--texto-xs);
     color: var(--texto-secundario);
+}
+
+.asistencia_rapida_detalles {
+    min-width: 0;
+}
+
+.asistencia_rapida_detalles summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 4px;
+
+    font-size: var(--texto-sm);
+    color: var(--color-secundario);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
 }
 
 .asistencia_rapida_ficha_items {
     display: flex;
     flex-wrap: wrap;
     gap: 6px 18px;
+    padding-top: 8px;
 
     font-size: var(--texto-sm);
     color: var(--texto-secundario);
@@ -598,11 +665,6 @@
     .asistencia_rapida_contador {
         margin-right: 0;
         text-align: center;
-    }
-
-    .asistencia_rapida_ficha_cabecera {
-        flex-direction: column;
-        align-items: flex-start;
     }
 
     .asistencia_rapida_tabla_wrapper {

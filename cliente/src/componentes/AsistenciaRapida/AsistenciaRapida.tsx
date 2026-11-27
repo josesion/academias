@@ -243,6 +243,14 @@ export const AsistenciaRapida = ({
     dispatch({ type: "SET_RESULTADOS_BUSQUEDA", payload: [] });
   };
 
+  /** Limpia el alumno seleccionado y devuelve el foco al buscador. */
+  const cambiarAlumno = () => {
+    dispatch({ type: "SET_INFO_ALUMNO", payload: null });
+    dispatch({ type: "SET_DNI", payload: "" });
+    dispatch({ type: "SET_RESULTADOS_BUSQUEDA", payload: [] });
+    window.setTimeout(() => dniRef.current?.focus(), 0);
+  };
+
   const sumarPendienteDesdeBusqueda = (r: Resultado) => {
     if (r.dni_alumno === null) return;
     if (!state.alumnosPendientes.includes(r.dni_alumno)) {
@@ -341,56 +349,78 @@ export const AsistenciaRapida = ({
             {/* ---------------- ALUMNO SUELTO ---------------- */}
             {state.modo === "alumno" && (
               <>
-                <div className="asistencia_rapida_campo_crece">
-                  <Inputs
-                    label="Buscar alumno"
-                    name="dni"
-                    type="text"
-                    placeholder="Nombre, apellido o correo"
-                    value={state.dni}
-                    onChange={(e) => handleBusquedaChange(e.target.value)}
-                    ref={dniRef}
-                    readonly={false}
-                  />
-                  <ResultadosBusqueda
-                    consulta={state.dni}
-                    buscando={state.buscando}
-                    resultados={state.resultadosBusqueda}
-                    onElegir={elegirAlumno}
+                <div className="asistencia_rapida_dos_columnas asistencia_rapida_alumno_fila">
+                  {state.infoAlumno ? (
+                    <div className="asistencia_rapida_alumno_seleccionado">
+                      <div className="asistencia_rapida_alumno_seleccionado_datos">
+                        <span className="asistencia_rapida_label">
+                          Alumno seleccionado
+                        </span>
+                        <strong>{state.infoAlumno.nombre_completo}</strong>
+                      </div>
+                      <button
+                        type="button"
+                        className="asistencia_rapida_cambiar_alumno"
+                        aria-label={`Cambiar alumno seleccionado: ${state.infoAlumno.nombre_completo}`}
+                        onClick={cambiarAlumno}
+                      >
+                        Cambiar
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="asistencia_rapida_campo_crece">
+                      <Inputs
+                        label="Buscar alumno"
+                        name="dni"
+                        type="text"
+                        placeholder="Nombre, apellido o correo"
+                        value={state.dni}
+                        onChange={(e) => handleBusquedaChange(e.target.value)}
+                        ref={dniRef}
+                        readonly={false}
+                      />
+                      <ResultadosBusqueda
+                        consulta={state.dni}
+                        buscando={state.buscando}
+                        resultados={state.resultadosBusqueda}
+                        onElegir={elegirAlumno}
+                      />
+                    </div>
+                  )}
+
+                  <SelectorClase
+                    opciones={opcionesClase}
+                    value={state.idHorario}
+                    name="clase"
+                    textoVacio="No hay clases hoy. No se puede registrar asistencia."
+                    onChange={cambiarClase}
                   />
                 </div>
-
-                <SelectorClase
-                  opciones={opcionesClase}
-                  value={state.idHorario}
-                  name="clase"
-                  textoVacio="No hay clases hoy. No se puede registrar asistencia."
-                  onChange={cambiarClase}
-                />
 
                 {state.infoAlumno && situacionInfo && (
                   <div className="asistencia_rapida_ficha">
                     <div className="asistencia_rapida_ficha_cabecera">
                       <div className="asistencia_rapida_ficha_datos">
-                        <span className="asistencia_rapida_ficha_nombre">
-                          {state.infoAlumno.nombre_completo}
-                        </span>
                         <span className="asistencia_rapida_ficha_plan">
-                          {state.infoAlumno.plan}
+                          Estado de la inscripción
                         </span>
+                        <PildoraSituacion situacion={situacionInfo} />
                       </div>
-                      <PildoraSituacion situacion={situacionInfo} />
-                    </div>
-
-                    <div className="asistencia_rapida_ficha_items">
-                      <span>
-                        <strong>{state.infoAlumno.clases_restantes}</strong>{" "}
-                        clases restantes
-                      </span>
-                      <span>
-                        Vence:{" "}
-                        <strong>{state.infoAlumno.vencimiento || "-"}</strong>
-                      </span>
+                      <details className="asistencia_rapida_detalles">
+                        <summary>Ver detalles</summary>
+                        <div className="asistencia_rapida_ficha_items">
+                          <span>
+                            Plan: <strong>{state.infoAlumno.plan}</strong>
+                          </span>
+                          <span>
+                            <strong>{state.infoAlumno.clases_restantes}</strong>{" "}
+                            clases restantes
+                          </span>
+                          <span>
+                            Vence: <strong>{state.infoAlumno.vencimiento || "-"}</strong>
+                          </span>
+                        </div>
+                      </details>
                     </div>
 
                     <Boton
