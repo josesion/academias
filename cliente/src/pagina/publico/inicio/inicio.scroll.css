@@ -331,7 +331,7 @@
         transparent
     );
 
-    box-shadow:0 0 28px 3px rgba(79,70,229,.55);
+    box-shadow:0 0 28px 3px color-mix(in srgb, var(--color-primario) 55%, transparent);
 
     animation-duration:var(--duracion-corte);
     animation-timing-function:var(--curva-corte);

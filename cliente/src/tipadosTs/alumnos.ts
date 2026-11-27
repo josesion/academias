@@ -33,7 +33,7 @@ export interface RegistroResquest {
     tutor_dni?: string,
     tutor_nombre?: string,
     tutor_apellido?: string,
-    tutor_email?: string,
+    "tutor.email"?: string,
     tutor_celular?: string,
     relacion_con_alumno?: string,
     pin_asistencia?: string

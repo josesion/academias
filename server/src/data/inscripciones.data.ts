@@ -532,8 +532,18 @@ const listadoInscripciones = async ( data : FiltroHistorialInputs, pagina : stri
                             a_alumno.email AS email_alumno,
                             CONCAT(a_alumno.nombre, ' ', a_alumno.apellido) AS nombre_completo,
                             a_alumno.es_menor AS es_menor,
-                            t.nombre AS tutor_nombre,
-                            t.apellido AS tutor_apellido,
+                            (SELECT t.nombre
+                             FROM tutor_alumno ta
+                             JOIN tutores t ON t.id_tutor = ta.id_tutor
+                             WHERE ta.dni_alumno = i.dni_alumno
+                             ORDER BY ta.id_tutor
+                             LIMIT 1) AS tutor_nombre,
+                            (SELECT t.apellido
+                             FROM tutor_alumno ta
+                             JOIN tutores t ON t.id_tutor = ta.id_tutor
+                             WHERE ta.dni_alumno = i.dni_alumno
+                             ORDER BY ta.id_tutor
+                             LIMIT 1) AS tutor_apellido,
                             COALESCE(pe.nombre_personalizado, p.descripcion_plan) AS nombre_plan,
                             COUNT(asist.id_asistencia) AS clases_usadas,
                             (i.clases_asignadas_inscritas * i.meses_asignados_inscritos) AS clases_totales,
@@ -551,8 +561,6 @@ const listadoInscripciones = async ( data : FiltroHistorialInputs, pagina : stri
 
                         FROM inscripciones i
                         JOIN alumnos a_alumno ON i.dni_alumno = a_alumno.dni_alumno
-                        LEFT JOIN tutor_alumno ta ON ta.dni_alumno = a_alumno.dni_alumno
-                        LEFT JOIN tutores t ON t.id_tutor = ta.id_tutor
                         JOIN planes_pago p ON i.id_plan = p.id_plan
                         LEFT JOIN planes_en_escuela pe ON (i.id_plan = pe.id_plan AND i.id_escuela = pe.id_escuela)
                         LEFT JOIN asistencias asist ON asist.id_inscripcion = i.id_inscripcion AND asist.estado = 'presente'

@@ -32,11 +32,12 @@
   gap: 8px;
 }
 
-/* Badge de sala activa debajo del h1 */
+/* Indicador de sala activa junto al selector */
 .horarios_sala_activa {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6px;
+  margin-top: 12px;
   padding: 4px 12px;
   background: color-mix(in srgb, var(--color-primario) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--color-primario) 30%, transparent);
@@ -63,11 +64,49 @@
   font-style: italic;
 }
 
-/* Selector de sala como entrada principal */
+/* Selector de sala y orientación como único inicio del flujo. */
+.horarios_inicio {
+  width: min(calc(100% - 32px), 560px);
+  margin: 24px auto 0;
+}
+
+.horarios_selector_panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 24px;
+  background: var(--fondo-secundario);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-lg);
+}
+
+.horarios_selector_contexto h2 {
+  margin: 0 0 8px;
+  color: var(--texto-principal);
+  font-size: var(--titulo-md);
+  line-height: var(--linea-titulo);
+}
+
+.horarios_selector_contexto p {
+  margin: 0;
+  color: var(--texto-secundario);
+  font-size: var(--texto-md);
+  line-height: var(--linea-texto);
+}
+
 .horarios_sala_selector {
-  max-width: 400px;
-  margin: 16px auto 8px;
-  padding: 0 24px;
+  width: 100%;
+  min-width: 0;
+}
+
+.horarios_sala_selector > label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--texto-principal);
+  font-size: var(--texto-sm);
+  font-weight: var(--peso-semi-negrita);
 }
 
 /* SelectorOpt renderiza .grupo_input_caja > .input_caja */
@@ -78,6 +117,7 @@
 }
 .horarios_sala_selector .input_caja {
   width: 100%;
+  min-height: 44px;
 }
 
 .horarios_form_section,
@@ -89,49 +129,10 @@
   box-sizing: border-box;
 }
 
-/* ==========================================================================
-   Cartel de bienvenida (sin sala seleccionada)
-   ========================================================================== */
-
-.horarios_bienvenida {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  max-width: 500px;
-  margin: 48px auto 0;
-  padding: 40px 24px;
-  background: var(--fondo-secundario);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-borde);
-  text-align: center;
-}
-
-.horarios_bienvenida_flecha {
-  color: var(--color-primario);
-  opacity: 0.8;
-  animation: bienvenida_flecha_bounce 2s ease-in-out infinite;
-}
-
-@keyframes bienvenida_flecha_bounce {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
-}
-
-.horarios_bienvenida svg {
-  color: var(--color-primario);
-  opacity: 0.6;
-}
-
-.horarios_bienvenida .horarios_bienvenida_flecha {
-  opacity: 0.8;
-}
-
-.horarios_bienvenida p {
-  margin: 0;
-  color: var(--texto-secundario);
-  font-size: 1.125rem;
-  line-height: 1.5;
+@media (max-width: 600px) {
+  .horarios_selector_panel {
+    padding: 20px;
+  }
 }
 
 /* ==========================================================================
@@ -149,9 +150,6 @@
   .formualrio_horario_botonera button,
   .formulario_horario_botonera1 button {
     transition: none !important;
-  }
-  .horarios_bienvenida_flecha {
-    animation: none !important;
   }
 }
 

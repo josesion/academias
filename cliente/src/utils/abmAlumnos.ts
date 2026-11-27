@@ -138,7 +138,7 @@ const inputsAlumnos : InputsPropsFormulario[] = [
         fullWidth: true
     },
     {
-        name: "tutor_email",
+        name: "tutor.email",
         label: "Correo del tutor",
         type: "email",
         placeholder: "correo@ejemplo.com",
@@ -179,7 +179,7 @@ const mapAlumnoForm =( dataM : any) =>({
     tutor_dni: dataM.tutor_dni || "",
     tutor_nombre: dataM.tutor_nombre || "",
     tutor_apellido: dataM.tutor_apellido || "",
-    tutor_email: dataM.tutor_email || "",
+    "tutor.email": dataM.tutor_email || "",
     tutor_celular: dataM.tutor_celular || "",
     relacion_con_alumno: dataM.relacion_con_alumno || ""
 });
@@ -224,7 +224,7 @@ const config = {
         tutor_dni: "",
         tutor_nombre: "",
         tutor_apellido: "",
-        tutor_email: "",
+        "tutor.email": "",
         tutor_celular: "",
         relacion_con_alumno: ""
     },

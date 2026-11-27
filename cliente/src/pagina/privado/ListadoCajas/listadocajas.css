@@ -46,7 +46,7 @@
   left: 0;
   width: 100vw;
   height: 100vh;
-  background-color: rgba(2, 6, 23, 0.75);
+  background-color: color-mix(in srgb, var(--fondo-principal) 75%, transparent);
   backdrop-filter: blur(6px);
   z-index: 9999;
   
@@ -452,7 +452,7 @@
   }
 
   .modal-overlay-finanzas {
-    background-color: rgba(2, 6, 23, 0.88);
+    background-color: color-mix(in srgb, var(--fondo-principal) 88%, transparent);
   }
 }
 

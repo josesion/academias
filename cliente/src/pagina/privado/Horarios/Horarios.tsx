@@ -1,6 +1,5 @@
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { useContext } from "react";
-import { CalendarDays, ArrowUpCircle } from "lucide-react";
 import { RutasProtegidasContext } from "../../../contexto/protectRutas";
 import { FormHorario } from "../../../componentes/Horarios/FormularioHorario/FormHorario";
 import { FormularioHorarioGym } from "../../../componentes/HorariosGym/FormularioHorarioGym";
@@ -38,6 +37,15 @@ export const HorarioPagina = () => {
 
   const formId = useId();
   const calendarioId = useId();
+  const selectorId = useId();
+  const formSectionRef = useRef<HTMLElement | null>(null);
+  const salaSeleccionadaId = esGym ? gymHook.state.salaSeleccionada?.id : state.salaSeleccionada?.id;
+
+  useEffect(() => {
+    if (salaSeleccionadaId !== undefined && salaSeleccionadaId !== null) {
+      formSectionRef.current?.focus();
+    }
+  }, [esGym, salaSeleccionadaId]);
 
   // Gym: usar FormularioHorarioGym (sin niveles)
   if (esGym) {
@@ -45,46 +53,47 @@ export const HorarioPagina = () => {
       <div className="horarios_pagina">
         <header className="horarios_encabezado">
           <h1>Horarios de Clases (Gym)</h1>
-          {gymHook.state.salaSeleccionada && (
-            <span className="horarios_sala_activa" role="status">
-              <span className="horarios_sala_activa_dot" aria-hidden="true" />
-              Viendo: {gymHook.state.salaSeleccionada.nombre}
-            </span>
-          )}
         </header>
 
-        {/* Selector de sala como entrada principal */}
-        <div className="horarios_sala_selector">
-          <SelectorOpt<DataSala>
-            categorias={gymHook.state.listaSalas}
-            itemKey="id"
-            itemLabel="nombre"
-            value={gymHook.state.salaSeleccionada?.id ?? ""}
-            onChangeSelector={(e: React.ChangeEvent<HTMLSelectElement>) => {
-              const idSala = Number(e.target.value) || null;
-              const salaEncontrada = idSala ? gymHook.state.listaSalas.find(s => s.id === idSala) ?? null : null;
-              gymHook.handleSeleccionarSala(salaEncontrada);
-            }}
-            labelDefault="Elegí una sala para ver sus horarios"
-            disabled={gymHook.state.carga.salas}
-            ariaLabel="Elegir sala para ver horarios"
-          />
-          {gymHook.state.carga.salas && (
-            <p className="horarios_carga_sala" role="status">Cargando salas…</p>
-          )}
-        </div>
-
-        {!gymHook.state.salaSeleccionada && (
-          <div className="horarios_bienvenida" role="status">
-            <ArrowUpCircle size={32} strokeWidth={1.5} className="horarios_bienvenida_flecha" aria-hidden="true" />
-            <CalendarDays size={48} strokeWidth={1.5} />
-            <p>Elegí una sala del selector de arriba para comenzar</p>
+        <section className="horarios_inicio" aria-labelledby={`${selectorId}-titulo`}>
+          <div className="horarios_selector_panel">
+            <div className="horarios_selector_contexto">
+              <h2 id={`${selectorId}-titulo`}>Elegí una sala</h2>
+              <p>Seleccioná una sala para consultar y gestionar sus horarios.</p>
+            </div>
+            <div className="horarios_sala_selector">
+              <label htmlFor={`${selectorId}-sala`}>Sala</label>
+              <SelectorOpt<DataSala>
+                categorias={gymHook.state.listaSalas}
+                itemKey="id"
+                itemLabel="nombre"
+                name={`${selectorId}-sala`}
+                value={gymHook.state.salaSeleccionada?.id ?? ""}
+                onChangeSelector={(e: React.ChangeEvent<HTMLSelectElement>) => {
+                  const idSala = Number(e.target.value) || null;
+                  const salaEncontrada = idSala ? gymHook.state.listaSalas.find(s => s.id === idSala) ?? null : null;
+                  gymHook.handleSeleccionarSala(salaEncontrada);
+                }}
+                labelDefault="Elegí una sala para ver sus horarios"
+                disabled={gymHook.state.carga.salas}
+                ariaLabel="Elegir sala para ver horarios"
+              />
+              {gymHook.state.salaSeleccionada && (
+                <span className="horarios_sala_activa" role="status">
+                  <span className="horarios_sala_activa_dot" aria-hidden="true" />
+                  Viendo: {gymHook.state.salaSeleccionada.nombre}
+                </span>
+              )}
+              {gymHook.state.carga.salas && (
+                <p className="horarios_carga_sala" role="status">Cargando salas…</p>
+              )}
+            </div>
           </div>
-        )}
+        </section>
 
         {gymHook.state.salaSeleccionada && (
           <>
-            <section aria-labelledby={formId} className="horarios_form_section">
+            <section ref={formSectionRef} tabIndex={-1} aria-labelledby={formId} className="horarios_form_section">
               <h2 id={formId} className="visually-hidden">Formulario de horario Gym</h2>
               <FormularioHorarioGym
                 metodo={gymHook.state.metodo}
@@ -136,46 +145,47 @@ export const HorarioPagina = () => {
 
       <header className="horarios_encabezado">
         <h1>Horarios de Clases</h1>
-        {state.salaSeleccionada && (
-          <span className="horarios_sala_activa" role="status">
-            <span className="horarios_sala_activa_dot" aria-hidden="true" />
-            Viendo: {state.salaSeleccionada.nombre}
-          </span>
-        )}
       </header>
 
-      {/* Selector de sala como entrada principal */}
-      <div className="horarios_sala_selector">
-        <SelectorOpt<DataSala>
-          categorias={state.listaSalas}
-          itemKey="id"
-          itemLabel="nombre"
-          value={state.salaSeleccionada?.id ?? ""}
-          onChangeSelector={(e: React.ChangeEvent<HTMLSelectElement>) => {
-            const idSala = Number(e.target.value) || null;
-            const salaEncontrada = idSala ? state.listaSalas.find(s => s.id === idSala) ?? null : null;
-            handleSeleccionarSala(salaEncontrada);
-          }}
-          labelDefault="Elegí una sala para ver sus horarios"
-          disabled={state.carga.salas}
-          ariaLabel="Elegir sala para ver horarios"
-        />
-        {state.carga.salas && (
-          <p className="horarios_carga_sala" role="status">Cargando salas…</p>
-        )}
-      </div>
-
-      {!state.salaSeleccionada && (
-        <div className="horarios_bienvenida" role="status">
-          <ArrowUpCircle size={32} strokeWidth={1.5} className="horarios_bienvenida_flecha" aria-hidden="true" />
-          <CalendarDays size={48} strokeWidth={1.5} />
-          <p>Elegí una sala del selector de arriba para comenzar</p>
+      <section className="horarios_inicio" aria-labelledby={`${selectorId}-titulo`}>
+        <div className="horarios_selector_panel">
+          <div className="horarios_selector_contexto">
+            <h2 id={`${selectorId}-titulo`}>Elegí una sala</h2>
+            <p>Seleccioná una sala para consultar y gestionar sus horarios.</p>
+          </div>
+          <div className="horarios_sala_selector">
+            <label htmlFor={`${selectorId}-sala`}>Sala</label>
+            <SelectorOpt<DataSala>
+              categorias={state.listaSalas}
+              itemKey="id"
+              itemLabel="nombre"
+              name={`${selectorId}-sala`}
+              value={state.salaSeleccionada?.id ?? ""}
+              onChangeSelector={(e: React.ChangeEvent<HTMLSelectElement>) => {
+                const idSala = Number(e.target.value) || null;
+                const salaEncontrada = idSala ? state.listaSalas.find(s => s.id === idSala) ?? null : null;
+                handleSeleccionarSala(salaEncontrada);
+              }}
+              labelDefault="Elegí una sala para ver sus horarios"
+              disabled={state.carga.salas}
+              ariaLabel="Elegir sala para ver horarios"
+            />
+            {state.salaSeleccionada && (
+              <span className="horarios_sala_activa" role="status">
+                <span className="horarios_sala_activa_dot" aria-hidden="true" />
+                Viendo: {state.salaSeleccionada.nombre}
+              </span>
+            )}
+            {state.carga.salas && (
+              <p className="horarios_carga_sala" role="status">Cargando salas…</p>
+            )}
+          </div>
         </div>
-      )}
+      </section>
 
       {state.salaSeleccionada && (
         <>
-          <section aria-labelledby={formId} className="horarios_form_section">
+          <section ref={formSectionRef} tabIndex={-1} aria-labelledby={formId} className="horarios_form_section">
             <h2 id={formId} className="visually-hidden">Formulario de horario</h2>
             <FormHorario
               carga={state.carga}

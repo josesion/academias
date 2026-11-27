@@ -15,10 +15,11 @@ export const registroAlumno = async( parametro : TipadoAlumnos.RegistroResquest 
         dni_tutor: parametro.tutor_dni || undefined,
         nombre: parametro.tutor_nombre || "",
         apellido: parametro.tutor_apellido || "",
-        email: parametro.tutor_email || "",
+        email: parametro["tutor.email"] || "",
         celular: parametro.tutor_celular || undefined,
         relacion_con_alumno: parametro.relacion_con_alumno || ""
     } : undefined;
+
 
     return await apiFetch( ruta , {
         method : "POST",
@@ -54,7 +55,7 @@ export const modAlumno = async(parametros : TipadoAlumnos.RegistroResquest )
                     dni_tutor: parametros.tutor_dni || undefined,
                     nombre: parametros.tutor_nombre || "",
                     apellido: parametros.tutor_apellido || "",
-                    email: parametros.tutor_email || "",
+                    email: parametros["tutor.email"] || "",
                     celular: parametros.tutor_celular || undefined,
                     relacion_con_alumno: parametros.relacion_con_alumno || ""
                 }

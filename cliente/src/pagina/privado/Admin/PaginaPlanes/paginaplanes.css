@@ -109,7 +109,7 @@
   right: 0;
   bottom: 0;
   z-index: 890;
-  background: rgba(27, 28, 27, .35);
+  background: color-mix(in srgb, var(--fondo-principal) 35%, transparent);
   animation: overlayEntrada .25s ease both;
 }
 
@@ -128,7 +128,7 @@
   align-items: center;
   justify-content: center;
   padding: 1.5rem;
-  background: rgba(10, 14, 16, 0.52);
+  background: color-mix(in srgb, var(--fondo-principal) 52%, transparent);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   animation: modalBackdropIn 0.22s ease-out both;
@@ -137,9 +137,9 @@
 .planes-modal {
   width: min(420px, 100%);
   border-radius: 1.25rem;
-  background: rgba(255, 255, 255, 0.98);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.28);
+  background: var(--fondo-secundario);
+  border: 1px solid var(--borde);
+  box-shadow: var(--sombra-lg);
   transform-origin: center;
   animation: modalWindowIn 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }

@@ -275,21 +275,34 @@
   margin-bottom: 4px;
 }
 
-/* Bloque izquierdo: títulos + botón de asistencia rápida. Se deja en flujo
-   normal (no flex) para no cambiar el ancho ni el alto de lo que ya había. */
+/* Títulos y acciones comparten fila en escritorio y se apilan en móvil. */
 .usuario_encabezado_principal {
   flex: 1 1 auto;
   min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding: clamp(20px, 2.4vw, 32px);
+  background: var(--fondo-secundario);
+  border: 1px solid var(--borde-hover);
+  border-left: 4px solid var(--color-primario);
+  border-radius: var(--radio-lg);
+  box-shadow: var(--sombra-md);
 }
 
 .usuario_encabezado_principal .usuario_encabezado_titulos {
-  margin-bottom: 16px;
+  flex: 1 1 auto;
+  max-width: 62ch;
+  margin-bottom: 0;
 }
 
 /* Contenedor de botones rápidos en el encabezado (Asistencia + Inscribir) */
 .usuario_encabezado_botones {
   display: flex;
   flex-wrap: wrap;
+  flex: 0 0 auto;
+  align-items: center;
   gap: 10px;
 }
 
@@ -369,15 +382,30 @@
    padding/box-shadow por layout, que se percibe lento. */
 .usuario_contenedor_metricas .tarjeta_metrica_contenedor {
   padding: 20px 22px;
-
-  /* El borde base es `var(--borde)` sobre fondo `#f9f9f9`: las
-     tarjetas blancas casi no se separaban del fondo. */
-  border-color: rgba(116, 120, 120, 0.24);
+  border-color: var(--borde-hover);
+  border-top: 3px solid var(--color-primario);
 
   transition:
     transform 160ms var(--ease-ui),
     border-color 200ms var(--ease-ui),
     box-shadow 200ms var(--ease-ui);
+}
+
+.usuario_contenedor_metricas .tarjeta_metrica_contenedor.activos {
+  border-top-color: var(--color-exito);
+}
+
+.usuario_contenedor_metricas .tarjeta_metrica_contenedor.nuevos,
+.usuario_contenedor_metricas .tarjeta_metrica_contenedor.caja {
+  border-top-color: var(--color-primario);
+}
+
+.usuario_contenedor_metricas .tarjeta_metrica_contenedor.por_vencer {
+  border-top-color: var(--color-advertencia);
+}
+
+.usuario_contenedor_metricas .tarjeta_metrica_contenedor.vencidos {
+  border-top-color: var(--color-error);
 }
 
 /* La marca de agua pasa de 110px/.06 a 72px/.14: a 6% no se leia como
@@ -453,6 +481,12 @@
 @media (max-width: 650px) {
   .usuario_contenedor_metricas {
     padding: 20px 16px 40px;
+  }
+
+  .usuario_encabezado_principal {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
   }
 
   .usuario_encabezado h1 {

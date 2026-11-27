@@ -133,6 +133,7 @@
 .area_buscador_cuerpo {
     width: min(480px, 88vw);
     flex-shrink: 0;
+    box-sizing: border-box;
 
     max-height: 85vh;
     overflow-y: auto;
@@ -180,7 +181,7 @@
 }
 
 .area_listado:hover {
-    background: rgba(255, 255, 255, 0.01);
+    background: color-mix(in srgb, var(--fondo-hover) 16%, transparent);
 }
 
 /* ============================================================
@@ -218,9 +219,27 @@
 
 @media (max-width: 600px) {
     .amb_master_wrapper {
-        padding: 16px;
+        height: auto;
+        min-height: 100%;
+        overflow: visible;
+        padding: 16px 8px;
     }
+
+    .amb_layout_container {
+        height: auto;
+    }
+
     .area_buscador_cuerpo {
-        width: 92vw;
+        width: min(92vw, calc(100vw - 44px));
+    }
+
+    .area_listado {
+        overflow: visible;
+        padding: 5px 5px 5px 52px;
+    }
+
+    .area_paginacion {
+        padding-bottom: max(15px, env(safe-area-inset-bottom));
+        margin-bottom: 0;
     }
 }

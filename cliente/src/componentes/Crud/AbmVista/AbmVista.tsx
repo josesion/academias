@@ -93,7 +93,7 @@ export const AmbVistas: React.FC<AmbViewProps> = (props) => {
   const buscadorId = useId();
 
   return (
-    <div className="amb_master_wrapper" role="main">
+    <div className="amb_master_wrapper">
       <header>
         <div>
           {/* Era un <h2> y arrancaba la página sin un <h1> (spec 016). Como este

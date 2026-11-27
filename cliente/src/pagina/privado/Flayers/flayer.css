@@ -40,7 +40,7 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(27, 28, 27, 0.45);
+  background: color-mix(in srgb, var(--fondo-principal) 45%, transparent);
   backdrop-filter: blur(3px);
   animation: flayers_modal_overlay_fade 0.25s ease forwards;
 }

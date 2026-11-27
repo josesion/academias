@@ -463,22 +463,24 @@ export const AsistenciaRapida = ({
                               className={fila.bloqueado ? "fila_bloqueada" : ""}
                             >
                               <td className="col_casilla">
-                                <input
-                                  type="checkbox"
-                                  checked={Boolean(
-                                    state.seleccionados[fila.dni],
-                                  )}
-                                  disabled={fila.bloqueado}
-                                  aria-label={`Registrar al alumno ${fila.dni}`}
-                                  onChange={(e) =>
-                                    handleToggleAlumno(
-                                      fila.dni,
-                                      e.target.checked,
-                                    )
-                                  }
-                                />
+                                <label className="asistencia_rapida_checkbox_label">
+                                  <input
+                                    type="checkbox"
+                                    checked={Boolean(
+                                      state.seleccionados[fila.dni],
+                                    )}
+                                    disabled={fila.bloqueado}
+                                    aria-label={`Registrar al alumno ${fila.dni}`}
+                                    onChange={(e) =>
+                                      handleToggleAlumno(
+                                        fila.dni,
+                                        e.target.checked,
+                                      )
+                                    }
+                                  />
+                                </label>
                               </td>
-                              <td>
+                              <td data-label="Alumno">
                                 <span className="asistencia_rapida_celda_nombre">
                                   {fila.datos?.nombre_completo ??
                                     `Alumno ${fila.dni}`}
@@ -487,11 +489,13 @@ export const AsistenciaRapida = ({
                                   {fila.datos?.email_alumno ?? ''}
                                 </span>
                               </td>
-                              <td>
+                              <td data-label="Clases">
                                 {fila.datos ? fila.datos.clases_restantes : "-"}
                               </td>
-                              <td>{fila.datos?.vencimiento || "-"}</td>
-                              <td>
+                              <td data-label="Vencimiento">
+                                {fila.datos?.vencimiento || "-"}
+                              </td>
+                              <td data-label="Situación">
                                 <PildoraSituacion
                                   situacion={fila.situacion}
                                   texto={fila.datos ? undefined : "Sin datos"}

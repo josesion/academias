@@ -326,6 +326,12 @@
     text-align: center;
 }
 
+.asistencia_rapida_checkbox_label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
 .asistencia_rapida_tabla input[type="checkbox"] {
     width: 16px;
     height: 16px;
@@ -597,5 +603,96 @@
     .asistencia_rapida_ficha_cabecera {
         flex-direction: column;
         align-items: flex-start;
+    }
+
+    .asistencia_rapida_tabla_wrapper {
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+    .asistencia_rapida_tabla,
+    .asistencia_rapida_tabla tbody {
+        display: block;
+        width: 100%;
+    }
+
+    .asistencia_rapida_tabla thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+    }
+
+    .asistencia_rapida_tabla tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .asistencia_rapida_tabla tbody tr {
+        position: relative;
+        display: block;
+        padding: 8px 12px;
+        background: var(--fondo-secundario);
+        border: 1px solid var(--borde);
+        border-radius: var(--radio-md);
+    }
+
+    .asistencia_rapida_tabla tbody td {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        min-width: 0;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--borde);
+    }
+
+    .asistencia_rapida_tabla tbody tr:not(.fila_bloqueada):hover td {
+        background: transparent;
+    }
+
+    .asistencia_rapida_tabla tbody td:not(.col_casilla)::before {
+        flex: 0 0 84px;
+        content: attr(data-label);
+        color: var(--texto-secundario);
+        font-size: var(--texto-xs);
+        font-weight: var(--peso-semi-negrita);
+    }
+
+    .asistencia_rapida_tabla tbody td[data-label="Alumno"] {
+        display: block;
+        padding-right: 48px;
+    }
+
+    .asistencia_rapida_celda_nombre,
+    .asistencia_rapida_celda_dni {
+        overflow-wrap: anywhere;
+    }
+
+    .asistencia_rapida_tabla tbody td[data-label="Alumno"]::before {
+        display: block;
+        margin-bottom: 4px;
+    }
+
+    .asistencia_rapida_tabla tbody td.col_casilla {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        width: 44px;
+        padding: 0;
+        border: 0;
+        z-index: 1;
+    }
+
+    .asistencia_rapida_checkbox_label {
+        width: 44px;
+        min-height: 44px;
+    }
+
+    .asistencia_rapida_tabla tbody tr:last-child td:not(.col_casilla) {
+        border-bottom: 0;
     }
 }

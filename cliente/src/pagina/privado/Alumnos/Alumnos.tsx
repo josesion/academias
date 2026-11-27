@@ -54,7 +54,7 @@ export const AmbAlumnos = () => {
     "tutor_nombre",
     "tutor_apellido",
     "tutor_dni",
-    "tutor_email",
+    "tutor.email",
     "tutor_celular",
     "relacion_con_alumno",
   ]);
