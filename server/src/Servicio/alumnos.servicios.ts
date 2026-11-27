@@ -58,7 +58,7 @@ const altaAlumno = async (data: AlumnosInputs)
     : Promise<TipadoData<RetornoRegistroAlumno>> => {
     
     const alumnoData: AlumnosInputs = CrearAlumnoSchema.parse(data);
-    console.log("Zod", alumnoData);    
+       
     if (alumnoData.es_menor) {
         const registroMenor = await dataAlumno.altaAlumnoTransaccion(alumnoData as any);
         console.log("Result es menor:",registroHistorial)

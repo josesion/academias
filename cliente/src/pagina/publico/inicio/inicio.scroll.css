@@ -500,7 +500,7 @@
 
 
 /* ============================================================
-   NAVEGACIÓN LATERAL
+   NAVEGACIÓN POR SECCIONES
    ============================================================ */
 
 .inicio_nav{
@@ -523,14 +523,15 @@
 
     position:relative;
 
-    width:6px;
-    height:6px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:44px;
+    height:44px;
     padding:0;
 
     border:0;
-    border-radius:999px;
-
-    background:var(--borde-hover);
+    background:transparent;
 
     cursor:pointer;
 
@@ -538,25 +539,28 @@
 
 }
 
-/* Área de click más grande que el punto visible */
-.inicio_nav_punto::before{
+.inicio_nav_punto::after{
 
     content:"";
 
-    position:absolute;
-    inset:-8px -10px;
+    width:6px;
+    height:6px;
+    border-radius:999px;
+    background:var(--borde-hover);
+    transition:var(--transicion);
 
 }
 
-.inicio_nav_punto:hover{
+.inicio_nav_punto:hover::after{
 
     background:var(--texto-secundario);
 
 }
 
-.inicio_nav_punto[aria-current="true"]{
+.inicio_nav_punto[aria-current="true"]::after{
 
-    height:26px;
+    width:4px;
+    height:22px;
 
     background:var(--color-primario);
 
@@ -588,8 +592,8 @@
     font-size:var(--texto-xs);
     white-space:nowrap;
 
-    opacity:0;
-    transform:translate(6px,-50%);
+    opacity:1;
+    transform:translateY(-50%);
 
     pointer-events:none;
 
@@ -630,18 +634,57 @@
 
 }
 
-@media(max-width:600px){
+@media(max-width:800px){
 
     .inicio_nav{
 
-        right:6px;
-        gap:10px;
+        top:auto;
+        right:auto;
+        bottom:10px;
+        left:50%;
+        flex-direction:row;
+        flex-wrap:wrap;
+        justify-content:center;
+        gap:0;
+        width:max-content;
+        max-width:calc(100vw - 24px);
+        padding:4px;
+        border:1px solid var(--borde);
+        border-radius:var(--radio-md);
+        background:var(--fondo-secundario);
+        transform:translateX(-50%);
 
     }
 
     .inicio_nav_etiqueta{
 
-        display:none;
+        position:static;
+        margin:0;
+        padding:0 6px;
+        border:0;
+        background:transparent;
+        font-size:var(--texto-xs);
+        transform:none;
+
+    }
+
+    .inicio_nav_punto{
+
+        width:auto;
+        min-width:44px;
+        padding:0 6px;
+
+    }
+
+    .inicio_nav_punto[aria-current="true"] .inicio_nav_etiqueta{
+
+        color:var(--texto-principal);
+
+    }
+
+    .pantalla{
+
+        padding-bottom:112px;
 
     }
 

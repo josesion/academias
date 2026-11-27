@@ -19,6 +19,22 @@
     margin-inline: auto;
 }
 
+.login_registro_enlace {
+    margin: 0.75rem 0 0;
+    color: var(--texto-secundario);
+    font-size: var(--texto-sm);
+    text-align: center;
+}
+
+.login_registro_enlace a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--color-primario);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
 /* ==========================================================================
    ESCRITORIO: carrusel a la izquierda y formulario a la derecha.
    Dos hijos directos en el contenedor: <TarjeteroEscuelas> y <section>.

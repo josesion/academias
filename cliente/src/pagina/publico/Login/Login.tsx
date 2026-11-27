@@ -1,5 +1,5 @@
 import { useEffect, useContext, useId } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 // Seccion de componentes
 import { Formulario } from "../../../componentes/generales/Formulario/Formulario";
@@ -71,6 +71,9 @@ export const Login = () => {
             errorsZod={errorsZod}
             errorGenerico={errorGenerico}
           />
+          <p className="login_registro_enlace">
+            ¿No tenés cuenta? <Link to="/?registro=gratuito">Registrate</Link>
+          </p>
         </section>
       </div>
     </>

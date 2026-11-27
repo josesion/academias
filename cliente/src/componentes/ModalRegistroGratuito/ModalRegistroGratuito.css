@@ -136,12 +136,10 @@
   width: 100%;
   margin-bottom: 1.1rem;
   padding: 0 0 0.5rem;
-  font-family: var(--fuente-codigo);
-  font-size: var(--texto-xs);
-  font-weight: var(--peso-negrita);
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: var(--texto-secundario);
+  font-family: var(--fuente-titulos);
+  font-size: var(--texto-lg);
+  font-weight: var(--peso-semi-negrita);
+  color: var(--texto-principal);
   border-bottom: 1px solid var(--borde);
 }
 
@@ -170,6 +168,11 @@
   font-size: var(--texto-md);
   font-weight: var(--peso-medio);
   color: var(--texto-principal);
+}
+
+.modal-registro-requerido {
+  margin-left: 2px;
+  color: var(--color-error);
 }
 
 .modal-registro-campo input,
@@ -307,6 +310,23 @@
   font-size: var(--texto-md);
 }
 
+.modal-registro-acceso-existente {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--texto-secundario);
+  font-size: var(--texto-sm);
+  text-align: center;
+}
+
+.modal-registro-acceso-existente a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-primario);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .modal-registro-enviar:disabled {
   opacity: 0.55;
   cursor: not-allowed;
@@ -315,14 +335,6 @@
 .modal-registro-enviar .spinner_mini {
   border-color: color-mix(in srgb, var(--fondo-secundario) 35%, transparent);
   border-top-color: var(--fondo-secundario);
-}
-
-.modal-registro-nota {
-  flex: 1 1 220px;
-  margin: 0;
-  font-size: var(--texto-sm);
-  line-height: var(--linea-texto);
-  color: var(--texto-secundario);
 }
 
 /* ---------- Móvil: hoja que sube desde abajo ---------- */

@@ -6,6 +6,7 @@ import type {
   ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { Link } from "react-router-dom";
 import { useModalAccesible } from "../../hooks/useModalAccesible";
 import { useDisponibilidadUsuario } from "../../hooks/registro.gratuito/useDisponibilidadUsuario";
 import { useRegistroGratuito } from "../../hooks/registro.gratuito/useRegistroGratuito";
@@ -56,13 +57,21 @@ const Campo = ({
   etiqueta,
   completo,
   children,
+  required = true,
   ...inputProps
 }: CampoProps) => (
   <div
     className={`modal-registro-campo${completo ? " modal-registro-campo--completo" : ""}`}
   >
-    <label htmlFor={id}>{etiqueta}</label>
-    <input id={id} required {...inputProps} />
+    <label htmlFor={id}>
+      {etiqueta}
+      {required && (
+        <span className="modal-registro-requerido" aria-hidden="true">
+          *
+        </span>
+      )}
+    </label>
+    <input id={id} required={required} {...inputProps} />
     {children}
   </div>
 );
@@ -191,7 +200,9 @@ export const ModalRegistroGratuito = ({
                 id="descripcion-registro-gratuito"
                 className="modal-registro-descripcion"
               >
-                Acceso completo al Plan Intermedio durante 30 días.
+                Completá primero los datos de tu espacio y después los tuyos.
+                Generaremos una contraseña temporal y la enviaremos al correo
+                que indiques.
               </p>
             </header>
 
@@ -201,40 +212,50 @@ export const ModalRegistroGratuito = ({
               aria-busy={cargando}
             >
               <p className="modal-registro-requeridos">
-                Todos los campos son obligatorios.
+                Los campos sin la indicación «opcional» son obligatorios.
               </p>
 
               <fieldset className="modal-registro-grupo">
-                <legend>Tu academia o gym</legend>
+                <legend>Tu espacio</legend>
                 <div className="modal-registro-grid">
                   <Campo
                     id={id("razon")}
-                    etiqueta="Razón social / Nombre de la academia o gym"
+                    etiqueta="Nombre de tu academia, gym o espacio de clases"
                     completo
                     value={form.razon_social}
                     onChange={onChange("razon_social")}
                     autoComplete="organization"
-                  />
+                  >
+                    <small className="modal-registro-hint">
+                      Si trabajás por tu cuenta, podés usar el nombre con el que
+                      ofrecés tus clases.
+                    </small>
+                  </Campo>
                   <Campo
                     id={id("direccion")}
-                    etiqueta="Dirección"
+                    etiqueta="Dirección del espacio"
                     value={form.direccion}
                     onChange={onChange("direccion")}
                     autoComplete="street-address"
                   />
                   <div className="modal-registro-campo modal-registro-campo--textarea">
-                    <label htmlFor={id("descripcion")}>Descripción de tu academia o gym</label>
+                    <label htmlFor={id("descripcion")}>Descripción (opcional)</label>
                     <textarea
                       id={id("descripcion")}
                       value={form.descripcion}
                       onChange={onChange("descripcion")}
                       rows={3}
-                      placeholder="Breve descripción de tu academia o gym"
+                      placeholder="Contanos qué clases o actividades ofrecés"
                       autoComplete="off"
                     />
                   </div>
                   <div className="modal-registro-campo">
-                    <label htmlFor={id("rubro")}>Rubro</label>
+                    <label htmlFor={id("rubro")}>
+                      Rubro
+                      <span className="modal-registro-requerido" aria-hidden="true">
+                        *
+                      </span>
+                    </label>
                     <select
                       id={id("rubro")}
                       value={form.rubro}
@@ -248,7 +269,7 @@ export const ModalRegistroGratuito = ({
                   </div>
                   <div className="modal-registro-campo">
                     <PhoneInputField
-                      label="Celular"
+                      label="Celular de contacto"
                       value={form.celular}
                       onChange={(val) => {
                         setForm((prev) => ({ ...prev, celular: val }));
@@ -257,24 +278,14 @@ export const ModalRegistroGratuito = ({
                       required
                     />
                     <small className="modal-registro-hint">
-                      Este celular será usado para promocionar tu academia.
+                      Lo usaremos para promocionar tu espacio.
                     </small>
                   </div>
-                  <Campo
-                    id={id("correo")}
-                    etiqueta="Correo de la cuenta / propietario"
-                    type="email"
-                    value={form.correo}
-                    onChange={onChange("correo")}
-                    autoComplete="email"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                  />
                 </div>
               </fieldset>
 
               <fieldset className="modal-registro-grupo">
-                <legend>Datos del propietario</legend>
+                <legend>Responsable y acceso</legend>
                 <div className="modal-registro-grid">
                   <Campo
                     id={id("nombre")}
@@ -298,12 +309,20 @@ export const ModalRegistroGratuito = ({
                     onChange={onChange("dni_propietario")}
                     autoComplete="off"
                   />
-                </div>
-              </fieldset>
-
-              <fieldset className="modal-registro-grupo">
-                <legend>Acceso</legend>
-                <div className="modal-registro-grid">
+                  <Campo
+                    id={id("correo")}
+                    etiqueta="Correo para recibir tus credenciales"
+                    type="email"
+                    value={form.correo}
+                    onChange={onChange("correo")}
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                  >
+                    <small className="modal-registro-hint">
+                      Enviaremos aquí la contraseña temporal.
+                    </small>
+                  </Campo>
                   <Campo
                     id={id("usuario")}
                     etiqueta="Nombre de usuario (para ingresar)"
@@ -349,9 +368,11 @@ export const ModalRegistroGratuito = ({
                   )}
                   {cargando ? "Creando cuenta..." : "Crear cuenta gratuita"}
                 </button>
-                <p className="modal-registro-nota">
-                  No se pide contraseña: se genera una de 8 dígitos y se envía
-                  por correo.
+                <p className="modal-registro-acceso-existente">
+                  ¿Ya tenés cuenta?{" "}
+                  <Link to="/login" onClick={onCerrar}>
+                    Iniciá sesión
+                  </Link>
                 </p>
               </div>
             </form>

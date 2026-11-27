@@ -139,6 +139,33 @@
     margin-top:32px;
 }
 
+.hero_acceso_existente{
+    display:inline-flex;
+    align-items:center;
+    min-height:44px;
+    margin-top:10px;
+    color:var(--texto-secundario);
+    font-size:var(--texto-sm);
+    text-decoration:underline;
+    text-underline-offset:3px;
+}
+
+.hero_acceso_existente:hover{
+    color:var(--texto-principal);
+}
+
+.hero_contacto{
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:8px 20px;
+    margin-top:8px;
+}
+
+.hero_contacto .contacto_item{
+    min-height:44px;
+}
+
 
 /* ============================================================
    BOTÓN PRINCIPAL
@@ -196,37 +223,6 @@
 
 
 /* ============================================================
-   ESTADÍSTICAS
-   ============================================================ */
-
-.hero_estadisticas{
-    display:flex;
-    align-items:center;
-    gap:35px;
-    margin-top:45px;
-}
-
-.estadistica{
-    display:flex;
-    flex-direction:column;
-    gap:4px;
-}
-
-.estadistica strong{
-    font-family:var(--fuente-titulos);
-    font-size:1.25rem;
-    font-weight:var(--peso-negrita);
-    color:var(--texto-principal);
-}
-
-.estadistica span{
-    color:var(--texto-secundario);
-    font-size:var(--texto-xs);
-    white-space:nowrap;
-}
-
-
-/* ============================================================
    MARCO DE APP (ventana de navegador)
    Lo usan: captura del hero, visor de funciones y video.
    Adentro va un <img> o <video> con la clase .marco_app_img
@@ -276,7 +272,7 @@
 
 
 /* ============================================================
-   HERO · CAPTURA + TARJETAS FLOTANTES
+   HERO · CAPTURA
    ============================================================ */
 
 .hero_dashboard{
@@ -287,42 +283,11 @@
     flex-shrink:0;
 }
 
-.hero_flotante{
-    position:absolute;
-    z-index:3;
-    display:flex;
-    flex-direction:column;
-    gap:4px;
-    min-width:120px;
-    padding:12px 16px;
-    border:1px solid var(--borde);
-    border-radius:var(--radio-md);
-    background:var(--fondo-secundario);
-    box-shadow:var(--sombra-md);
-}
-
-.hero_flotante span{
+.hero_dashboard_nota{
+    margin:10px 0 0;
     color:var(--texto-secundario);
-    font-size:.68rem;
-}
-
-.hero_flotante strong{
-    color:var(--texto-principal);
-    font-family:var(--fuente-titulos);
-    font-size:1.35rem;
-    font-weight:var(--peso-negrita);
-    line-height:1.1;
-    font-variant-numeric:tabular-nums;
-}
-
-.hero_flotante_1{
-    left:-32px;
-    bottom:34px;
-}
-
-.hero_flotante_2{
-    right:-18px;
-    top:-20px;
+    font-size:var(--texto-xs);
+    text-align:right;
 }
 
 
@@ -925,30 +890,8 @@
 
 
 /* ============================================================
-   CONTACTO (CTA Y FOOTER)
+   CONTACTO
    ============================================================ */
-
-.contacto_inicio,
-.footer_contacto{
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    gap:20px;
-    flex-wrap:wrap;
-}
-
-.contacto_inicio{
-    margin:18px 0 0;
-}
-
-.hero_contacto{
-    justify-content:flex-start;
-    margin:14px 0 20px;
-}
-
-.footer_contacto{
-    margin:0 0 18px;
-}
 
 .contacto_item{
     display:inline-flex;
@@ -1008,14 +951,6 @@
         max-width:420px;
     }
 
-    .hero_flotante_1{
-        left:-18px;
-    }
-
-    .hero_flotante_2{
-        right:-10px;
-    }
-
     .funciones,
     .beneficios,
     .planes{
@@ -1053,10 +988,6 @@
         margin:0;
     }
 
-    .hero_contacto{
-        justify-content:center;
-    }
-
     .hero_descripcion{
         margin-left:auto;
         margin-right:auto;
@@ -1066,21 +997,13 @@
         justify-content:center;
     }
 
-    .hero_estadisticas{
+    .hero_contacto{
         justify-content:center;
     }
 
     .hero_dashboard{
         max-width:560px;
         width:100%;
-    }
-
-    .hero_flotante_1{
-        left:-8px;
-    }
-
-    .hero_flotante_2{
-        right:-8px;
     }
 
     /* Funciones: la captura va arriba y la lista abajo, en 2 columnas compactas */
@@ -1153,49 +1076,12 @@
         width:100%;
     }
 
-    .hero_estadisticas{
-        gap:20px;
-        justify-content:space-between;
-    }
-
-    .estadistica{
-        flex:1;
-    }
-
-    .estadistica strong{
-        font-size:var(--texto-lg);
-    }
-
-    .estadistica span{
-        font-size:.58rem;
-        white-space:normal;
-    }
-
     .marco_app{
         border-radius:var(--radio-md);
     }
 
     .marco_app_barra{
         padding:9px 12px;
-    }
-
-    .hero_flotante{
-        min-width:96px;
-        padding:9px 12px;
-    }
-
-    .hero_flotante strong{
-        font-size:1.05rem;
-    }
-
-    .hero_flotante_1{
-        left:6px;
-        bottom:-16px;
-    }
-
-    .hero_flotante_2{
-        right:6px;
-        top:-16px;
     }
 
     .funciones,
@@ -1261,18 +1147,6 @@
     .hero{
         padding-left:14px;
         padding-right:14px;
-    }
-
-    .hero_estadisticas{
-        gap:10px;
-    }
-
-    .estadistica span{
-        font-size:.53rem;
-    }
-
-    .hero_flotante_2{
-        display:none;
     }
 
     .funciones,

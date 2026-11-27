@@ -22,6 +22,7 @@ import {
   type MouseEvent as EventoMouse,
   type TouchEvent as EventoToque,
 } from "react";
+import { useSearchParams } from "react-router-dom";
 
 /* ==========================================================================
    👇👇👇  IMÁGENES Y VIDEO: ACÁ PONÉS LOS TUYOS  👇👇👇
@@ -146,55 +147,6 @@ const indiceDesdeHash = () => {
   return i >= 0 ? i : 0;
 };
 
-// Número que sube de 0 al valor final cuando la pantalla se activa
-const Contador = ({
-  hasta,
-  activo,
-  prefijo = "",
-  sufijo = "",
-}: {
-  hasta: number;
-  activo: boolean;
-  prefijo?: string;
-  sufijo?: string;
-}) => {
-  const [valor, setValor] = useState(0);
-
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setValor(hasta);
-      return;
-    }
-
-    // Al salir de la pantalla, se reinicia cuando ya no se ve
-    if (!activo) {
-      const t = window.setTimeout(() => setValor(0), 1000);
-      return () => window.clearTimeout(t);
-    }
-
-    let raf = 0;
-    const inicio = performance.now() + 700; // espera a que termine el corte
-    const duracion = 1400;
-
-    const paso = (t: number) => {
-      const p = Math.min(Math.max((t - inicio) / duracion, 0), 1);
-      setValor(Math.round(hasta * (1 - Math.pow(1 - p, 3))));
-      if (p < 1) raf = requestAnimationFrame(paso);
-    };
-
-    raf = requestAnimationFrame(paso);
-    return () => cancelAnimationFrame(raf);
-  }, [activo, hasta]);
-
-  return (
-    <>
-      {prefijo}
-      {valor.toLocaleString("es-AR")}
-      {sufijo}
-    </>
-  );
-};
-
 const TituloSeccion = ({
   etiqueta,
   titulo,
@@ -277,6 +229,7 @@ const VideoDemo = ({ activo }: { activo: boolean }) => {
 
 export const Inicio = () => {
   const { planes, carga, error } = usePlanesPublicos();
+  const [parametrosBusqueda, setParametrosBusqueda] = useSearchParams();
   const [indice, setIndice] = useState(indiceDesdeHash);
   // Función seleccionada en la pantalla "Funciones"
   const [funcionActiva, setFuncionActiva] = useState(0);
@@ -296,6 +249,15 @@ export const Inicio = () => {
     alFinal: boolean;
   } | null>(null);
   const [mostrarRegistro, setMostrarRegistro] = useState(false);
+
+  useEffect(() => {
+    if (parametrosBusqueda.get("registro") !== "gratuito") return;
+
+    setMostrarRegistro(true);
+    const nuevosParametros = new URLSearchParams(parametrosBusqueda);
+    nuevosParametros.delete("registro");
+    setParametrosBusqueda(nuevosParametros, { replace: true });
+  }, [parametrosBusqueda, setParametrosBusqueda]);
 
   const ponerRef = (i: number) => (el: HTMLElement | null) => {
     panelesRef.current[i] = el;
@@ -501,10 +463,50 @@ export const Inicio = () => {
 
             <div className="hero_contenido">
               <span className="hero_badge anim" style={d(0)}>
-                Para academias de baile, gym, profesores y entrenadores
+                Para academias, gimnasios y docentes independientes
               </span>
 
-              <div className="contacto_inicio hero_contacto anim" style={d(1)}>
+              <h1 className="hero_titulo">
+                <span className="linea">
+                  <span className="linea_texto" style={d(1)}>
+                    Gestioná tu espacio de clases
+                  </span>
+                </span>
+                <span className="linea">
+                  <span className="linea_texto" style={d(2)}>
+                    desde un solo lugar.
+                  </span>
+                </span>
+              </h1>
+
+              <p className="hero_descripcion anim" style={d(3)}>
+                ELPHIS reúne alumnos, profesores, horarios, caja, asistencias e
+                inscripciones para que administres tu espacio de clases desde
+                un solo lugar.
+              </p>
+
+              <div className="hero_botones anim" style={d(4)}>
+                <button
+                  type="button"
+                  className="boton_principal"
+                  onClick={() => setMostrarRegistro(true)}
+                >
+                  Probar gratis 30 días
+                </button>
+                <a
+                  href="#planes"
+                  className="boton_secundario"
+                  onClick={alClickSeccion("planes")}
+                >
+                  Ver planes
+                </a>
+              </div>
+
+              <a href="/login" className="hero_acceso_existente">
+                ¿Ya tenés cuenta? Iniciá sesión
+              </a>
+
+              <div className="hero_contacto" role="group" aria-label="Contacto">
                 <a
                   href="https://www.instagram.com/siontech.software"
                   className="contacto_item contacto_item_instagram"
@@ -526,56 +528,6 @@ export const Inicio = () => {
                   <span>3875450396</span>
                 </a>
               </div>
-
-              <h1 className="hero_titulo">
-                <span className="linea">
-                  <span className="linea_texto" style={d(2)}>
-                    Gestioná tu academia o gym
-                  </span>
-                </span>
-                <span className="linea">
-                  <span className="linea_texto" style={d(3)}>
-                    desde un solo lugar.
-                  </span>
-                </span>
-              </h1>
-
-              <p className="hero_descripcion anim" style={d(4)}>
-                ELPHIS reúne alumnos, profesores, horarios, caja, asistencias e
-                inscripciones en un solo sistema, para una academia, un gym o
-                tus clases particulares.
-              </p>
-
-              <div className="hero_botones anim" style={d(5)}>
-                <a href="/login" className="boton_principal">
-                  Iniciar Sesión
-                </a>
-
-                <button
-                  type="button"
-                  className="boton_secundario"
-                  onClick={() => setMostrarRegistro(true)}
-                >
-                  Comenzar
-                </button>
-              </div>
-
-              <div className="hero_estadisticas anim" style={d(6)}>
-                <div className="estadistica">
-                  <strong>100%</strong>
-                  <span>Administración Digital</span>
-                </div>
-
-                <div className="estadistica">
-                  <strong>24/7</strong>
-                  <span>Acceso Online</span>
-                </div>
-
-                <div className="estadistica">
-                  <strong>∞</strong>
-                  <span>Escalable</span>
-                </div>
-              </div>
             </div>
 
             {/* 👇 CAPTURA DEL HERO: se cambia en IMAGEN_HERO (arriba del archivo) */}
@@ -589,20 +541,7 @@ export const Inicio = () => {
                   decoding="async"
                 />
               </MarcoApp>
-
-              <div className="hero_flotante hero_flotante_1">
-                <span>Alumnos</span>
-                <strong>
-                  <Contador hasta={245} activo={heroActivo} />
-                </strong>
-              </div>
-
-              <div className="hero_flotante hero_flotante_2">
-                <span>Ingresos</span>
-                <strong>
-                  <Contador hasta={248500} activo={heroActivo} prefijo="$" />
-                </strong>
-              </div>
+              <p className="hero_dashboard_nota">Vista de ejemplo del sistema</p>
             </div>
           </div>
         </div>
@@ -722,7 +661,11 @@ export const Inicio = () => {
           <div className="planes">
             <TituloSeccion
               etiqueta="PLANES"
-              titulo="Elegí el plan para tu academia o gym."
+              titulo="Conocé los planes disponibles."
+              descripcion={
+                "El registro gratuito empieza con 30 días del Plan Intermedio. " +
+                "Estas tarjetas muestran precios y características, pero no seleccionan el plan."
+              }
             />
 
             {carga || error ? (
@@ -778,9 +721,9 @@ export const Inicio = () => {
                         type="button"
                         className={`plan_boton${destacado ? " plan_boton_destacado" : ""}`}
                         onClick={() => setMostrarRegistro(true)}
-                        aria-label={`Comenzar con el plan ${plan.descripcion}`}
+                        aria-label="Crear cuenta gratuita con 30 días del Plan Intermedio"
                       >
-                        Comenzar
+                        Probar gratis 30 días
                       </button>
                     </article>
                   );
@@ -809,41 +752,17 @@ export const Inicio = () => {
               </span>
             </h2>
 
-            <div className="contacto_inicio anim" style={d(1)}>
-              <a
-                href="https://www.instagram.com/siontech.software"
-                className="contacto_item contacto_item_instagram"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Instagram de Siontech Software"
-              >
-                <FaInstagram className="contacto_icono" aria-hidden="true" />
-                <span>@siontech.software</span>
-              </a>
-              <a
-                href="https://wa.me/5493875450396"
-                className="contacto_item contacto_item_whatsapp"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="WhatsApp 3875450396"
-              >
-                <FaWhatsapp className="contacto_icono" aria-hidden="true" />
-                <span>3875450396</span>
-              </a>
-            </div>
-
-            <p className="anim" style={d(2)}>
-              Probá ELPHIS y descubrí una forma más simple de administrar
-              alumnos, clases y finanzas.
+            <p className="anim" style={d(1)}>
+              Empezá con 30 días de acceso al Plan Intermedio.
             </p>
 
             <button
               type="button"
               className="boton_principal anim"
-              style={d(3)}
+              style={d(2)}
               onClick={() => setMostrarRegistro(true)}
             >
-              Comenzar ahora
+              Probar gratis 30 días
             </button>
           </div>
 
@@ -851,29 +770,6 @@ export const Inicio = () => {
             <h3>ELPHIS</h3>
 
             <p>Sistema integral para academias, gym y profesores.</p>
-
-            <div className="footer_contacto">
-              <a
-                href="https://www.instagram.com/siontech.software"
-                className="contacto_item contacto_item_instagram"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Instagram de Siontech Software"
-              >
-                <FaInstagram className="contacto_icono" aria-hidden="true" />
-                <span>@siontech.software</span>
-              </a>
-              <a
-                href="https://wa.me/5493875450396"
-                className="contacto_item contacto_item_whatsapp"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="WhatsApp 3875450396"
-              >
-                <FaWhatsapp className="contacto_icono" aria-hidden="true" />
-                <span>3875450396</span>
-              </a>
-            </div>
 
             <small>© 2026 ELPHIS · Todos los derechos reservados.</small>
           </footer>
