@@ -8,20 +8,32 @@
     flex-direction: column;
 }
 
+.contenedor_detalle_caja > .section-title--card {
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    color: var(--texto-principal);
+    font-family: var(--fuente-titulos);
+    font-size: var(--titulo-sm);
+    font-weight: var(--peso-semi-negrita);
+    letter-spacing: 0;
+    text-align: left;
+    text-transform: none;
+}
+
 .contenedor_detalle_caja_filtros {
     position: relative;
     display: flex;
     flex-direction: column;
     width: 100%;
 
-    padding: 30px 30px 30px 42px;
+    padding: 24px 24px 24px 36px;
 
     background: var(--fondo-secundario);
-    border-radius: var(--radio-lg);
+    border-radius: var(--radio-md);
     border: 1px solid var(--borde);
-    box-shadow: var(--sombra-md);
+    box-shadow: var(--sombra-sm);
 
-    min-height: 400px;
+    min-height: 0;
     box-sizing: border-box;
     flex: 1;
 
@@ -39,9 +51,9 @@
     left: 14px;
     top: 25px;
     bottom: 25px;
-    width: 4px;
+    width: 3px;
 
-    background: linear-gradient(180deg, var(--color-primario), var(--color-secundario));
+    background: var(--color-secundario);
     border-radius: 6px;
 }
 
@@ -59,19 +71,17 @@
     flex-direction: column;
     gap: 8px;
 
-    margin-top: 10px;
-    padding-top: 18px;
+    margin-top: 14px;
+    padding: 14px 8px 0;
 
     border-top: 1px solid var(--borde);
 }
 
 .tarjeta_row.destacado .tarjeta_key {
-    font-family: var(--fuente-codigo);
+    font-family: var(--fuente-principal);
     font-size: var(--texto-xs);
     font-weight: var(--peso-semi-negrita);
-    text-transform: uppercase;
-    letter-spacing: 1.2px;
-    color: var(--texto-deshabilitado);
+    color: var(--texto-secundario);
 }
 
 .tarjeta_textarea {

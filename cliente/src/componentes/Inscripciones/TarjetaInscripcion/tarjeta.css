@@ -10,6 +10,18 @@
     box-sizing: border-box;
 }
 
+.tarjeta_card > .section-title--card {
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    color: var(--texto-principal);
+    font-family: var(--fuente-titulos);
+    font-size: var(--titulo-sm);
+    font-weight: var(--peso-semi-negrita);
+    letter-spacing: 0;
+    text-align: left;
+    text-transform: none;
+}
+
 /* ===== CUERPO DE LA TARJETA ===== */
 .tarjeta_card_body {
     position: relative;
@@ -19,13 +31,13 @@
     column-gap: 30px;
     row-gap: 16px;
 
-    padding: 30px 30px 30px 42px;
+    padding: 24px 24px 24px 36px;
 
     background: var(--fondo-secundario);
-    border-radius: var(--radio-lg);
+    border-radius: var(--radio-md);
     border: 1px solid var(--borde);
 
-    box-shadow: var(--sombra-md);
+    box-shadow: var(--sombra-sm);
 
     height: 100%;
     box-sizing: border-box;
@@ -46,9 +58,9 @@
     left: 14px;
     top: 25px;
     bottom: 25px;
-    width: 4px;
+    width: 3px;
 
-    background: linear-gradient(180deg, var(--color-primario), var(--color-secundario));
+    background: var(--color-secundario);
     border-radius: 6px;
 }
 
@@ -57,14 +69,13 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    padding: 10px;
-    border-radius: var(--radio-sm);
-    background: var(--fondo-hover);
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--borde);
     transition: var(--transicion);
 }
 
 .tarjeta_row:hover {
-    background: color-mix(in srgb, var(--texto-principal) 5%, var(--fondo-hover));
+    background: var(--fondo-hover);
 }
 
 /* Focus visible para navegación por teclado entre filas */
@@ -74,19 +85,35 @@
 }
 
 .tarjeta_key {
-    font-family: var(--fuente-codigo);
+    font-family: var(--fuente-principal);
     font-size: var(--texto-xs);
     font-weight: var(--peso-semi-negrita);
-    text-transform: uppercase;
-    letter-spacing: 1.2px;
-    color: var(--texto-deshabilitado);
+    color: var(--texto-secundario);
 }
 
 .tarjeta_value {
     font-family: var(--fuente-principal);
     font-size: var(--texto-md);
     font-weight: var(--peso-medio);
+    line-height: var(--linea-texto);
     color: var(--texto-principal);
+    overflow-wrap: anywhere;
+}
+
+.tarjeta_card_body > .tarjeta_row:last-child {
+    padding: 12px;
+    background: color-mix(in srgb, var(--color-secundario) 10%, var(--fondo-secundario));
+    border: 1px solid color-mix(in srgb, var(--color-secundario) 24%, var(--borde));
+    border-radius: var(--radio-sm);
+}
+
+.tarjeta_card_body > .tarjeta_row:last-child .tarjeta_key {
+    color: var(--color-secundario);
+}
+
+.tarjeta_card_body > .tarjeta_row:last-child .tarjeta_value {
+    font-size: var(--titulo-sm);
+    font-weight: var(--peso-semi-negrita);
 }
 
 /* ===== ANIMACIÓN ===== */
@@ -119,11 +146,11 @@
     }
 
     .tarjeta_row {
-        padding: 8px;
+        padding: 9px 6px;
     }
 
     .tarjeta_value {
-        font-size: var(--texto-sm);
+        font-size: var(--texto-md);
     }
 }
 
@@ -142,17 +169,21 @@
     }
 
     .tarjeta_key {
-        font-size: 0.62rem;
+        font-size: var(--texto-xs);
     }
 
     .tarjeta_value {
-        font-size: var(--texto-xs);
+        font-size: var(--texto-sm);
     }
 }
 
 @media (max-width: 480px) {
     .tarjeta_card_body {
         padding: 14px 14px 14px 22px;
+    }
+
+    .tarjeta_card_body > .tarjeta_row:last-child .tarjeta_value {
+        font-size: var(--texto-lg);
     }
 
     .tarjeta_card_body::before {
