@@ -5,6 +5,8 @@ import { useAsistenciaQR } from "../../../hooks/asistenciaQR";
 
 type ErrorInicioEscaner = "sin-camara" | "permiso-denegado" | "no-disponible" | null;
 
+let liberacionEscanerPendiente: Promise<void> = Promise.resolve();
+
 /** Clasifica los errores habituales al solicitar acceso a la cámara. */
 const clasificarErrorInicioEscaner = (error: unknown): Exclude<ErrorInicioEscaner, null> => {
   const nombreError = error instanceof Error ? error.name : "";
@@ -36,7 +38,6 @@ type EscaneoQRProps = {
 
 export const EscaneoQR = ({ onClose }: EscaneoQRProps) => {
   const scannerRef = useRef<HTMLDivElement>(null);
-  const scannerInstanceRef = useRef<Html5Qrcode | null>(null);
   const [estado, setEstado] = useState<"escaneando" | "exito" | "error">("escaneando");
   const [errorInicioEscaner, setErrorInicioEscaner] = useState<ErrorInicioEscaner>(null);
 
@@ -60,14 +61,37 @@ export const EscaneoQR = ({ onClose }: EscaneoQRProps) => {
   useEffect(() => {
     if (!scannerRef.current) return;
 
+    const scanner = new Html5Qrcode("qr-scanner-region", false);
+    let activo = true;
     let resultadoProcesado = false;
-    const onScanSuccess = (decodedText: string) => {
+    let inicioEscaner = Promise.resolve();
+    let detencionEscaner: Promise<void> | null = null;
+
+    const detenerEscaner = () => {
+      if (!detencionEscaner) {
+        detencionEscaner = (async () => {
+          try {
+            await inicioEscaner;
+            if (scanner.isScanning) await scanner.stop();
+          } catch {
+            // Se intenta limpiar el escáner aunque la cámara ya se haya detenido.
+          } finally {
+            try {
+              scanner.clear();
+            } catch {
+              // El nodo puede haberse desmontado antes de terminar la liberación.
+            }
+          }
+        })();
+      }
+
+      return detencionEscaner;
+    };
+
+    const onScanSuccess = async (decodedText: string) => {
       if (resultadoProcesado) return;
       resultadoProcesado = true;
-
-      if (scannerInstanceRef.current?.isScanning) {
-        scannerInstanceRef.current.stop().catch(() => {});
-      }
+      await detenerEscaner();
 
       try {
         const datos = JSON.parse(decodedText);
@@ -82,22 +106,23 @@ export const EscaneoQR = ({ onClose }: EscaneoQRProps) => {
       }
     };
 
-    const scanner = new Html5Qrcode("qr-scanner-region", false);
-    scannerInstanceRef.current = scanner;
-    let activo = true;
-    const inicioEscaner = scanner.start(
-      { facingMode: "environment" },
-      {
-        fps: 10,
-        qrbox: { width: 250, height: 250 },
-        aspectRatio: 1.0,
-        videoConstraints: { facingMode: { ideal: "environment" } },
-      },
-      onScanSuccess,
-      () => {
-        // Ignorar: es normal mientras busca un código QR.
-      },
-    ).catch((error: unknown) => {
+    inicioEscaner = liberacionEscanerPendiente.then(async () => {
+      if (!activo) return;
+
+      await scanner.start(
+        { facingMode: "environment" },
+        {
+          fps: 10,
+          qrbox: { width: 250, height: 250 },
+          aspectRatio: 1.0,
+          videoConstraints: { facingMode: { ideal: "environment" } },
+        },
+        onScanSuccess,
+        () => {
+          // Ignorar: es normal mientras busca un código QR.
+        },
+      );
+    }).catch((error: unknown) => {
       if (activo) {
         setErrorInicioEscaner(clasificarErrorInicioEscaner(error));
         setEstado("error");
@@ -106,11 +131,7 @@ export const EscaneoQR = ({ onClose }: EscaneoQRProps) => {
 
     return () => {
       activo = false;
-      void inicioEscaner.then(async () => {
-        if (scanner.isScanning) await scanner.stop();
-        scanner.clear();
-      }).catch(() => {});
-      scannerInstanceRef.current = null;
+      liberacionEscanerPendiente = detenerEscaner();
     };
   }, [registrarAsistencia]);
 

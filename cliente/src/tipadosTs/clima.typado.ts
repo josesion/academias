@@ -51,10 +51,19 @@ export interface ClimaDia {
   condicion: ClimaCondicion;
 }
 
+/** Un punto del pronóstico horario. */
+export interface ClimaHora {
+  /** Hora local de Salta en formato `HH:mm`. */
+  hora: string;
+  temperatura: number | null;
+  condicion: ClimaCondicion;
+}
+
 /** Datos completos que consume el panel. */
 export interface ClimaSalta {
   actual: ClimaActual;
   pronostico: ClimaDia[];
+  proximasHoras: ClimaHora[];
   /** Marca de tiempo (`Date.now()`) del momento en que se obtuvo. */
   obtenidoEn: number;
 }

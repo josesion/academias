@@ -8,18 +8,15 @@ import { Asistencia } from "../../../componentes/Horarios/Asistencias/Asistencia
 import { MetricasHistorial } from "../../../componentes/Historial/Historial.metricas";
 import { AsistenciaRapida } from "../../../componentes/AsistenciaRapida/AsistenciaRapida";
 import { InscripcionRapida } from "../../../componentes/Inscripciones/InscripcionRapida/InscripcionRapida";
-import { PanelClima } from "../../../componentes/PanelClima/PanelClima";
 import { Boton } from "../../../componentes/generales/Boton/Boton";
 import { ListadoInscripcionesDashboard } from "../../../componentes/ListadoInscripcionesDashboard/ListadoInscripcionesDashboard";
 import { PortadaEscuela } from "../../../componentes/generales/PortadaEscuela/PortadaEscuela";
 import { metricasUsuarioSeting } from "../../../hookNegocios/metricasUsuarios";
 import { useAbmDatosEscuela } from "../../../hookNegocios/abmDatosEscuela";
-import { diasHastaVencimiento } from "../../../utils/fecha";
 import { useEstadoCajaDashboard } from "../../../hooks/dashboard/useEstadoCajaDashboard";
 
 export const UsuarioPage = () => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const refTitulo = useRef<HTMLHeadingElement>(null);
 
   const metricasId = useId();
   const clasesId = useId();
@@ -46,38 +43,9 @@ export const UsuarioPage = () => {
     day: "numeric",
   }).format(new Date());
 
-  // La tarjeta de vencimiento solo se pinta con carga (skeleton), con error
-  // o con 7 días o menos para el vencimiento. Se usa para controlar la
-  // visibilidad del PanelClima y del AlertaVencimiento.
-  const [alertaVisible, setAlertaVisible] = useState(false);
-
-  useEffect(() => {
-    const dias = diasHastaVencimiento(
-      state.fechaVencimiento?.fecha_vencimiento,
-    );
-
-    setAlertaVisible(
-      Boolean(state.carga.vencimiento) ||
-        Boolean(state.error.vencimiento) ||
-        (dias !== null && dias <= 7),
-    );
-  }, [
-    state.fechaVencimiento,
-    state.carga.vencimiento,
-    state.error.vencimiento,
-  ]);
-
   useEffect(() => {
     setLogoFallido(false);
   }, [datosEscuela?.urlImagen]);
-
-  // La alerta solo está montada cuando hay fecha de vencimiento; `alertaVisible`
-  // también se activa durante la carga o el error, así que se combinan ambos.
-  const alertaMontada = Boolean(state.fechaVencimiento) && alertaVisible;
-
-  // Al cerrar el cuadro de clima se devuelve el foco al título de la página
-  // para no dejarlo en <body> (spec 053).
-  const enfocarTitulo = () => refTitulo.current?.focus();
 
   // Carga global: se muestra mientras haya cualquier carga crítica inicial
   const cargandoGlobal =
@@ -115,7 +83,7 @@ export const UsuarioPage = () => {
         mostrarFallback={false}
       />
 
-      {/* Encabezado: logo y títulos, acciones rápidas y clima */}
+      {/* Encabezado: logo, títulos y acciones rápidas */}
       <header className="usuario_encabezado">
         <div className="usuario_encabezado_principal">
           <div className="usuario_encabezado_identidad">
@@ -143,7 +111,7 @@ export const UsuarioPage = () => {
                 </p>
               )}
 
-              <h1 ref={refTitulo} tabIndex={-1}>
+              <h1>
                 Panel de la academia
               </h1>
 
@@ -175,8 +143,6 @@ export const UsuarioPage = () => {
             </div>
           </div>
         </div>
-
-        <PanelClima alertaMontada={alertaMontada} onCerrar={enfocarTitulo} />
       </header>
       <AsistenciaRapida
         abierto={modalAbierto}

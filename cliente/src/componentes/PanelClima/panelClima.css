@@ -1,7 +1,7 @@
 /* ==========================================================================
    PANEL DE CLIMA — spec 053
-   Escritorio: tarjeta del encabezado con la imagen a sangre.
-   <= 1024px: cuadro flotante abajo a la izquierda con imagen miniatura.
+   Base: tarjeta con imagen a sangre; <= 1024px usa una variante compacta.
+   PrincipalAlumnos mantiene esa variante dentro del flujo del contenido.
    ========================================================================== */
 
 .panel_clima {
@@ -309,7 +309,7 @@
   outline-offset: var(--focus-offset);
 }
 
-/* ---------- Cerrar (solo flotante) ---------- */
+/* ---------- Cerrar (variante compacta) ---------- */
 
 .panel_clima_cerrar {
   display: none;
@@ -351,7 +351,7 @@
 }
 
 /* ==========================================================================
-   FLOTANTE — tablet y celular
+   VARIANTE COMPACTA — tablet y celular
    ========================================================================== */
 
 @media (max-width: 1024px) {
@@ -474,7 +474,7 @@
     color: var(--texto-secundario);
   }
 
-  /* Cierre de esta visita: solo dentro del modo flotante. */
+  /* El cierre es temporal: reaparece al montar de nuevo el componente. */
   .panel_clima_oculto {
     display: none;
   }
@@ -550,5 +550,266 @@
 @media print {
   .panel_clima {
     display: none !important;
+  }
+}
+
+/* Variante integrada en la barra inferior de PrincipalAlumnos. */
+.panel_clima.panel_clima_barra {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: row;
+  justify-content: center;
+  gap: 0;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  min-height: 56px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  color: var(--texto-principal);
+  animation: none;
+}
+
+.panel_clima.panel_clima_barra_con_horas {
+  min-height: 56px;
+}
+
+.panel_clima_barra_contenido,
+.panel_clima_barra_dato {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+}
+
+.panel_clima_barra_contenido {
+  gap: 8px;
+}
+
+.panel_clima_barra_contenido--horas {
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.panel_clima_barra_dato {
+  position: relative;
+  align-self: stretch;
+  isolation: isolate;
+  gap: 8px;
+  overflow: hidden;
+  padding: 6px 10px;
+  box-sizing: border-box;
+  border-radius: 999px 8px 8px 999px;
+}
+
+.panel_clima_barra_contenido--horas .panel_clima_barra_dato {
+  flex: 1 1 210px;
+  width: auto;
+  min-height: 52px;
+}
+
+.panel_clima_barra_pronostico {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 4px;
+  width: auto;
+  min-width: 0;
+  flex: 1 1 210px;
+  margin: 0;
+  padding: 0 6px;
+  box-sizing: border-box;
+  list-style: none;
+}
+
+.panel_clima_barra_hora {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--texto-secundario);
+  font-size: var(--texto-xs);
+  white-space: nowrap;
+}
+
+.panel_clima_barra_hora img {
+  display: block;
+  flex: 0 0 17px;
+  width: 17px;
+  height: 17px;
+  object-fit: contain;
+}
+
+.panel_clima_barra_hora strong {
+  color: var(--texto-principal);
+  font-weight: var(--peso-semi-negrita);
+}
+
+.panel_clima_barra_fondo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.panel_clima_barra_imagen {
+  display: block;
+  width: auto;
+  max-width: 80%;
+  height: 78%;
+  object-fit: contain;
+  object-position: center;
+  opacity: 0.48;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 48%, transparent 100%);
+  mask-image: radial-gradient(ellipse at center, #000 48%, transparent 100%);
+}
+
+.panel_clima_barra_texto {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.panel_clima_barra_ciudad,
+.panel_clima_barra_condicion {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel_clima_barra_ciudad {
+  color: var(--texto-secundario);
+  font-size: var(--texto-xs);
+}
+
+.panel_clima_barra_condicion {
+  color: var(--texto-principal);
+  font-size: var(--texto-sm);
+  font-weight: var(--peso-semi-negrita);
+}
+
+.panel_clima_barra_temperatura {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding-left: 10px;
+  border-left: 1px solid var(--borde);
+  font-size: var(--titulo-sm);
+  font-weight: var(--peso-negrita);
+  white-space: nowrap;
+}
+
+.panel_clima_barra_estado,
+.panel_clima_barra_error {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--texto-secundario);
+  font-size: var(--texto-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel_clima_barra_error {
+  flex: 1 1 auto;
+}
+
+.panel_clima_barra_reintentar {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: var(--fondo-superficie);
+  color: var(--texto-principal);
+  font-family: var(--fuente-principal);
+  font-size: var(--texto-xs);
+  font-weight: var(--peso-semi-negrita);
+  cursor: pointer;
+}
+
+.panel_clima_barra_reintentar:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+@media (max-width: 360px) {
+  .panel_clima_barra_contenido,
+  .panel_clima_barra_dato {
+    gap: 6px;
+  }
+
+  .panel_clima_barra_temperatura {
+    padding-left: 6px;
+  }
+
+  .panel_clima_barra_pronostico {
+    gap: 2px;
+    padding-right: 4px;
+    padding-left: 4px;
+  }
+
+  .panel_clima_barra_hora {
+    gap: 2px;
+  }
+
+  .panel_clima_barra_hora img {
+    flex-basis: 14px;
+    width: 14px;
+    height: 14px;
+  }
+}
+
+@media (max-width: 559px) {
+  .panel_clima.panel_clima_barra_con_horas {
+    min-height: 92px;
+  }
+
+  .panel_clima_barra_contenido--horas {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+  }
+
+  .panel_clima_barra_contenido--horas .panel_clima_barra_dato {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .panel_clima_barra_pronostico {
+    flex: 0 0 auto;
+    width: 100%;
+    padding-bottom: 3px;
+  }
+}
+
+@media (min-width: 560px) {
+  .panel_clima_barra_hora {
+    gap: 2px;
+  }
+
+  .panel_clima_barra_hora img {
+    flex-basis: 14px;
+    width: 14px;
+    height: 14px;
   }
 }

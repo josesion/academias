@@ -1,6 +1,7 @@
 import type {
   ClimaCondicion,
   ClimaDia,
+  ClimaHora,
   ClimaSalta,
   TipoCondicionClima,
 } from "../tipadosTs/clima.typado";
@@ -26,7 +27,7 @@ export const UBICACION_CLIMA = {
  * limita el pronóstico a los tres días que muestra el panel.
  */
 export const URL_CLIMA_SALTA =
-  "https://api.open-meteo.com/v1/forecast?latitude=-24.7859&longitude=-65.4117&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=America%2FArgentina%2FSalta&forecast_days=3";
+  "https://api.open-meteo.com/v1/forecast?latitude=-24.7859&longitude=-65.4117&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=America%2FArgentina%2FSalta&forecast_days=3";
 
 /** Imagen que se usa cuando no hay condición conocida o falla el asset. */
 export const IMAGEN_CLIMA_RESPALDO = "/clima/default.svg";
@@ -175,6 +176,58 @@ const normalizarPronostico = (
 };
 
 /**
+ * Normaliza los tres horarios posteriores al momento actual.
+ *
+ * @param hourly Bloque `hourly` crudo de la API.
+ * @param horaActual Fecha y hora local de Salta que devuelve `current.time`.
+ * @returns Hasta tres puntos horarios futuros, en orden cronológico.
+ */
+const normalizarProximasHoras = (
+  hourly: Record<string, unknown>,
+  horaActual: unknown
+): ClimaHora[] => {
+  if (typeof horaActual !== "string" || !horaActual) return [];
+
+  const fechas = Array.isArray(hourly.time) ? hourly.time : [];
+  const temperaturas = Array.isArray(hourly.temperature_2m)
+    ? hourly.temperature_2m
+    : [];
+  const codigos = Array.isArray(hourly.weather_code)
+    ? hourly.weather_code
+    : [];
+  const dias = Array.isArray(hourly.is_day) ? hourly.is_day : [];
+  const total = Math.min(
+    fechas.length,
+    temperaturas.length,
+    codigos.length,
+    dias.length
+  );
+  const proximasHoras: ClimaHora[] = [];
+
+  for (let indice = 0; indice < total; indice += 1) {
+    const fechaHora = fechas[indice];
+
+    if (
+      typeof fechaHora !== "string" ||
+      fechaHora.length < 16 ||
+      fechaHora <= horaActual
+    ) {
+      continue;
+    }
+
+    proximasHoras.push({
+      hora: fechaHora.slice(11, 16),
+      temperatura: numeroONull(temperaturas[indice]),
+      condicion: condicionDesdeCodigoWmo(codigos[indice], dias[indice]),
+    });
+
+    if (proximasHoras.length === 3) break;
+  }
+
+  return proximasHoras;
+};
+
+/**
  * Valida y aplana la respuesta de Open-Meteo al contrato `ClimaSalta`.
  *
  * @param crudo JSON ya parseado (tipo desconocido a propósito).
@@ -185,10 +238,14 @@ const normalizarRespuesta = (crudo: unknown): ClimaSalta | null => {
 
   const current = crudo.current;
   const daily = crudo.daily;
+  const hourly = crudo.hourly;
 
   if (!esObjeto(current) || !esObjeto(daily)) return null;
 
   const pronostico = normalizarPronostico(daily);
+  const proximasHoras = esObjeto(hourly)
+    ? normalizarProximasHoras(hourly, current.time)
+    : [];
 
   if (pronostico.length === 0) return null;
 
@@ -204,6 +261,7 @@ const normalizarRespuesta = (crudo: unknown): ClimaSalta | null => {
       ),
     },
     pronostico,
+    proximasHoras,
     obtenidoEn: Date.now(),
   };
 };
@@ -216,7 +274,7 @@ const normalizarRespuesta = (crudo: unknown): ClimaSalta | null => {
  * que el hook traduce a un mensaje para la vista.
  *
  * @param signal Señal de aborto para cancelar cuando el componente se desmonta.
- * @returns Clima actual + pronóstico de 3 días.
+ * @returns Clima actual, pronóstico de 3 días y hasta tres horas futuras.
  */
 export const obtenerClimaSalta = async (
   signal?: AbortSignal

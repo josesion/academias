@@ -15,7 +15,7 @@ import { obtenerClimaSalta } from "../../servicio/clima.fetch";
  */
 
 /** Clave de `sessionStorage` donde se guarda la última respuesta. */
-const CLAVE_CACHE = "academia:clima-salta:v1";
+const CLAVE_CACHE = "academia:clima-salta:v2";
 
 /** Vigencia de la caché: 15 minutos. */
 const TTL_MS = 15 * 60 * 1000;
@@ -63,7 +63,8 @@ const esCacheValida = (valor: unknown): valor is CacheClima => {
     typeof datos === "object" &&
     datos !== null &&
     typeof datos.actual === "object" &&
-    Array.isArray(datos.pronostico)
+    Array.isArray(datos.pronostico) &&
+    Array.isArray(datos.proximasHoras)
   );
 };
 

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { createPortal } from "react-dom";
 import {
   LuImageOff,
   LuBuilding2,
@@ -17,6 +18,7 @@ import { TarjetaEscuela } from "../../../../componentes/SeccionAlumnos/TarjetaEs
 import { TarjetaClaseHoy } from "../../../../componentes/SeccionAlumnos/TajertasClasesHoy/TarjetaClaseHoy";
 import { CarruselFlayers } from "../../../../componentes/Flayers/Carrucel/CarruselFlayers";
 import { EstadoVacio } from "../../../../componentes/SeccionAlumnos/EstadoVacio/EstadoVacio";
+import { PanelClima } from "../../../../componentes/PanelClima/PanelClima";
 import {
   GaleriaComunidad,
   type EmprendedorItem,
@@ -106,6 +108,7 @@ const aItemDeGaleria = (fila: FilaAnuncioPublico): EmprendedorItem => {
 
 export const PrincipalAlumnos = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const refBotonEscanerQR = useRef<HTMLButtonElement>(null);
   const dniAlumno = searchParams.get("dni_alumno") || undefined;
   const { state, alumnosVinculados, errorAlumnosVinculados } = useConfigMetricasAlumnos(dniAlumno);
   const { data } = state;
@@ -126,6 +129,11 @@ export const PrincipalAlumnos = () => {
 
   const handleBannerClose = () => {
     setBannerVisible(false);
+  };
+
+  const cerrarEscaneoQR = () => {
+    setMostrarEscaneoQR(false);
+    window.requestAnimationFrame(() => refBotonEscanerQR.current?.focus());
   };
 
   useEffect(() => {
@@ -304,7 +312,7 @@ export const PrincipalAlumnos = () => {
 
       {/* Modal de escaneo QR */}
       {mostrarEscaneoQR && (
-        <EscaneoQR onClose={() => setMostrarEscaneoQR(false)} />
+        <EscaneoQR onClose={cerrarEscaneoQR} />
       )}
 
       {/* Indicador de carga global (solo en carga inicial) */}
@@ -354,17 +362,6 @@ export const PrincipalAlumnos = () => {
                   </p>
                 </div>
 
-                {/* Botón para escanear QR */}
-                <button
-                  type="button"
-                  className="saludo-qr-btn"
-                  onClick={() => setMostrarEscaneoQR(true)}
-                  aria-label="Escanear código QR para registrar asistencia"
-                >
-                  <LuQrCode size={20} />
-                  <span>Escanear QR</span>
-                </button>
-
                 {proximaClase && (
                   <div className="saludo-proxima-clase" aria-label="Próxima clase">
                     <span className="saludo-proxima-label">Próxima clase</span>
@@ -378,6 +375,33 @@ export const PrincipalAlumnos = () => {
                 )}
               </div>
             </section>
+          )}
+
+          {createPortal(
+            <div
+              className={`barra-clima-qr${perfil ? "" : " barra-clima-qr--solo-clima"}${mostrarEscaneoQR ? " barra-clima-qr--oculta" : ""}`}
+              role="group"
+              aria-label="Clima y escáner QR"
+              aria-hidden={mostrarEscaneoQR}
+            >
+              <PanelClima compacto />
+              {perfil && (
+                <>
+                  <span className="barra-clima-qr_separador" aria-hidden="true" />
+                  <button
+                    type="button"
+                    className="barra-clima-qr_boton"
+                    ref={refBotonEscanerQR}
+                    onClick={() => setMostrarEscaneoQR(true)}
+                    aria-label="Escanear código QR para registrar asistencia"
+                    title="Escanear código QR"
+                  >
+                    <LuQrCode size={24} aria-hidden="true" />
+                  </button>
+                </>
+              )}
+            </div>,
+            document.body,
           )}
 
           {/* Resumen del plan — métricas generales de todas las inscripciones */}
@@ -575,7 +599,7 @@ export const PrincipalAlumnos = () => {
           </section>
 
           {/* 4. Sección de anuncios (espacio publicitario global) — movida al final */}
-          <section className="seccion-contenedor" aria-labelledby="anuncios-titulo">
+          <section className="seccion-contenedor seccion-anuncios-comunidad" aria-labelledby="anuncios-titulo">
             <h2 id="anuncios-titulo" className="seccion-titulo visually-hidden">Espacio Publicitario</h2>
             <GaleriaComunidad
               items={itemsDeGaleria}
