@@ -47,23 +47,30 @@ const disponibilidadUsuario = async (params: { usuario: string }): Promise<Tipad
 };
 
 /**
- * Registra una escuela y su dueño; la portada, si fue seleccionada, se sube a
- * R2 en la misma solicitud y su key se persiste junto con la escuela.
+ * Registra una escuela y su dueño; el logo y la portada opcionales se suben a
+ * R2 en la misma solicitud y sus referencias se persisten junto con la escuela.
  *
  * @async
  * @function registroGratuito
- * @param data - Datos de registro y portada multipart opcional.
+ * @param data - Datos de registro y archivos multipart opcionales de logo y portada.
  * @returns {Promise<TipadoData<RegistroGratuitoRespuesta>>} Resultado público del alta.
  * @example
- * await registroGratuito({ ...datos, portada });
+ * await registroGratuito({ ...datos, imagen, portada });
  */
 const registroGratuito = async (
-    data: RegistroGratuitoInputs & { portada?: ImagenFlayerInputs }
+    data: RegistroGratuitoInputs & { imagen?: ImagenFlayerInputs; portada?: ImagenFlayerInputs }
 ): Promise<TipadoData<RegistroGratuitoRespuesta>> => {
-    const { portada, ...camposRegistro } = data;
+    const { imagen, portada, ...camposRegistro } = data;
     const inputs = registroGratuitoSchema.parse(camposRegistro);
+    const imagenLogo = imagen ? GuardarImagenSchema.parse(imagen) : null;
     const imagenPortada = portada ? GuardarImagenSchema.parse(portada) : null;
 
+    if (imagenLogo && !FORMATOS_IMAGEN.includes(imagenLogo.tipo)) {
+        return { error: true, message: "El formato del logo no está permitido.", code: "FORMATO_IMAGEN_INVALIDO" };
+    }
+    if (imagenLogo && imagenLogo.size > TAMANO_MAX_IMAGEN) {
+        return { error: true, message: "El logo no puede superar los 2 MB.", code: "TAMANO_IMAGEN_INVALIDO" };
+    }
     if (imagenPortada && !FORMATOS_IMAGEN.includes(imagenPortada.tipo)) {
         return { error: true, message: "El formato de la portada no está permitido.", code: "FORMATO_IMAGEN_INVALIDO" };
     }
@@ -93,6 +100,8 @@ const registroGratuito = async (
 
     let portadaKey: string | null = null;
     let urlPortada: string | null = null;
+    let logoKey: string | null = null;
+    let urlImagen: string | null = null;
     const contrasenaAleatoria = generarContrasenaAleatoria();
     const hash = await bcrypt.hash(contrasenaAleatoria, 10);
 
@@ -110,9 +119,30 @@ const registroGratuito = async (
         }
     }
 
+    if (imagenLogo) {
+        try {
+            logoKey = await subirImagenR2(
+                imagenLogo.buffer,
+                imagenLogo.nombre,
+                imagenLogo.tipo,
+                "logo_escuela/"
+            );
+            urlImagen = `${process.env.R2_PUBLIC_URL}/${logoKey}`;
+        } catch {
+            if (urlPortada) {
+                await eliminarImagenR2(urlPortada).catch((err: Error) =>
+                    console.error("Error borrando la portada de R2 tras fallar el logo:", err)
+                );
+            }
+            return { error: true, message: "No se pudo subir la imagen a Cloudflare R2.", code: "ERROR_SUBIR_IMAGEN" };
+        }
+    }
+
     const resRegistro: TipadoData<RegistroGratuitoResult> = await dataRegistro.registrarEscuelaGratuita({
         ...inputs,
         contrasena: hash,
+        urlImagen,
+        public_id: logoKey,
         public_id_portada: portadaKey,
     });
     if (resRegistro.code === "REGISTRO_GRATUITO_OK" && resRegistro.data) {
@@ -137,6 +167,11 @@ const registroGratuito = async (
         };
     }
 
+    if (urlImagen) {
+        await eliminarImagenR2(urlImagen).catch((err: Error) =>
+            console.error("Error borrando el logo de R2 tras fallar el registro:", err)
+        );
+    }
     if (urlPortada) {
         await eliminarImagenR2(urlPortada).catch((err: Error) =>
             console.error("Error borrando la portada de R2 tras fallar el registro:", err)

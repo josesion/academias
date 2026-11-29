@@ -2,7 +2,7 @@ import { tryCatchDatos } from "../utils/tryCatchBD";
 import { method as dataEscuelasPublicas } from "../data/escuelas.publicas.data";
 
 import { TipadoData } from "../tipados/tipado.data";
-import { EscuelaPublicaRow } from "../tipados/escuela.publica.tipado";
+import { EscuelaPublicaDBRow, EscuelaPublicaRow } from "../tipados/escuela.publica.tipado";
 
 /**
  * Servicio del listado público de escuelas (spec 054).
@@ -23,11 +23,25 @@ const listarEscuelasPublicas = async (): Promise<TipadoData<EscuelaPublicaRow[]>
     const resultado = await dataEscuelasPublicas.listarEscuelasPublicas();
 
     if (resultado.code === "ESCUELAS_PUBLICAS_LISTED") {
+        const urlBaseR2 = process.env.R2_PUBLIC_URL?.replace(/\/+$/, "");
+        const filasPublicas: EscuelaPublicaDBRow[] = resultado.data ?? [];
+        const escuelas: EscuelaPublicaRow[] = filasPublicas.map(
+            ({ public_id, public_id_portada, ...escuela }) => ({
+                ...escuela,
+                urlImagen: public_id?.startsWith("logo_escuela/") && urlBaseR2
+                    ? `${urlBaseR2}/${public_id}`
+                    : escuela.urlImagen,
+                urlPortada: public_id_portada?.startsWith("portada_escuela/") && urlBaseR2
+                    ? `${urlBaseR2}/${public_id_portada}`
+                    : null,
+            })
+        );
+
         return {
             error: false,
             message: "Listado de escuelas públicas obtenido correctamente.",
             code: "LISTADO_ESCUELAS_PUBLICAS_OK",
-            data: resultado.data
+            data: escuelas
         };
     }
 

@@ -2,13 +2,13 @@
 import { listarEntidadSinPaginacion } from "../hooks/funcionListarSinPag";
 
 import { TipadoData } from "../tipados/tipado.data";
-import { EscuelaPublicaRow } from "../tipados/escuela.publica.tipado";
+import { EscuelaPublicaDBRow } from "../tipados/escuela.publica.tipado";
 
 /**
  * Lista las escuelas con suscripción activa para el tarjetero público del Login (spec 054).
  *
- * - Una sola consulta y columnas nombradas una por una: nunca `SELECT *`
- *   (el contrato son 7 columnas y ninguna sensible).
+ * - Una sola consulta y columnas nombradas una por una: nunca `SELECT *`.
+ *   `public_id_portada` se usa solo para derivar la URL en el Servicio.
  * - `NULLIF(urlImagen, '')` replica el criterio de la spec 037 (Ampliación 4):
  *   un string vacío se devuelve como `null`.
  * - `INNER JOIN suscripciones_escuelas` filtra solo las escuelas con `estado = 'activo'`.
@@ -22,12 +22,14 @@ import { EscuelaPublicaRow } from "../tipados/escuela.publica.tipado";
  *
  * @returns Respuesta tipada con las escuelas públicas con suscripción activa.
  */
-const listarEscuelasPublicas = async (): Promise<TipadoData<EscuelaPublicaRow[]>> => {
+const listarEscuelasPublicas = async (): Promise<TipadoData<EscuelaPublicaDBRow[]>> => {
     const sql: string = `SELECT e.id_escuela,
                                 e.razon_social,
                                 e.direccion,
                                 e.celular,
                                 NULLIF(e.urlImagen, '') AS urlImagen,
+                                e.public_id,
+                                e.public_id_portada,
                                 e.rubro,
                                 e.descripcion
                            FROM escuelas e
@@ -37,7 +39,7 @@ const listarEscuelasPublicas = async (): Promise<TipadoData<EscuelaPublicaRow[]>
                             AND se.estado = 'activo'
                           ORDER BY e.razon_social ASC;`;
 
-    return await listarEntidadSinPaginacion<EscuelaPublicaRow>({
+    return await listarEntidadSinPaginacion<EscuelaPublicaDBRow>({
         slqListado: sql,
         valores: [],
         entidad: "ESCUELAS_PUBLICAS",

@@ -14,8 +14,8 @@ export type RubroTarjeta = RubroEscuela | "desconocido";
 /**
  * Fila cruda de `GET /api/escuelas_publicas` (spec 054).
  *
- * Es la lista blanca de 7 columnas del endpoint: nunca llegan `dni`,
- * `propietario`, `public_id`, `correo`, `baja` ni `fecha_registro`.
+ * Es la lista blanca de campos públicos del endpoint: nunca llegan `dni`,
+ * `propietario`, claves `public_id`, `correo`, `baja` ni `fecha_registro`.
  */
 export interface EscuelaPublicaRow {
   id_escuela: number;
@@ -24,6 +24,8 @@ export interface EscuelaPublicaRow {
   celular: string | null;
   /** Ya viene normalizada por la SQL: `""` se traduce a `null`. */
   urlImagen: string | null;
+  /** URL pública derivada de la clave privada de portada; `null` si no existe. */
+  urlPortada: string | null;
   rubro: string | null;
   descripcion: string | null;
 }
@@ -40,6 +42,7 @@ export interface EscuelaPublica {
   razon_social: string;
   direccion: string | null;
   urlImagen: string | null;
+  urlPortada: string | null;
   rubro: RubroTarjeta;
   /** Descripción corta de la escuela para la tarjeta pública. */
   descripcion: string | null;

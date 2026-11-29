@@ -93,6 +93,7 @@ const normalizarEscuela = (fila: EscuelaPublicaRow): EscuelaPublica | null => {
     razon_social: textoONull(fila.razon_social) ?? ESCUELA_SIN_NOMBRE,
     direccion,
     urlImagen: textoONull(fila.urlImagen),
+    urlPortada: textoONull(fila.urlPortada),
     rubro: normalizarRubro(fila.rubro),
     descripcion,
     celularDigitos: celular ?? "",

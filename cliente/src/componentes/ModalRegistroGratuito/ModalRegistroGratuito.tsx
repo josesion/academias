@@ -81,6 +81,7 @@ export const ModalRegistroGratuito = ({
   onCerrar,
 }: ModalRegistroGratuitoProps) => {
   const [form, setForm] = useState<FormularioRegistro>(estadoInicial);
+  const [logo, setLogo] = useState<{ archivo: File; urlVistaPrevia: string } | null>(null);
   const [portada, setPortada] = useState<{ archivo: File; urlVistaPrevia: string } | null>(null);
   const [errorLocal, setErrorLocal] = useState("");
   const [mostrarExito, setMostrarExito] = useState(false);
@@ -95,6 +96,7 @@ export const ModalRegistroGratuito = ({
   useEffect(() => {
     if (!abierto) {
       setForm(estadoInicial);
+      setLogo(null);
       setPortada(null);
       setErrorLocal("");
     }
@@ -105,6 +107,12 @@ export const ModalRegistroGratuito = ({
       if (portada?.urlVistaPrevia) URL.revokeObjectURL(portada.urlVistaPrevia);
     };
   }, [portada]);
+
+  useEffect(() => {
+    return () => {
+      if (logo?.urlVistaPrevia) URL.revokeObjectURL(logo.urlVistaPrevia);
+    };
+  }, [logo]);
 
   const puedeEnviar = useMemo(() => {
     if (cargando) return false;
@@ -157,6 +165,33 @@ export const ModalRegistroGratuito = ({
     setErrorLocal("");
   };
 
+  /** Valida el logo opcional y conserva una URL temporal para la vista previa. */
+  const onChangeLogo = (e: ChangeEvent<HTMLInputElement>) => {
+    const archivo = e.target.files?.[0] ?? null;
+    if (!archivo) {
+      setLogo(null);
+      setErrorLocal("");
+      return;
+    }
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(archivo.type)) {
+      setLogo(null);
+      setErrorLocal("El logo debe ser JPEG, PNG o WebP.");
+      e.currentTarget.value = "";
+      return;
+    }
+
+    if (archivo.size > 2 * 1024 * 1024) {
+      setLogo(null);
+      setErrorLocal("El logo no puede superar los 2 MB.");
+      e.currentTarget.value = "";
+      return;
+    }
+
+    setLogo({ archivo, urlVistaPrevia: URL.createObjectURL(archivo) });
+    setErrorLocal("");
+  };
+
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!puedeEnviar) return;
@@ -180,6 +215,7 @@ export const ModalRegistroGratuito = ({
       apellido_propietario: form.apellido_propietario.trim(),
       usuario: form.usuario.trim(),
       descripcion: form.descripcion.trim() || undefined,
+      imagen: logo?.archivo,
       portada: portada?.archivo,
     });
     if (res.ok) {
@@ -320,30 +356,54 @@ export const ModalRegistroGratuito = ({
                 </div>
               </fieldset>
 
-              <div className="modal-registro-portada">
-                <div className="modal-registro-campo">
-                  <label htmlFor={id("portada")}>Portada (opcional)</label>
-                  <input
-                    id={id("portada")}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
-                    onChange={onChangePortada}
-                    aria-describedby={id("portada-hint")}
-                  />
-                  <small id={id("portada-hint")} className="modal-registro-hint">
-                    JPEG, PNG o WebP · hasta 2 MB. Podés crear la escuela sin portada.
-                  </small>
-                </div>
-                <figure className="modal-registro-portada-vista" aria-live="polite">
-                  {portada ? (
-                    <img
-                      src={portada.urlVistaPrevia}
-                      alt="Vista previa de la portada de la escuela"
+              <div className="modal-registro-imagenes">
+                <div className="modal-registro-portada">
+                  <div className="modal-registro-campo">
+                    <label htmlFor={id("imagen")}>Logo (opcional)</label>
+                    <input
+                      id={id("imagen")}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                      onChange={onChangeLogo}
+                      aria-describedby={id("imagen-hint")}
                     />
-                  ) : (
-                    <span>Vista previa de portada</span>
-                  )}
-                </figure>
+                    <small id={id("imagen-hint")} className="modal-registro-hint">
+                      JPEG, PNG o WebP · hasta 2 MB. Podés crear la escuela sin logo.
+                    </small>
+                  </div>
+                  <figure className="modal-registro-portada-vista modal-registro-logo-vista" aria-live="polite">
+                    {logo ? (
+                      <img src={logo.urlVistaPrevia} alt="Vista previa del logo de la escuela" />
+                    ) : (
+                      <span>Vista previa del logo</span>
+                    )}
+                  </figure>
+                </div>
+                <div className="modal-registro-portada">
+                  <div className="modal-registro-campo">
+                    <label htmlFor={id("portada")}>Portada (opcional)</label>
+                    <input
+                      id={id("portada")}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                      onChange={onChangePortada}
+                      aria-describedby={id("portada-hint")}
+                    />
+                    <small id={id("portada-hint")} className="modal-registro-hint">
+                      JPEG, PNG o WebP · hasta 2 MB. Podés crear la escuela sin portada.
+                    </small>
+                  </div>
+                  <figure className="modal-registro-portada-vista" aria-live="polite">
+                    {portada ? (
+                      <img
+                        src={portada.urlVistaPrevia}
+                        alt="Vista previa de la portada de la escuela"
+                      />
+                    ) : (
+                      <span>Vista previa de portada</span>
+                    )}
+                  </figure>
+                </div>
               </div>
 
               <fieldset className="modal-registro-grupo">

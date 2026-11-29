@@ -10,26 +10,31 @@ const disponibilidadUsuario = async (req: Request, res: Response) => {
 };
 
 /**
- * Registra una escuela y adapta la portada multipart opcional al contrato del Servicio.
+ * Registra una escuela y adapta el logo y la portada multipart opcionales al contrato del Servicio.
  *
  * @async
  * @function registroGratuito
- * @param req - Petición multipart con los datos de registro y la portada opcional.
+ * @param req - Petición multipart con los datos de registro, el logo y la portada opcionales.
  * @param res - Respuesta HTTP de Express.
  * @returns {Promise<void>} Resuelve cuando el Servicio responde.
  * @example
  * await handleControladores(res, data, servicioRegistro.registroGratuito, MAPA_REGISTRO_GRATUITO);
  */
 const registroGratuito = async (req: Request, res: Response) => {
-    const portada = req.file
-        ? {
-            buffer: req.file.buffer,
-            tipo: req.file.mimetype,
-            size: req.file.size,
-            nombre: req.file.originalname,
-        }
-        : undefined;
-    const data = { ...req.body, portada };
+    const archivos = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
+    const archivoImagen = archivos?.imagen?.[0];
+    const archivoPortada = archivos?.portada?.[0];
+    const mapearArchivo = (archivo: Express.Multer.File) => ({
+        buffer: archivo.buffer,
+        tipo: archivo.mimetype,
+        size: archivo.size,
+        nombre: archivo.originalname,
+    });
+    const data = {
+        ...req.body,
+        imagen: archivoImagen ? mapearArchivo(archivoImagen) : undefined,
+        portada: archivoPortada ? mapearArchivo(archivoPortada) : undefined,
+    };
     await handleControladores(res, data, servicioRegistro.registroGratuito, MAPA_REGISTRO_GRATUITO);
 };
 

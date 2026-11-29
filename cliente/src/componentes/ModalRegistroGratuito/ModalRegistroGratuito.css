@@ -266,6 +266,12 @@
   grid-column: 1 / -1;
 }
 
+.modal-registro-imagenes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.2rem;
+}
+
 .modal-registro-portada {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -297,6 +303,14 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.modal-registro-logo-vista {
+  aspect-ratio: 1;
+}
+
+.modal-registro-logo-vista img {
+  object-fit: contain;
 }
 
 /* Estado del usuario: color + texto (no depende solo del color) */
@@ -397,6 +411,10 @@
   }
 
   .modal-registro-portada {
+    grid-template-columns: 1fr;
+  }
+
+  .modal-registro-imagenes {
     grid-template-columns: 1fr;
   }
 

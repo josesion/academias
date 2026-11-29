@@ -263,21 +263,9 @@
   position: relative;
   width: 100%;
   aspect-ratio: 3.3 / 1;
-  min-height: 7rem;
-  max-height: 16rem;
   overflow: hidden;
   background: var(--fondo-principal);
   border-radius: var(--radio-lg);
-}
-
-.usuario_portada img {
-  position: absolute;
-  top: -1px;
-  left: -1px;
-  display: block;
-  width: calc(100% + 2px);
-  height: calc(100% + 2px);
-  object-fit: cover;
 }
 
 .usuario_portada::after {

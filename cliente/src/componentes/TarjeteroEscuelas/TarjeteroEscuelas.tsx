@@ -10,6 +10,7 @@ import {
 
 import { obtenerIniciales } from "../SeccionAlumnos/InfoEscuela/InfoEscuela";
 import { ComponenteCargando } from "../generales/Cargando/Cargando";
+import { PortadaEscuela } from "../generales/PortadaEscuela/PortadaEscuela";
 import { ModalRegistroGratuito } from "../ModalRegistroGratuito/ModalRegistroGratuito";
 import { useEscuelasPublicas } from "../../hooks/publico/useEscuelasPublicas";
 import type {
@@ -70,6 +71,12 @@ const TarjetaEscuelaPublica = ({ escuela }: TarjetaEscuelaPublicaProps) => {
 
   return (
     <div className="tarjeta_publica">
+      <PortadaEscuela
+        url={escuela.urlPortada}
+        className="tarjeta_publica_portada"
+        loading="lazy"
+        decoding="async"
+      />
       <div className="tarjeta_publica_cabecera">
         <div className="tarjeta_publica_media">
           {mostrarImagen ? (

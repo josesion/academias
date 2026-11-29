@@ -94,6 +94,14 @@
   animation: tarjeta_carrusel_entrar 520ms var(--ease-ui) backwards;
 }
 
+.tarjeta_publica_portada {
+  flex: 0 0 auto;
+  aspect-ratio: 9 / 2;
+  margin: -20px -20px 0;
+  border-radius: calc(var(--radio-md) - 1px) calc(var(--radio-md) - 1px) 0 0;
+  background: var(--fondo-superficie);
+}
+
 @keyframes tarjeta_carrusel_entrar {
   from {
     opacity: 0;

@@ -50,19 +50,22 @@ const buscarPlanGratuito = async (): Promise<TipadoData<any>> => {
 
 const registrarEscuelaGratuita = async (data: RegistroGratuitoInputs & {
     contrasena: string;
+    urlImagen: string | null;
+    public_id: string | null;
     public_id_portada: string | null;
 }): Promise<TipadoData<RegistroGratuitoResult>> => {
     const {
         razon_social, direccion, celular, correo, rubro, dni_propietario,
         nombre_propietario, apellido_propietario, usuario, contrasena,
+        urlImagen, public_id,
         public_id_portada
     } = data;
 
-    const sqlInsertEscuela = `INSERT INTO escuelas (dni_propietario, nombre_propietario, apellido_propietario, razon_social, direccion, celular, correo, fecha_registro, baja, rubro, public_id_portada) VALUES (?, ?, ?, ?, ?, ?, ?, CURDATE(), 'activos', ?, ?);`;
+    const sqlInsertEscuela = `INSERT INTO escuelas (dni_propietario, nombre_propietario, apellido_propietario, razon_social, direccion, celular, correo, fecha_registro, baja, rubro, urlImagen, public_id, public_id_portada) VALUES (?, ?, ?, ?, ?, ?, ?, CURDATE(), 'activos', ?, ?, ?, ?);`;
     const sqlInsertUsuario = `INSERT INTO usuarios (usuario, contrasena, nombre, apellido, celular, rol, correo, estado, id_escuela) VALUES (?, ?, ?, ?, ?, 'usuario', ?, 'activos', ?);`;
     
     const resultado = await iudEntidadTransaction(async (conn) => {
-        const [resEscuela] = await conn.execute(sqlInsertEscuela, [dni_propietario, nombre_propietario, apellido_propietario, razon_social, direccion, celular, correo, rubro, public_id_portada]);
+        const [resEscuela] = await conn.execute(sqlInsertEscuela, [dni_propietario, nombre_propietario, apellido_propietario, razon_social, direccion, celular, correo, rubro, urlImagen, public_id, public_id_portada]);
         const id_escuela = (resEscuela as any).insertId;
         
         const [resUsuario] = await conn.execute(sqlInsertUsuario, [usuario, contrasena, nombre_propietario, apellido_propietario, celular, correo, id_escuela]);
