@@ -25,6 +25,7 @@ export interface EscuelaPerfilDatos {
   rubro: string | null;
   descripcion: string | null;
   urlImagen: string | null;
+  urlPortada: string | null;
 }
 
 /**
@@ -102,6 +103,25 @@ export const putLogoEscuela = async (
   const ruta = `${PAGINA}api/usuario_perfil/escuela/logo`;
   const formData = new FormData();
   formData.append("imagen", file);
+  return await apiFetch(ruta, {
+    method: "PUT",
+    body: formData,
+    credentials: "include",
+  });
+};
+
+/**
+ * Sube o reemplaza la portada de la escuela del usuario logueado.
+ *
+ * @param file - Archivo JPEG, PNG o WebP de hasta 2 MB.
+ * @returns Promesa con la URL pública actualizada de la portada.
+ */
+export const putPortadaEscuela = async (
+  file: File
+): Promise<ApiResponse<Pick<EscuelaPerfilDatos, "id_escuela" | "razon_social" | "urlPortada">>> => {
+  const ruta = `${PAGINA}api/usuario_perfil/escuela/portada`;
+  const formData = new FormData();
+  formData.append("portada", file);
   return await apiFetch(ruta, {
     method: "PUT",
     body: formData,

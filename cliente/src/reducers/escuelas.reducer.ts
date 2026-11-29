@@ -57,6 +57,10 @@ export interface EscuelasTipado {
         urlVistaPrevia: string | null;
         modificado?: boolean | null;
     };
+    portada: {
+        imagen: File | null;
+        urlVistaPrevia: string | null;
+    };
 
     /* ---------- 2. CAMBIO DE ESTADO (alta / baja) ---------- */
     modalEstado: boolean;
@@ -107,6 +111,10 @@ export const initialEscuelas = (): EscuelasTipado => ({
         urlVistaPrevia: null,
         modificado: null,
     },
+    portada: {
+        imagen: null,
+        urlVistaPrevia: null,
+    },
 
     /* ---------- 2. CAMBIO DE ESTADO (alta / baja) ---------- */
     modalEstado: false,
@@ -151,6 +159,7 @@ export type EscuelasAction =
     | { type: "RESET_FORM" }
     // Imagen del formulario
     | { type: "SET_IMAGEN"; payload: File | null }
+    | { type: "SET_PORTADA"; payload: File | null }
     | { type: "SET_IMAGEN_MOD"; payload: boolean }
 
     /* ---------- 2. CAMBIO DE ESTADO (alta / baja) ---------- */
@@ -221,6 +230,10 @@ export const EscuelasReducer = (
                     urlVistaPrevia: null,
                     modificado: null,
                 },
+                portada: {
+                    imagen: null,
+                    urlVistaPrevia: null,
+                },
                 // listadoEscuelas, cargaListado y errorListado se quedan intactos gracias al ...state
             };
 
@@ -263,6 +276,10 @@ export const EscuelasReducer = (
                     urlVistaPrevia: action.payload.urlImagen || "",
                     modificado: false, // arranca en false porque todavía no tocó la imagen en el PUT
                 },
+                portada: {
+                    imagen: null,
+                    urlVistaPrevia: null,
+                },
             };
 
         case "ERROR_GENERICO":
@@ -299,6 +316,10 @@ export const EscuelasReducer = (
                     urlVistaPrevia: null,
                     modificado: null,
                 },
+                portada: {
+                    imagen: null,
+                    urlVistaPrevia: null,
+                },
                 // Forzamos explícitamente a mantener lo que ya tenía el listado y el modal
                 listadoEscuelas: state.listadoEscuelas,
                 cargaListado: state.cargaListado,
@@ -317,6 +338,15 @@ export const EscuelasReducer = (
                     // Si hay archivo nuevo, creamos una URL local temporal para mostrarla en pantalla
                     urlVistaPrevia: action.payload ? URL.createObjectURL(action.payload) : null,
                     modificado: state.metodo === "PUT" ? true : null,
+                },
+            };
+
+        case "SET_PORTADA":
+            return {
+                ...state,
+                portada: {
+                    imagen: action.payload,
+                    urlVistaPrevia: action.payload ? URL.createObjectURL(action.payload) : null,
                 },
             };
 

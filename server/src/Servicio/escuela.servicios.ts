@@ -14,6 +14,7 @@ import { eliminarImagenR2 } from "../utils/subirImagen";
 
 export interface EscuelaPost {
     imagen : ImagenFlayerInputs
+    portada?: ImagenFlayerInputs
     escuela : PostEscuelasInputs
 };
 
@@ -24,27 +25,32 @@ export interface EscuelaModificarPost {
 }
 
 /**
- * Crea una nueva escuela validando la imagen, la estructura de datos y la existencia
- * previa de la razón social/DNI en la base de datos antes de persistir el registro.
+ * Crea una nueva escuela validando el logo, la portada opcional, los datos y la
+ * existencia previa de la razón social/DNI antes de persistir el registro.
  *
  * @async
  * @function crearEscuela
- * @param {EscuelaPost} data - Objeto que contiene la imagen a subir y los datos de la escuela.
+ * @param {EscuelaPost} data - Objeto con logo obligatorio, portada opcional y datos de la escuela.
  * @returns {Promise<TipadoData<EscuelaResumen>>} Respuesta tipada del proceso con `error`, `message`, `code` y `data`.
  *
  * Flujo:
- * 1. Valida la imagen y el esquema de la escuela.
+ * 1. Valida el logo, la portada opcional y el esquema de la escuela.
  * 2. Verifica que no exista la misma escuela en base de datos.
  * 3. Valida formato/tamaño de la imagen.
- * 4. Sube la imagen a R2.
+ * 4. Sube las imágenes seleccionadas a R2.
  * 5. Persiste la escuela en la BD.
+ * @example
+ * await crearEscuela({ imagen, portada, escuela });
  */
 const crearEscuela  = async (  data : EscuelaPost)
 :Promise<TipadoData<EscuelaResumen>> =>{
 
-    const { imagen, escuela } = data;
+    const { imagen, portada, escuela } = data;
 
     const validarImagen : ImagenFlayerInputs = GuardarImagenSchema.parse(imagen);
+    const validarPortada : ImagenFlayerInputs | null = portada
+        ? GuardarImagenSchema.parse(portada)
+        : null;
     const validarEscuela : PostEscuelasInputs = PostEscuelaScjema.parse(escuela)
 
 
@@ -86,11 +92,53 @@ const crearEscuela  = async (  data : EscuelaPost)
         };
     }   
 
+    if (validarPortada && !["image/jpeg", "image/png", "image/webp"].includes(validarPortada.tipo)) {
+        return {
+            error: true,
+            message: "El formato de la portada no está permitido.",
+            code: "FORMATO_IMAGEN_INVALIDO",
+        };
+    }
+
+    if (validarPortada && validarPortada.size > MAX_SIZE) {
+        return {
+            error: true,
+            message: "La portada no puede superar los 2 MB.",
+            code: "TAMANO_IMAGEN_INVALIDO",
+        };
+    }
+
+    let portadaKey: string | null = null;
+    let urlPortada: string | null = null;
+
+    if (validarPortada) {
+        try {
+            portadaKey = await subirImagenR2(
+                validarPortada.buffer,
+                validarPortada.nombre,
+                validarPortada.tipo,
+                "portada_escuela/"
+            );
+            urlPortada = `${process.env.R2_PUBLIC_URL}/${portadaKey}`;
+        } catch {
+            return {
+                error: true,
+                message: "No se pudo subir la imagen a Cloudflare R2.",
+                code: "ERROR_SUBIR_IMAGEN",
+            };
+        }
+    }
+
     // --- CAMBIO CLAVE: Subimos a Cloudflare R2 en vez de Cloudinary ---
     let fileKey: string;
     try {
         fileKey = await subirImagenR2(validarImagen.buffer, validarImagen.nombre, validarImagen.tipo, "logo_escuela/");
     } catch (error) {
+        if (urlPortada) {
+            await eliminarImagenR2(urlPortada).catch((err: Error) =>
+                console.error("Error borrando la portada de R2 tras fallar el logo:", err)
+            );
+        }
         return {
             error: true,
             message: "No se pudo subir la imagen a Cloudflare R2.",
@@ -108,11 +156,12 @@ const crearEscuela  = async (  data : EscuelaPost)
     const parametros : PostEscuelasInputs = {
         ...validarEscuela,
         urlImagen : urlImagenFinal,
-        public_id: fileKey          // Guardamos la Key de R2 para poder borrarla/actualizarla después
+        public_id: fileKey,          // Guardamos la Key de R2 para poder borrarla/actualizarla después
+        public_id_portada: portadaKey,
     }
 
 
-    const resultPostEscuela = await dataEscuela.altaEscuela( parametros);
+    const resultPostEscuela: TipadoData<EscuelaResumen> = await dataEscuela.altaEscuela(parametros);
 
 
     if ( resultPostEscuela.code === "ESCUELA_CREAR"){
@@ -123,6 +172,12 @@ const crearEscuela  = async (  data : EscuelaPost)
             code : "ESCUELA_POST_OK"
         };
     };
+
+    if (urlPortada) {
+        await eliminarImagenR2(urlPortada).catch((err: Error) =>
+            console.error("Error borrando la portada de R2 tras fallar el alta:", err)
+        );
+    }
 
  
      return {

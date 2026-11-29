@@ -39,6 +39,7 @@ export interface EscuelaPublicId {
 
 export interface PostEscuelasPayload extends PostEscuelasInputs {
     imagen: File | null; 
+    portada?: File | null;
 }
 
 export const postEscuelas = async( parametro : PostEscuelasPayload ) 
@@ -60,6 +61,9 @@ export const postEscuelas = async( parametro : PostEscuelasPayload )
     // 2. Adjuntamos la imagen solo si existe físicamente
     if (parametro.imagen) {
         formData.append("imagen", parametro.imagen);
+    }
+    if (parametro.portada) {
+        formData.append("portada", parametro.portada);
     }
 
     const ruta  = `${PAGINA}api/post_escuelas`;

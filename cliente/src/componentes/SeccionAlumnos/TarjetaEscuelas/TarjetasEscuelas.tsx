@@ -13,6 +13,7 @@ import {
   LuMessageCircle,
 } from "react-icons/lu";
 import { SpinnerTarjeta } from "../../Metricas/SipinnerMetricas/SpinnerTajetas";
+import { PortadaEscuela } from "../../generales/PortadaEscuela/PortadaEscuela";
 import { obtenerIniciales } from "../InfoEscuela/InfoEscuela";
 import type { EscuelaAlumnoRow } from "../../../servicio/principal.alumnos.fetch";
 
@@ -221,6 +222,12 @@ export const TarjetaEscuela = ({
         <SpinnerTarjeta />
       ) : (
         <div className="tarjeta_escuela_contenido">
+          <PortadaEscuela
+            url={escuela.url_portada}
+            className="tarjeta_escuela_portada"
+            loading="lazy"
+            decoding="async"
+          />
           <div className="tarjeta_escuela_header">
             {escuela.url_imagen && !errorImagen ? (
               <img

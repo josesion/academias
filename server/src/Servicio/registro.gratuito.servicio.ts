@@ -5,6 +5,12 @@ import { TipadoData } from "../tipados/tipado.data";
 import bcrypt from "bcryptjs";
 import { enviarCorreo, generarPlantillaBienvenida, generarTextoBienvenida } from "../utils/emailService";
 import { RegistroGratuitoResult } from "../data/registro.gratuito.data";
+import { GuardarImagenSchema, ImagenFlayerInputs } from "../squemas/flayer";
+import { subirImagenR2, eliminarImagenR2 } from "../utils/subirImagen";
+
+const FORMATOS_IMAGEN = ["image/jpeg", "image/png", "image/webp"];
+const TAMANO_MAX_IMAGEN = 2 * 1024 * 1024;
+type RegistroGratuitoRespuesta = Pick<RegistroGratuitoResult, "id_escuela" | "id_usuario">;
 
 const generarContrasenaAleatoria = (): string => {
     let pass = "";
@@ -40,8 +46,30 @@ const disponibilidadUsuario = async (params: { usuario: string }): Promise<Tipad
     };
 };
 
-const registroGratuito = async (data: RegistroGratuitoInputs): Promise<TipadoData<RegistroGratuitoResult>> => {
-    const inputs = registroGratuitoSchema.parse(data);
+/**
+ * Registra una escuela y su dueño; la portada, si fue seleccionada, se sube a
+ * R2 en la misma solicitud y su key se persiste junto con la escuela.
+ *
+ * @async
+ * @function registroGratuito
+ * @param data - Datos de registro y portada multipart opcional.
+ * @returns {Promise<TipadoData<RegistroGratuitoRespuesta>>} Resultado público del alta.
+ * @example
+ * await registroGratuito({ ...datos, portada });
+ */
+const registroGratuito = async (
+    data: RegistroGratuitoInputs & { portada?: ImagenFlayerInputs }
+): Promise<TipadoData<RegistroGratuitoRespuesta>> => {
+    const { portada, ...camposRegistro } = data;
+    const inputs = registroGratuitoSchema.parse(camposRegistro);
+    const imagenPortada = portada ? GuardarImagenSchema.parse(portada) : null;
+
+    if (imagenPortada && !FORMATOS_IMAGEN.includes(imagenPortada.tipo)) {
+        return { error: true, message: "El formato de la portada no está permitido.", code: "FORMATO_IMAGEN_INVALIDO" };
+    }
+    if (imagenPortada && imagenPortada.size > TAMANO_MAX_IMAGEN) {
+        return { error: true, message: "La portada no puede superar los 2 MB.", code: "TAMANO_IMAGEN_INVALIDO" };
+    }
 
     const [resUsuario, resDni, resCorreo, resPlan] = await Promise.all([
         dataRegistro.buscarUsuarioExistente(inputs.usuario),
@@ -63,25 +91,63 @@ const registroGratuito = async (data: RegistroGratuitoInputs): Promise<TipadoDat
         return { error: true, message: "Plan gratuito no encontrado", code: "PLAN_NO_ENCONTRADO" };
     }
 
+    let portadaKey: string | null = null;
+    let urlPortada: string | null = null;
     const contrasenaAleatoria = generarContrasenaAleatoria();
     const hash = await bcrypt.hash(contrasenaAleatoria, 10);
 
-    const resRegistro = await dataRegistro.registrarEscuelaGratuita({ ...inputs, contrasena: hash } as any);
-    if (resRegistro.code !== "REGISTRO_GRATUITO_OK" || !resRegistro.data) {
-        return resRegistro;
+    if (imagenPortada) {
+        try {
+            portadaKey = await subirImagenR2(
+                imagenPortada.buffer,
+                imagenPortada.nombre,
+                imagenPortada.tipo,
+                "portada_escuela/"
+            );
+            urlPortada = `${process.env.R2_PUBLIC_URL}/${portadaKey}`;
+        } catch {
+            return { error: true, message: "No se pudo subir la imagen a Cloudflare R2.", code: "ERROR_SUBIR_IMAGEN" };
+        }
     }
 
-    await dataRegistro.crearSuscripcionGratuita(resRegistro.data.id_escuela, resPlan.data.id_plan);
+    const resRegistro: TipadoData<RegistroGratuitoResult> = await dataRegistro.registrarEscuelaGratuita({
+        ...inputs,
+        contrasena: hash,
+        public_id_portada: portadaKey,
+    });
+    if (resRegistro.code === "REGISTRO_GRATUITO_OK" && resRegistro.data) {
+        await dataRegistro.crearSuscripcionGratuita(resRegistro.data.id_escuela, resPlan.data.id_plan);
 
-    try {
-        const html = generarPlantillaBienvenida(inputs.nombre_propietario + " " + inputs.apellido_propietario, inputs.usuario, contrasenaAleatoria, inputs.razon_social);
-        const text = generarTextoBienvenida(inputs.nombre_propietario + " " + inputs.apellido_propietario, inputs.usuario, contrasenaAleatoria, inputs.razon_social);
-        await enviarCorreo({ to: inputs.correo, subject: "Acceso a tu academia - Plan Gratuito", html, text });
-    } catch (e) {
-        console.error("Error enviando correo de registro gratuito", e);
+        try {
+            const html = generarPlantillaBienvenida(inputs.nombre_propietario + " " + inputs.apellido_propietario, inputs.usuario, contrasenaAleatoria, inputs.razon_social);
+            const text = generarTextoBienvenida(inputs.nombre_propietario + " " + inputs.apellido_propietario, inputs.usuario, contrasenaAleatoria, inputs.razon_social);
+            await enviarCorreo({ to: inputs.correo, subject: "Acceso a tu academia - Plan Gratuito", html, text });
+        } catch (e) {
+            console.error("Error enviando correo de registro gratuito", e);
+        }
+
+        return {
+            error: false,
+            message: "Registro creado correctamente",
+            data: {
+                id_escuela: resRegistro.data.id_escuela,
+                id_usuario: resRegistro.data.id_usuario,
+            },
+            code: "REGISTRO_GRATUITO_OK"
+        };
     }
 
-    return resRegistro;
+    if (urlPortada) {
+        await eliminarImagenR2(urlPortada).catch((err: Error) =>
+            console.error("Error borrando la portada de R2 tras fallar el registro:", err)
+        );
+    }
+
+    return {
+        error: true,
+        message: "Error en el servidor, intentar nuevamente.",
+        code: "ERROR_SERVIDOR"
+    };
 };
 
 export const method = {

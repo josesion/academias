@@ -19,6 +19,8 @@ export interface EscuelaAlumnoRow {
   estado_en_escuela: string;
   /** Logo de la escuela (R2). `null` si la escuela no lo tiene cargado. */
   url_imagen: string | null;
+  /** Portada de la escuela (R2). `null` si la escuela no la tiene cargada. */
+  url_portada: string | null;
   /** Inscripción ACTIVA del alumno en esa escuela. `null` si no tiene ninguna. */
   id_inscripcion: number | null;
   /** Estado de la inscripción activa. `null` si el alumno no tiene inscripción activa. */

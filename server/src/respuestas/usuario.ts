@@ -158,6 +158,34 @@ export const MAPA_ESCUELA_LOGO_ACTUALIZADO: Record<string, { status: CodigoEstad
     ERROR_SERVIDOR
 };
 
+export const MAPA_ESCUELA_PORTADA_ACTUALIZADA: Record<string, { status: CodigoEstadoHTTP, msg: string }> = {
+    "ESCUELA_PORTADA_ACTUALIZADA": {
+        status: CodigoEstadoHTTP.OK,
+        msg: "Portada actualizada correctamente"
+    },
+    "ARCHIVO_REQUERIDO": {
+        status: CodigoEstadoHTTP.SOLICITUD_INCORRECTA,
+        msg: "Debe adjuntar una imagen"
+    },
+    "FORMATO_IMAGEN_INVALIDO": {
+        status: CodigoEstadoHTTP.SOLICITUD_INCORRECTA,
+        msg: "El formato de la imagen no está permitido."
+    },
+    "TAMANO_IMAGEN_INVALIDO": {
+        status: CodigoEstadoHTTP.ENTIDAD_NO_PROCESABLE,
+        msg: "La imagen no puede superar los 2 MB."
+    },
+    "ESCUELA_NO_ENCONTRADA": {
+        status: CodigoEstadoHTTP.NO_ENCONTRADO,
+        msg: "No se encontró la escuela del usuario"
+    },
+    "ERROR_SUBIR_IMAGEN": {
+        status: CodigoEstadoHTTP.ERROR_INTERNO_SERVIDOR,
+        msg: "No se pudo subir la imagen a Cloudflare R2."
+    },
+    ERROR_SERVIDOR
+};
+
 export const MAPA_ESCUELA_LOGO_QUITADO: Record<string, { status: CodigoEstadoHTTP, msg: string }> = {
     "ESCUELA_LOGO_QUITADO": {
         status: CodigoEstadoHTTP.OK,

@@ -34,6 +34,14 @@ ruta.put(
     usuarioControlador.actualizarLogoEscuela
 );
 
+ruta.put(
+    "/api/usuario_perfil/escuela/portada",
+    permisos.validarPermiso,
+    permisos.soloUsuario,
+    uploadLogo.single("portada"),
+    usuarioControlador.actualizarPortadaEscuela
+);
+
 ruta.delete(
     "/api/usuario_perfil/escuela/logo",
     permisos.validarPermiso,

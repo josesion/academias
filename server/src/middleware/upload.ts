@@ -16,6 +16,21 @@ export const upload = multer({
   },
 });
 
+/** Permite al Servicio validar MIME de portada sin alterar el filtro del logo. */
+export const uploadEscuelas = multer({
+  storage,
+  limits: {
+    fileSize: 5 * 1024 * 1024,
+  },
+  fileFilter: (_req, file, cb: FileFilterCallback) => {
+    if (file.fieldname === "portada" || file.mimetype.startsWith("image/")) {
+      cb(null, true);
+    } else {
+      cb(new Error("Solo se permiten archivos de imagen (PNG, JPG, JPEG)"));
+    }
+  },
+});
+
 // --- Subida de media de los anuncios (spec 015) ---------------------------
 // Es un middleware APARTE y no una ampliacion de `upload`: flyers y escuelas
 // siguen con 5 MB y solo imagenes, y este NO los toca.

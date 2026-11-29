@@ -1,6 +1,6 @@
 import { tryCatchDatos } from "../utils/tryCatchBD";
 import { method as dataUsuario } from "../data/usuario.data";
-import { method as dataEscuela, type EscuelaLogoActualizado } from "../data/escuela.data";
+import { method as dataEscuela, type EscuelaLogoActualizado, type EscuelaPortadaActualizada } from "../data/escuela.data";
 import { TipadoData, DataMiPerfil } from "../tipados/tipado.data";
 import { ModInputsMiPerfil, modMiPerfilSchema } from "../squemas/usuario";
 import { GuardarImagenSchema, ImagenFlayerInputs } from "../squemas/flayer";
@@ -16,6 +16,8 @@ const TAMANO_MAX_IMAGEN = 2 * 1024 * 1024;
 
 /** Carpeta del bucket de R2 donde viven los logos de escuela. */
 const CARPETA_LOGO_ESCUELA = "logo_escuela/";
+/** Carpeta del bucket de R2 donde viven las portadas de escuela. */
+const CARPETA_PORTADA_ESCUELA = "portada_escuela/";
 
 /**
  * Lo que devuelve `GET /api/usuario_perfil/escuela` para el formulario de datos
@@ -29,6 +31,7 @@ export interface EscuelaPerfilRetorno {
     rubro: string | null;
     descripcion: string | null;
     urlImagen: string | null;
+    urlPortada: string | null;
 }
 
 /**
@@ -39,6 +42,13 @@ export interface EscuelaLogoRetorno {
     id_escuela: number;
     razon_social: string;
     urlImagen: string | null;
+}
+
+/** Datos públicos devueltos al actualizar la portada de la escuela. */
+export interface EscuelaPortadaRetorno {
+    id_escuela: number;
+    razon_social: string;
+    urlPortada: string;
 }
 
 /**
@@ -317,7 +327,7 @@ const modMiPerfil = async (data: ModInputsMiPerfil & { usuario_id: number }): Pr
  * formulario de datos del perfil (spec 051).
  *
  * Devuelve todos los campos editables: razón social, dirección, celular,
- * rubro, descripción y urlImagen (con fallback desde public_id).
+ * rubro, descripción, logo y portada (con fallback desde sus claves de R2).
  *
  * `public_id` NO se expone: el cliente solo necesita la URL para la vista
  * previa, nunca la key del bucket.
@@ -351,6 +361,10 @@ const obtenerEscuelaPerfil = async (
 
     const urlImagen = fila.data.urlImagen
         ?? (fila.data.public_id ? `${process.env.R2_PUBLIC_URL}/${fila.data.public_id}` : null);
+    const urlBaseR2 = process.env.R2_PUBLIC_URL?.replace(/\/+$/, "");
+    const urlPortada = fila.data.public_id_portada && urlBaseR2
+        ? `${urlBaseR2}/${fila.data.public_id_portada}`
+        : null;
 
     return {
         error: false,
@@ -363,6 +377,7 @@ const obtenerEscuelaPerfil = async (
             rubro: fila.data.rubro,
             descripcion: fila.data.descripcion,
             urlImagen,
+            urlPortada,
         },
         code: "ESCUELA_PERFIL_FETCHED"
     };
@@ -522,6 +537,126 @@ const actualizarLogoEscuela = async (
 };
 
 /**
+ * Sube y reemplaza la portada de la escuela del usuario autenticado.
+ *
+ * Valida el archivo antes de subirlo, persiste únicamente `public_id_portada`
+ * y elimina la clave anterior de R2 solo después de confirmar el UPDATE.
+ * Si la persistencia falla, conserva la portada anterior e intenta limpiar la
+ * nueva imagen subida.
+ *
+ * @param data - IDs del token y archivo recibido en el campo multipart `portada`.
+ * @returns La URL pública calculada o un error de validación, R2 o persistencia.
+ */
+const actualizarPortadaEscuela = async (
+    data: { id_escuela: number; usuario_id: number; archivo?: ImagenFlayerInputs }
+): Promise<TipadoData<EscuelaPortadaRetorno>> => {
+    const { id_escuela, archivo } = data;
+
+    if (!archivo) {
+        return {
+            error: true,
+            message: "Debe adjuntar una imagen",
+            code: "ARCHIVO_REQUERIDO"
+        };
+    }
+
+    const validarImagen: ImagenFlayerInputs = GuardarImagenSchema.parse(archivo);
+
+    if (!FORMATOS_IMAGEN.includes(validarImagen.tipo)) {
+        return {
+            error: true,
+            message: "El formato de la imagen no está permitido.",
+            code: "FORMATO_IMAGEN_INVALIDO"
+        };
+    }
+
+    if (validarImagen.size > TAMANO_MAX_IMAGEN) {
+        return {
+            error: true,
+            message: "La imagen no puede superar los 2 MB.",
+            code: "TAMANO_IMAGEN_INVALIDO"
+        };
+    }
+
+    const fila = await dataEscuela.obtenerLogoEscuela(id_escuela);
+    if (fila.code !== "ESCUELA_PERFIL_EXISTE" || !fila.data) {
+        return {
+            error: true,
+            message: "No se encontró la escuela del usuario",
+            code: "ESCUELA_NO_ENCONTRADA"
+        };
+    }
+
+    let publicIdPortada: string;
+    try {
+        publicIdPortada = await subirImagenR2(
+            validarImagen.buffer,
+            validarImagen.nombre,
+            validarImagen.tipo,
+            CARPETA_PORTADA_ESCUELA
+        );
+    } catch {
+        return {
+            error: true,
+            message: "No se pudo subir la imagen a Cloudflare R2.",
+            code: "ERROR_SUBIR_IMAGEN"
+        };
+    }
+
+    const urlBaseR2 = process.env.R2_PUBLIC_URL?.replace(/\/+$/, "");
+    const urlPortada = `${urlBaseR2}/${publicIdPortada}`;
+    let resultado: TipadoData<EscuelaPortadaActualizada>;
+
+    try {
+        resultado = await dataEscuela.actualizarPortadaEscuela({
+            id_escuela,
+            public_id_portada: publicIdPortada
+        });
+    } catch (error) {
+        console.error("Error guardando la portada de la escuela:", error);
+        await eliminarImagenR2(urlPortada).catch((err: Error) =>
+            console.error("Error borrando la portada nueva de R2 (compensación):", err)
+        );
+
+        return {
+            error: true,
+            message: "No se pudo guardar la portada de la escuela.",
+            code: "ERROR_SERVIDOR"
+        };
+    }
+
+    if (resultado.code !== "ESCUELA_PORTADA_MODIFICAR") {
+        await eliminarImagenR2(urlPortada).catch((err: Error) =>
+            console.error("Error borrando la portada nueva de R2 (compensación):", err)
+        );
+
+        return {
+            error: true,
+            message: "No se pudo guardar la portada de la escuela.",
+            code: "ERROR_SERVIDOR"
+        };
+    }
+
+    const publicIdAnterior = fila.data.public_id_portada;
+    if (publicIdAnterior) {
+        await eliminarImagenR2(`${urlBaseR2}/${publicIdAnterior}`).catch((err: Error) =>
+            console.error("Error borrando la portada anterior de R2:", err)
+        );
+    }
+
+    return {
+        error: false,
+        message: "Portada actualizada correctamente",
+        data: {
+            id_escuela,
+            razon_social: fila.data.razon_social ?? "Mi escuela",
+            urlPortada,
+        },
+        code: "ESCUELA_PORTADA_ACTUALIZADA"
+    };
+};
+
+/**
  * Quita el logo de la escuela del usuario autenticado (spec 051).
  *
  * Orden: primero el `UPDATE` a `NULL`/`NULL` y después el borrado en R2
@@ -673,6 +808,7 @@ export const method = {
     modMiPerfil: tryCatchDatos(modMiPerfil),
     obtenerEscuelaPerfil: tryCatchDatos(obtenerEscuelaPerfil),
     actualizarLogoEscuela: tryCatchDatos(actualizarLogoEscuela),
+    actualizarPortadaEscuela: tryCatchDatos(actualizarPortadaEscuela),
     quitarLogoEscuela: tryCatchDatos(quitarLogoEscuela),
     modificarDatosEscuelaPerfil: tryCatchDatos(modificarDatosEscuelaPerfil)
 };

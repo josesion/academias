@@ -14,6 +14,7 @@ export const PaginaEscuela = () => {
   const {
     state,
     handleCambioImagen,
+    handleCambioPortada,
     handleCerrarFormulario,
     hanldeAbrirPostFormulario,
     handleCerrarModalEstado,
@@ -93,11 +94,13 @@ export const PaginaEscuela = () => {
               carga={state.carga}
               formulario={state.formulario}
               imagen={state.imagen}
+              portada={state.portada}
               metodo={state.metodo}
               onCerrar={handleCerrarFormulario}
               postEscuelas={handlePostEscuelas}
               putEscuelas={handlePutEscuelas}
               cambioImagen={handleCambioImagen}
+              cambioPortada={handleCambioPortada}
               cachearFormulario={cachearFormulario}
             />
           </div>

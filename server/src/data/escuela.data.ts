@@ -34,6 +34,7 @@ export interface EscuelaLogoRow {
     descripcion: string | null;
     urlImagen: string | null;
     public_id: string | null;
+    public_id_portada: string | null;
 }
 
 
@@ -42,6 +43,12 @@ export interface EscuelaLogoActualizado {
     id_escuela: number;
     urlImagen: string | null;
     public_id: string | null;
+}
+
+/** Retorno de la actualización de la clave de portada de una escuela. */
+export interface EscuelaPortadaActualizada {
+    id_escuela: number;
+    public_id_portada: string;
 }
 
 /**
@@ -121,8 +128,8 @@ const localizarNombreEscuela = async (
 
 /**
  * Obtiene la fila completa de la escuela para el perfil (spec 051).
- * Devuelve todos los campos editables: razón social, dirección, celular,
- * rubro, descripción y logo.
+ * Devuelve los campos del perfil: razón social, dirección, celular, rubro,
+ * descripción, logo y portada.
  *
  * El hook `buscarExistenteEntidad` tiene la semántica invertida: devuelve
  * `error: true` y `code` `ESCUELA_PERFIL_EXISTE` cuando la fila **existe**
@@ -138,7 +145,8 @@ const localizarNombreEscuela = async (
 const obtenerLogoEscuela = async (
     id_escuela: number
 ): Promise<TipadoData<EscuelaLogoRow>> => {
-    const sql: string = `SELECT id_escuela, razon_social, direccion, celular, rubro, descripcion, urlImagen, public_id
+    const sql: string = `SELECT id_escuela, razon_social, direccion, celular, rubro, descripcion,
+                                urlImagen, public_id, public_id_portada
                         FROM escuelas
                         WHERE id_escuela = ?;`;
 
@@ -192,6 +200,33 @@ const actualizarLogoEscuela = async (
 };
 
 /**
+ * Actualiza únicamente la clave R2 de la portada de una escuela.
+ *
+ * @param datos - ID de escuela del token y nueva clave bajo `portada_escuela/`.
+ * @returns Resultado de la escritura con la clave actualizada.
+ */
+const actualizarPortadaEscuela = async (
+    datos: { id_escuela: number; public_id_portada: string }
+): Promise<TipadoData<EscuelaPortadaActualizada>> => {
+    const { id_escuela, public_id_portada } = datos;
+
+    const sql = `UPDATE escuelas
+                 SET public_id_portada = ?
+                 WHERE id_escuela = ?;`;
+
+    const valores: unknown[] = [public_id_portada, id_escuela];
+    const retorno: EscuelaPortadaActualizada = { id_escuela, public_id_portada };
+
+    return await iudEntidad<EscuelaPortadaActualizada>({
+        slqEntidad: sql,
+        valores,
+        entidad: "ESCUELA_PORTADA",
+        datosRetorno: retorno,
+        metodo: "MODIFICAR",
+    });
+};
+
+/**
  * Inserta una nueva escuela en la base de datos.
  *
  * @async
@@ -205,7 +240,7 @@ const altaEscuela =async (  datos : PostEscuelasInputs)
     const {
         dni_propietario, nombre_propietario, apellido_propietario, 
         razon_social, direccion, celular, urlImagen,
-        fecha_registro, baja, public_id, rubro
+        fecha_registro, baja, public_id, rubro, public_id_portada
     } = datos;
 
     const sql : string = `INSERT INTO escuelas (
@@ -217,15 +252,17 @@ const altaEscuela =async (  datos : PostEscuelasInputs)
                     celular, 
                     urlImagen, 
                     public_id, 
+                    public_id_portada,
                     fecha_registro, 
                     baja,
                     rubro
                 ) 
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`;
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`;
 
     const valores : unknown[] = [
         dni_propietario, nombre_propietario, apellido_propietario, 
         razon_social, direccion, celular, urlImagen, public_id,
+        public_id_portada ?? null,
         fecha_registro, baja, rubro
     ];
 
@@ -488,6 +525,7 @@ export const method = {
     localizarNombreEscuela : tryCatchDatos( localizarNombreEscuela),
     obtenerLogoEscuela : tryCatchDatos( obtenerLogoEscuela),
     actualizarLogoEscuela : tryCatchDatos( actualizarLogoEscuela),
+    actualizarPortadaEscuela: tryCatchDatos(actualizarPortadaEscuela),
     modificarEscuela : tryCatchDatos( modificarEscuela),
     estadoEscuela : tryCatchDatos( estadoEscuela ),
     listadoEscuelas: tryCatchDatos( listadoEscuelas ),

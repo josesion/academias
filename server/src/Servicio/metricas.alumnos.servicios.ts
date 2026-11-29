@@ -2,7 +2,7 @@ import { tryCatchDatos } from "../utils/tryCatchBD";
 import { method as dataMetricasAlumno } from "../data/metricas.alumnos.data";
 import { method as dataFlayer } from "../data/flayer.data";
 
-import { EscuelaAlumnoRow, ClaseHoyRow, EscuelaData, InscripcionActualData, PlanEscuelaData,  HorarioClaseData, AsistenciaInscripcionRow} from "../data/metricas.alumnos.data";
+import { EscuelaAlumnoRow, EscuelaAlumnoDBRow, ClaseHoyRow, EscuelaData, InscripcionActualData, PlanEscuelaData,  HorarioClaseData, AsistenciaInscripcionRow} from "../data/metricas.alumnos.data";
 import { MetricasAlumnoSchema, MetricasAlumnosInputs,
          DataEscuelaInputs, DataEscuelaSchema,
          IdEscuelaInputs, IdEscuelaSchema,
@@ -101,7 +101,7 @@ const misAlumnosServicio = async (
 
 /**
  * Métricas principales del alumno: sus escuelas (con los datos de la
- * inscripción activa: plan, vencimiento, días restantes, % de clases y logo),
+ * inscripción activa: plan, vencimiento, días restantes, % de clases, logo y portada),
  * las clases de hoy y los flayers.
  *
  * @param {MetricasAlumnosInputs} data - Identidad autenticada y DNI opcional seleccionado.
@@ -126,7 +126,19 @@ const metricasAlumnoPrincipal = async ( data : MetricasAlumnosInputs)
     
 
     const metricasAlumnos : EscuelaAlumnoRow[] | null | undefined  = respuestaMetricas.code === 'METRICAS_ESCEULAS_ALUMNOS_LISTED'
-                             ? respuestaMetricas.data
+                             ? respuestaMetricas.data?.map((escuela: EscuelaAlumnoDBRow) => {
+                                 const { public_id, public_id_portada, ...datosEscuela } = escuela;
+                                 const urlBaseR2 = process.env.R2_PUBLIC_URL?.replace(/\/+$/, "");
+                                 return {
+                                     ...datosEscuela,
+                                     url_imagen: public_id?.startsWith("logo_escuela/") && urlBaseR2
+                                         ? `${urlBaseR2}/${public_id}`
+                                         : datosEscuela.url_imagen,
+                                     url_portada: public_id_portada && urlBaseR2
+                                         ? `${urlBaseR2}/${public_id_portada}`
+                                         : null,
+                                 };
+                             })
                              : null 
       
     const clasesHoy : ClaseHoyRow[] |  null | undefined   = respuestaClasesHoy.code === "METRICAS_CLASES_HOY_LISTED" 

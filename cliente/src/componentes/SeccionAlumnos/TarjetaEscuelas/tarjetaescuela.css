@@ -3,7 +3,7 @@
   flex-direction: column;
   width: 100%;
   max-width: 320px;
-  padding: 20px;
+  padding: var(--card-padding);
   border-radius: var(--radio-md);
   border: 1px solid var(--borde);
   background: var(--fondo-secundario);
@@ -22,6 +22,37 @@
 .tarjeta_escuela:focus-visible {
   outline: 2px solid var(--color-secundario);
   outline-offset: 2px;
+}
+
+.tarjeta_escuela_portada {
+  position: relative;
+  width: auto;
+  aspect-ratio: 16 / 5;
+  min-height: 5rem;
+  overflow: hidden;
+  margin: calc(-2px - var(--card-padding)) calc(-2px - var(--card-padding)) 0;
+  background: var(--fondo-secundario);
+  border-radius: calc(var(--radio-md) + 2px) calc(var(--radio-md) + 2px) 0 0;
+}
+
+.tarjeta_escuela_portada img {
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  display: block;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  object-fit: cover;
+}
+
+.tarjeta_escuela_portada::after {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, transparent 52%, var(--fondo-secundario) 100%),
+    linear-gradient(to right, var(--fondo-secundario) 0%, transparent 14%, transparent 86%, var(--fondo-secundario) 100%);
+  content: "";
+  pointer-events: none;
 }
 
 .tarjeta_escuela_header {

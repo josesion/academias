@@ -12,6 +12,7 @@ export interface RegistroGratuitoDatos {
   apellido_propietario: string;
   usuario: string;
   descripcion?: string;
+  portada?: File;
 }
 
 export interface RegistroGratuitoResultado {
@@ -19,12 +20,20 @@ export interface RegistroGratuitoResultado {
   id_usuario: number;
 }
 
+/** Envía los datos de registro y la portada opcional en una única solicitud multipart. */
 export const registrarEscuelaGratuita = async (
   datos: RegistroGratuitoDatos
 ): Promise<ApiResponse<RegistroGratuitoResultado>> => {
+  const { portada, ...campos } = datos;
+  const formData = new FormData();
+  Object.entries(campos).forEach(([campo, valor]) => {
+    if (valor !== undefined) formData.append(campo, String(valor));
+  });
+  if (portada) formData.append("portada", portada);
+
   return await apiFetch<RegistroGratuitoResultado>(`${PAGINA}api/registro-escuela-gratuita`, {
     method: "POST",
-    body: datos,
+    body: formData,
   });
 };
 

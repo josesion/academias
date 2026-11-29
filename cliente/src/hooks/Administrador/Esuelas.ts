@@ -34,6 +34,7 @@ export const EscuelasLogica = (config: EscuelasProps) => {
     const [state, dispatch] = useReducer(EscuelasReducer, initialEscuelas());
     const { imagen } = state;
     const { urlVistaPrevia } = imagen;
+    const { urlVistaPrevia: urlPortadaVistaPrevia } = state.portada;
 
     /* ======================================================================
        1. FORMULARIO (POST / PUT)
@@ -52,7 +53,7 @@ export const EscuelasLogica = (config: EscuelasProps) => {
     };
 
     // Guarda lo que se escribe en cada input del formulario
-    const cachearFormulario = (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const cachearFormulario = (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
         const { value, name } = event.target;
 
         dispatch({
@@ -90,6 +91,33 @@ export const EscuelasLogica = (config: EscuelasProps) => {
         }
     };
 
+    /** Valida una portada opcional y conserva su vista previa en el estado del formulario. */
+    const handleCambioPortada = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const archivo = e.target.files?.[0] || null;
+
+        if (!archivo) {
+            dispatch({ type: "SET_PORTADA", payload: null });
+            return;
+        }
+
+        if (!["image/jpeg", "image/png", "image/webp"].includes(archivo.type)) {
+            dispatch({ type: "SET_PORTADA", payload: null });
+            dispatch({ type: "ERROR_GENERICO", payload: "La portada debe ser JPEG, PNG o WebP." });
+            e.target.value = "";
+            return;
+        }
+
+        if (archivo.size > 2 * 1024 * 1024) {
+            dispatch({ type: "SET_PORTADA", payload: null });
+            dispatch({ type: "ERROR_GENERICO", payload: "La portada no puede superar los 2 MB." });
+            e.target.value = "";
+            return;
+        }
+
+        dispatch({ type: "ERROR_GENERICO", payload: null });
+        dispatch({ type: "SET_PORTADA", payload: archivo });
+    };
+
     // Libera de memoria la URL temporal de la vista previa cuando cambia
     useEffect(() => {
         return () => {
@@ -97,8 +125,11 @@ export const EscuelasLogica = (config: EscuelasProps) => {
             if (urlVistaPrevia && urlVistaPrevia.startsWith("blob:")) {
                 URL.revokeObjectURL(urlVistaPrevia);
             }
+            if (urlPortadaVistaPrevia && urlPortadaVistaPrevia.startsWith("blob:")) {
+                URL.revokeObjectURL(urlPortadaVistaPrevia);
+            }
         };
-    }, [urlVistaPrevia]);
+    }, [urlVistaPrevia, urlPortadaVistaPrevia]);
 
     // ---------- Llamadas al servicio (POST / PUT) ----------
 
@@ -113,6 +144,7 @@ export const EscuelasLogica = (config: EscuelasProps) => {
         const direccion = state.formulario.direccion.value.trim();
         const celular = state.formulario.celular.value.trim();
         const logo = state.imagen.imagen; // File o null
+        const portada = state.portada.imagen;
 
         // 2. Validaciones obligatorias
         if (!dni || !nombre || !apellido || !razonSocial || !direccion || !celular) {
@@ -139,7 +171,8 @@ export const EscuelasLogica = (config: EscuelasProps) => {
             direccion: direccion,
             celular: celular,
             rubro: state.formulario.rubro.value === "gym" ? "gym" : "baile",
-            imagen: logo
+            imagen: logo,
+            portada,
         };
 
         try {
@@ -159,6 +192,7 @@ export const EscuelasLogica = (config: EscuelasProps) => {
                 resultPostEscuelas.code === "FORMATO_IMAGEN_INVALIDO" ||
                 resultPostEscuelas.code === "TAMANO_IMAGEN_INVALIDO" ||
                 resultPostEscuelas.code === "ERROR_SUBIR_IMAGEN" ||
+                resultPostEscuelas.code === "ERROR_SUBIR_PORTADA" ||
                 resultPostEscuelas.code === "DNI_RAZON_SOCIAL_EXISTENTE"
             ) {
                 dispatch({ type: "ERROR_GENERICO", payload: resultPostEscuelas.message });
@@ -380,6 +414,7 @@ export const EscuelasLogica = (config: EscuelasProps) => {
         cachearFormulario,
         cacharFormularioPut,
         handleCambioImagen,
+        handleCambioPortada,
         handlePostEscuelas,
         handlePutEscuelas,
 

@@ -110,6 +110,105 @@
   color: var(--texto-secundario);
 }
 
+/* ---------- Edición independiente de portada ---------- */
+
+.perfil_portada_seccion {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  background: var(--fondo-secundario);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-lg);
+  box-shadow: var(--sombra-sm);
+}
+
+.perfil_portada_encabezado h2 {
+  margin: 0 0 6px;
+  font-family: var(--fuente-titulos);
+  font-size: var(--texto-lg);
+  font-weight: var(--peso-semi-negrita);
+  color: var(--texto-secundario);
+}
+
+.perfil_portada_encabezado p,
+.perfil_portada_ayuda {
+  margin: 0;
+  font-size: var(--texto-sm);
+  line-height: var(--linea-texto);
+  color: var(--texto-secundario);
+}
+
+.perfil_portada_marco {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 16 / 6;
+  overflow: hidden;
+  background: var(--fondo-secundario);
+  border-radius: var(--radio-md);
+}
+
+.perfil_portada_imagen {
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  object-fit: cover;
+}
+
+.perfil_portada_marco::after {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, transparent 52%, var(--fondo-secundario) 100%),
+    linear-gradient(to right, var(--fondo-secundario) 0%, transparent 14%, transparent 86%, var(--fondo-secundario) 100%);
+  content: "";
+  pointer-events: none;
+}
+
+.perfil_portada_vacia {
+  padding: 16px;
+  font-size: var(--texto-sm);
+  color: var(--texto-deshabilitado);
+  text-align: center;
+}
+
+.perfil_portada_controles {
+  display: grid;
+  gap: 16px;
+  align-items: end;
+}
+
+.perfil_portada_acciones button {
+  width: 100%;
+  min-height: 44px;
+}
+
+.perfil_portada_mensaje {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--borde);
+  border-left-width: 3px;
+  border-radius: var(--radio-sm);
+  font-size: var(--texto-sm);
+  line-height: var(--linea-texto);
+}
+
+.perfil_portada_mensaje--error {
+  color: var(--texto-principal);
+  border-left-color: var(--color-error);
+  background: var(--fondo-error-suave);
+}
+
+.perfil_portada_mensaje--exito {
+  color: var(--texto-principal);
+  border-left-color: var(--color-exito);
+  background: var(--fondo-exito-suave);
+}
+
 /* ---------- Alertas globales (carga inicial) ----------
    El texto va en --texto-principal y el color semántico en el borde
    izquierdo: mejor contraste que texto salvia/rojo sobre fondo tintado,
@@ -192,6 +291,10 @@
 
   .perfil_encabezado {
     padding-bottom: 16px;
+  }
+
+  .perfil_portada_seccion {
+    padding: 18px;
   }
 
   /* El botón de la alerta ocupa todo el ancho: más fácil de tocar */

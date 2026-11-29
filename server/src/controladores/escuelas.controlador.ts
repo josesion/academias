@@ -15,18 +15,45 @@ const ping = async(__req: Request, __res: Response) => {
 
 };
 
+/**
+ * Crea una escuela desde el panel administrativo y adapta los archivos
+ * multipart al contrato del Servicio; el logo sigue siendo obligatorio.
+ *
+ * @async
+ * @function crearEscuela
+ * @param req - Petición multipart con los datos, el logo `imagen` y `portada` opcional.
+ * @param res - Respuesta HTTP de Express.
+ * @returns {Promise<void>} Resuelve cuando el Servicio responde.
+ * @example
+ * await handleControladores(res, data, serviciosEscuelas.crearEscuela, MAPA_POST_ESCUELA);
+ */
 const crearEscuela = async (req: Request, res: Response) =>{
+    const archivos = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
+    const archivoImagen = archivos?.imagen?.[0];
+    const archivoPortada = archivos?.portada?.[0];
 
-    if (!req.file) {
+    if (!archivoImagen) {
         return 
     };  
 
-    const dataImagen = {
-        buffer: req.file.buffer,
-        tipo: req.file.mimetype,
-        size: req.file.size,
-        nombre: req.file.originalname,
-    };
+    /**
+     * Convierte un archivo de Multer al formato que consume el Servicio.
+     *
+     * @function mapearArchivo
+     * @param archivo - Archivo multipart en memoria.
+     * @returns Buffer, MIME, tamaño y nombre original del archivo.
+     * @example
+     * const imagen = mapearArchivo(archivoImagen);
+     */
+    const mapearArchivo = (archivo: Express.Multer.File) => ({
+        buffer: archivo.buffer,
+        tipo: archivo.mimetype,
+        size: archivo.size,
+        nombre: archivo.originalname,
+    });
+
+    const dataImagen = mapearArchivo(archivoImagen);
+    const dataPortada = archivoPortada ? mapearArchivo(archivoPortada) : undefined;
 
     const dataEscuela = {
         dni_propietario: req.body.dni_propietario,
@@ -45,6 +72,7 @@ const crearEscuela = async (req: Request, res: Response) =>{
 
     const data : EscuelaPost = {
         imagen : dataImagen,
+        portada: dataPortada,
         escuela : dataEscuela,
     }
 

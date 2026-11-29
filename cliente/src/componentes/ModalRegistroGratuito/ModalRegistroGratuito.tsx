@@ -81,6 +81,7 @@ export const ModalRegistroGratuito = ({
   onCerrar,
 }: ModalRegistroGratuitoProps) => {
   const [form, setForm] = useState<FormularioRegistro>(estadoInicial);
+  const [portada, setPortada] = useState<{ archivo: File; urlVistaPrevia: string } | null>(null);
   const [errorLocal, setErrorLocal] = useState("");
   const [mostrarExito, setMostrarExito] = useState(false);
   const { refDialog } = useModalAccesible({ abierto, onCerrar });
@@ -94,9 +95,16 @@ export const ModalRegistroGratuito = ({
   useEffect(() => {
     if (!abierto) {
       setForm(estadoInicial);
+      setPortada(null);
       setErrorLocal("");
     }
   }, [abierto]);
+
+  useEffect(() => {
+    return () => {
+      if (portada?.urlVistaPrevia) URL.revokeObjectURL(portada.urlVistaPrevia);
+    };
+  }, [portada]);
 
   const puedeEnviar = useMemo(() => {
     if (cargando) return false;
@@ -122,6 +130,33 @@ export const ModalRegistroGratuito = ({
       setErrorLocal("");
     };
 
+  /** Valida el archivo opcional y conserva una URL temporal para la vista previa. */
+  const onChangePortada = (e: ChangeEvent<HTMLInputElement>) => {
+    const archivo = e.target.files?.[0] ?? null;
+    if (!archivo) {
+      setPortada(null);
+      setErrorLocal("");
+      return;
+    }
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(archivo.type)) {
+      setPortada(null);
+      setErrorLocal("La portada debe ser JPEG, PNG o WebP.");
+      e.currentTarget.value = "";
+      return;
+    }
+
+    if (archivo.size > 2 * 1024 * 1024) {
+      setPortada(null);
+      setErrorLocal("La portada no puede superar los 2 MB.");
+      e.currentTarget.value = "";
+      return;
+    }
+
+    setPortada({ archivo, urlVistaPrevia: URL.createObjectURL(archivo) });
+    setErrorLocal("");
+  };
+
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!puedeEnviar) return;
@@ -145,6 +180,7 @@ export const ModalRegistroGratuito = ({
       apellido_propietario: form.apellido_propietario.trim(),
       usuario: form.usuario.trim(),
       descripcion: form.descripcion.trim() || undefined,
+      portada: portada?.archivo,
     });
     if (res.ok) {
       setMostrarExito(true);
@@ -283,6 +319,32 @@ export const ModalRegistroGratuito = ({
                   </div>
                 </div>
               </fieldset>
+
+              <div className="modal-registro-portada">
+                <div className="modal-registro-campo">
+                  <label htmlFor={id("portada")}>Portada (opcional)</label>
+                  <input
+                    id={id("portada")}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                    onChange={onChangePortada}
+                    aria-describedby={id("portada-hint")}
+                  />
+                  <small id={id("portada-hint")} className="modal-registro-hint">
+                    JPEG, PNG o WebP · hasta 2 MB. Podés crear la escuela sin portada.
+                  </small>
+                </div>
+                <figure className="modal-registro-portada-vista" aria-live="polite">
+                  {portada ? (
+                    <img
+                      src={portada.urlVistaPrevia}
+                      alt="Vista previa de la portada de la escuela"
+                    />
+                  ) : (
+                    <span>Vista previa de portada</span>
+                  )}
+                </figure>
+              </div>
 
               <fieldset className="modal-registro-grupo">
                 <legend>Responsable y acceso</legend>

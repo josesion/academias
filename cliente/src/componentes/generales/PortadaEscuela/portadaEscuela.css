@@ -1,0 +1,26 @@
+.portada_escuela {
+  position: relative;
+  overflow: hidden;
+}
+
+.portada_escuela_imagen {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.portada_escuela_imagen_cargando {
+  visibility: hidden;
+}
+
+.portada_escuela_cargando {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--fondo-secundario);
+}

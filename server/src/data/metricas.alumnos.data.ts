@@ -17,6 +17,8 @@ export interface EscuelaAlumnoRow {
   estado_en_escuela: string;
   /** Logo de la escuela (R2). `null` si la escuela nunca lo cargó o lo tiene vacío. */
   url_imagen: string | null;
+  /** Portada de la escuela (R2). `null` si la escuela nunca la cargó o la tiene vacía. */
+  url_portada: string | null;
   /** Inscripción ACTIVA del alumno en esa escuela. `null` si no tiene ninguna. */
   id_inscripcion: number | null;
   /** Estado de la inscripción activa. `null` si el alumno no tiene inscripción activa. */
@@ -35,6 +37,11 @@ export interface EscuelaAlumnoRow {
   clases_asistidas: number | null;
   /** Porcentaje de clases del plan que ya consumió. */
   porcentaje_clases_asistidas: number | null;
+}
+
+export interface EscuelaAlumnoDBRow extends Omit<EscuelaAlumnoRow, "url_portada"> {
+  public_id: string | null;
+  public_id_portada: string | null;
 }
 
 export interface AlumnoTutorRow {
@@ -137,7 +144,7 @@ const verificarAlumnoPertenece = async (
 /**
  * Devuelve las escuelas en las que el alumno está anotado, con los datos de
  * su inscripción ACTIVA (`estado = 'activos'`): plan, vencimiento, días que
- * faltan y porcentaje de clases consumidas, más el logo de la escuela.
+ * faltan y porcentaje de clases consumidas, más el logo y la portada.
  *
  * - La inscripción activa se resuelve con `ROW_NUMBER() OVER (PARTITION BY
  *   id_escuela ORDER BY fecha_inicio DESC)`: si el alumno tuviera más de una
@@ -148,15 +155,15 @@ const verificarAlumnoPertenece = async (
  *   plan en `null`.
  * - Las clases se cuentan con `estado = 'presente'`, que es el único estado
  *   que consume clase de la inscripción (ver `consultas.data/asistencias.sql`).
- * - `NULLIF(e.urlImagen, '')` deja el logo en `null` cuando la escuela no lo
- *   tiene cargado (columna vacía o `NULL`).
+ * - `NULLIF` deja ambas imágenes en `null` cuando la escuela no las tiene
+ *   cargadas (columna vacía o `NULL`).
  *
  * @param {number} dni_alumno - DNI del alumno.
  * @returns {Promise<TipadoData<EscuelaAlumnoRow[]>>} schools con los datos del
  * plan de la inscripción activa.
  */
 const obtenerEscuelasPorAlumno = async ( dni_alumno : number)
-:Promise<TipadoData<EscuelaAlumnoRow[]>> =>{
+:Promise<TipadoData<EscuelaAlumnoDBRow[]>> =>{
 
     const sql : string = `SELECT 
                                 e.id_escuela,
@@ -167,6 +174,8 @@ const obtenerEscuelasPorAlumno = async ( dni_alumno : number)
                                 e.nombre_propietario,
                                 e.apellido_propietario,
                                 NULLIF(e.urlImagen, '') AS url_imagen,
+                                NULLIF(e.public_id, '') AS public_id,
+                                NULLIF(e.public_id_portada, '') AS public_id_portada,
                                 ae.fecha_alta_escuela,
                                 ae.estado AS estado_en_escuela,
                                 i.id_inscripcion,
@@ -221,7 +230,7 @@ const obtenerEscuelasPorAlumno = async ( dni_alumno : number)
 
     const valor : unknown[] = [ dni_alumno, dni_alumno ];
     
-    return await listarEntidadSinPaginacion({
+    return await listarEntidadSinPaginacion<EscuelaAlumnoDBRow>({
         slqListado : sql,
         valores    : valor,
         entidad    : "METRICAS_ESCEULAS_ALUMNOS",

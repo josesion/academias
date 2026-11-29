@@ -8,7 +8,7 @@ import { method as servicioUsuario } from "../Servicio/usuario.servicio";
 
 import { MAPA_OBTENER_PERFIL, MAPA_MODIFICAR_PERFIL,
          MAPA_ESCUELA_PERFIL, MAPA_ESCUELA_LOGO_ACTUALIZADO, MAPA_ESCUELA_LOGO_QUITADO,
-         MAPA_MODIFICAR_ESCUELA_PERFIL
+         MAPA_ESCUELA_PORTADA_ACTUALIZADA, MAPA_MODIFICAR_ESCUELA_PERFIL
 } from "../respuestas/usuario";
 
 
@@ -120,6 +120,35 @@ const actualizarLogoEscuela = async (req: Request, res: Response) => {
 };
 
 /**
+ * Sube o reemplaza la portada de la escuela del usuario autenticado.
+ *
+ * El archivo proviene del campo multipart `portada`; los identificadores se
+ * obtienen exclusivamente del token.
+ *
+ * @param req - Objeto de solicitud HTTP con el archivo y los ids del token.
+ * @param res - Objeto de respuesta HTTP.
+ * @returns {Promise<void>} Resuelve tras enviar la respuesta HTTP.
+ */
+const actualizarPortadaEscuela = async (req: Request, res: Response) => {
+    const archivo = req.file
+        ? {
+            buffer: req.file.buffer,
+            tipo: req.file.mimetype,
+            size: req.file.size,
+            nombre: req.file.originalname,
+        }
+        : undefined;
+
+    const data = {
+        id_escuela: req.usuario!.id_escuela,
+        usuario_id: req.usuario!.id,
+        archivo,
+    };
+
+    await handleControladores(res, data, servicioUsuario.actualizarPortadaEscuela, MAPA_ESCUELA_PORTADA_ACTUALIZADA);
+};
+
+/**
  * Controlador para quitar el logo de la escuela
  * (`DELETE /api/usuario_perfil/escuela/logo`, spec 051).
  *
@@ -169,6 +198,7 @@ export const method = {
     obtenerMiPerfil   : tryCatch( obtenerMiPerfil ),
     obtenerEscuelaPerfil : tryCatch( obtenerEscuelaPerfil ),
     actualizarLogoEscuela : tryCatch( actualizarLogoEscuela ),
+    actualizarPortadaEscuela : tryCatch( actualizarPortadaEscuela ),
     quitarLogoEscuela : tryCatch( quitarLogoEscuela ),
     modificarDatosEscuelaPerfil : tryCatch( modificarDatosEscuelaPerfil ),
 

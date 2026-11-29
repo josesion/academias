@@ -18,6 +18,10 @@ const ERRORES_IMAGEN = {
     "ERROR_SUBIR_IMAGEN": {
         status: CodigoEstadoHTTP.ERROR_INTERNO_SERVIDOR,
         msg: "No se pudo subir la imagen a Cloudflare R2."
+    },
+    "ERROR_SUBIR_PORTADA": {
+        status: CodigoEstadoHTTP.ERROR_INTERNO_SERVIDOR,
+        msg: "No se pudo subir la portada a Cloudflare R2."
     }
 } as const;
 

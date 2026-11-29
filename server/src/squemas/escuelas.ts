@@ -9,6 +9,7 @@ const EscuelaBaseSchema = z.object({
     direccion: z.string().min(1, "La dirección es requerida").max(100),
     celular: z.string().min(1, "El celular es requerido").max(20),
     urlImagen: z.string().url("Debe ser una URL válida").optional().or(z.literal("")),
+    public_id_portada: z.string().max(255, "El identificador de portada no puede superar los 255 caracteres").nullable().optional(),
     fecha_registro: z.string().optional(),
     baja: z.string().default("activos"),
     /**

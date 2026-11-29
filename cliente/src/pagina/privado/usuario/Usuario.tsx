@@ -11,7 +11,9 @@ import { InscripcionRapida } from "../../../componentes/Inscripciones/Inscripcio
 import { PanelClima } from "../../../componentes/PanelClima/PanelClima";
 import { Boton } from "../../../componentes/generales/Boton/Boton";
 import { ListadoInscripcionesDashboard } from "../../../componentes/ListadoInscripcionesDashboard/ListadoInscripcionesDashboard";
+import { PortadaEscuela } from "../../../componentes/generales/PortadaEscuela/PortadaEscuela";
 import { metricasUsuarioSeting } from "../../../hookNegocios/metricasUsuarios";
+import { useAbmDatosEscuela } from "../../../hookNegocios/abmDatosEscuela";
 import { diasHastaVencimiento } from "../../../utils/fecha";
 import { useEstadoCajaDashboard } from "../../../hooks/dashboard/useEstadoCajaDashboard";
 
@@ -24,7 +26,17 @@ export const UsuarioPage = () => {
   const historialId = useId();
 
   const { state, rolTipo, refrescarAsistencia } = metricasUsuarioSeting();
+  const { datos: datosEscuela } = useAbmDatosEscuela();
   const { rol } = useContext(RutasProtegidasContext);
+  const [logoFallido, setLogoFallido] = useState(false);
+  const nombreEscuela = datosEscuela?.razon_social || rol?.razon_social || "la escuela";
+  const inicialesEscuela = nombreEscuela
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((parte) => parte[0]?.toUpperCase())
+    .join("") || "ES";
 
   // Saludo personalizado con nombre, escuela y fecha actual
   const fechaActual = new Intl.DateTimeFormat("es-ES", {
@@ -54,6 +66,10 @@ export const UsuarioPage = () => {
     state.carga.vencimiento,
     state.error.vencimiento,
   ]);
+
+  useEffect(() => {
+    setLogoFallido(false);
+  }, [datosEscuela?.urlImagen]);
 
   // La alerta solo está montada cuando hay fecha de vencimiento; `alertaVisible`
   // también se activa durante la carga o el error, así que se combinan ambos.
@@ -92,24 +108,47 @@ export const UsuarioPage = () => {
         </div>
       )}
 
-      {/* Encabezado: títulos + acción a la izquierda, clima a la derecha */}
+      <PortadaEscuela
+        url={datosEscuela?.urlPortada}
+        className="usuario_portada"
+        loading="eager"
+        mostrarFallback={false}
+      />
+
+      {/* Encabezado: logo y títulos, acciones rápidas y clima */}
       <header className="usuario_encabezado">
         <div className="usuario_encabezado_principal">
-          <div className="usuario_encabezado_titulos">
-            <span className="usuario_encabezado_etiqueta">Principal</span>
+          <div className="usuario_encabezado_identidad">
+            <div className="usuario_logo_escuela">
+              {datosEscuela?.urlImagen && !logoFallido ? (
+                <img
+                  src={datosEscuela.urlImagen}
+                  alt={`Logo de ${nombreEscuela}`}
+                  onError={() => setLogoFallido(true)}
+                />
+              ) : (
+                <span aria-label={`Logo de ${nombreEscuela} no disponible`}>
+                  {inicialesEscuela}
+                </span>
+              )}
+            </div>
 
-            {rol?.usuario && rol?.razon_social && (
-              <p className="usuario_saludo">
-                Hola, {rol.usuario} — Bienvenido a {rol.razon_social} •{" "}
-                {fechaActual}
-              </p>
-            )}
+            <div className="usuario_encabezado_titulos">
+              <span className="usuario_encabezado_etiqueta">Principal</span>
 
-            <h1 ref={refTitulo} tabIndex={-1}>
-              Panel de la academia
-            </h1>
+              {rol?.usuario && rol?.razon_social && (
+                <p className="usuario_saludo">
+                  Hola, {rol.usuario} — Bienvenido a {rol.razon_social} •{" "}
+                  {fechaActual}
+                </p>
+              )}
 
-            <p>Alumnos, asistencia y actividad reciente de tu escuela.</p>
+              <h1 ref={refTitulo} tabIndex={-1}>
+                Panel de la academia
+              </h1>
+
+              <p>Alumnos, asistencia y actividad reciente de tu escuela.</p>
+            </div>
           </div>
 
           <div className="usuario_encabezado_botones">

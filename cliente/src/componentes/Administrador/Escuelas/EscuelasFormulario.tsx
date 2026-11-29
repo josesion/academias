@@ -46,11 +46,13 @@ interface PropsFormEscuelas {
   cambioImagen: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onCerrar: () => void;
   cachearFormulario: (
-    event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
+    event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
   ) => void;
   metodo: "POST" | "PUT" | null;
   formulario: FormularioEscuelaTipado;
   imagen: ImagenFormularioTipado;
+  portada: ImagenFormularioTipado;
+  cambioPortada: (e: React.ChangeEvent<HTMLInputElement>) => void;
   error: string | null;
   carga: boolean;
 }
@@ -65,11 +67,14 @@ export const FormularioEscuelas = (data: PropsFormEscuelas) => {
     putEscuelas,
     onCerrar,
     imagen,
+    portada,
     cambioImagen,
+    cambioPortada,
     cachearFormulario,
   } = data;
 
   const { urlVistaPrevia } = imagen;
+  const { urlVistaPrevia: urlPortadaVistaPrevia } = portada;
 
   return (
     <form action="" className="form-escuela">
@@ -204,6 +209,39 @@ export const FormularioEscuelas = (data: PropsFormEscuelas) => {
           </figcaption>
         </figure>
       </div>
+
+      {metodo === "POST" && (
+        <div className="form-escuela__grupo form-escuela__grupo--portada">
+          <div className="form-escuela__portada-input">
+            <Inputs
+              type="file"
+              label="Portada (opcional)"
+              name="portada"
+              accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+              onChange={cambioPortada}
+              readonly={false}
+              hint="JPEG, PNG o WebP · hasta 2 MB."
+            />
+          </div>
+
+          <figure className="form-escuela__portada-panel" aria-live="polite">
+            <div className="form-escuela__portada-marco">
+              {urlPortadaVistaPrevia ? (
+                <img
+                  src={urlPortadaVistaPrevia}
+                  alt="Vista previa de la portada de la academia"
+                  className="form-escuela__portada-img"
+                />
+              ) : (
+                <span className="form-escuela__portada-vacia">Sin portada</span>
+              )}
+            </div>
+            <figcaption className="form-escuela__portada-leyenda">
+              {urlPortadaVistaPrevia ? "Vista previa" : "Opcional"}
+            </figcaption>
+          </figure>
+        </div>
+      )}
 
       <div className="form-escuela__acciones">
         <Boton

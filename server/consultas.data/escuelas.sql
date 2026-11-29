@@ -17,6 +17,7 @@ CREATE TABLE escuelas (
     rubro VARCHAR(20) NOT NULL DEFAULT 'baile',
     urlImagen VARCHAR(255) DEFAULT NULL,
     public_id VARCHAR(255) DEFAULT NULL,
+    public_id_portada VARCHAR(255) DEFAULT NULL,
     descripcion TEXT
 );
 
