@@ -34,6 +34,26 @@ export const registroAlumno = async( parametro : TipadoAlumnos.RegistroResquest 
     });
 }
 
+/** Consulta si el correo pertenece a una cuenta existente y devuelve solo el resumen permitido. */
+export const consultarCuentaExistente = async (
+    parametros: TipadoAlumnos.ConsultaCuentaExistenteRequest
+): Promise<ApiResponse<TipadoAlumnos.ConsultaCuentaExistenteResultado>> => {
+    return await apiFetch(`${PAGINA}api/consultar_alumno_existente`, {
+        method: "POST",
+        body: parametros
+    });
+};
+
+/** Vincula una cuenta ya existente a la academia autenticada. */
+export const vincularCuentaExistente = async (
+    parametros: TipadoAlumnos.VincularCuentaExistenteRequest
+): Promise<ApiResponse<TipadoAlumnos.VincularCuentaExistenteResultado>> => {
+    return await apiFetch(`${PAGINA}api/vincular_alumno_existente`, {
+        method: "POST",
+        body: parametros
+    });
+};
+
 /**
  * Modifica los datos de un alumno existente mediante el DNI de la ruta.
  */

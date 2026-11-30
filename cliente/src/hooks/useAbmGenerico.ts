@@ -99,11 +99,12 @@ export const useAbmGenerico = <TData>( config : AbmConfig) =>{
 
 // -------------------------------- Manejadores de Modales y Acciones Principales ---------------------------------- 
       
-/** Manejador para abrir el modal de Alta. Resetea formData y setea el tipo de formulario. */
-    const handleAgragar = ( ) =>{
-            setFormData({            
-                ... config.inicialFormData,
-            });
+	/** Manejador para abrir el modal de Alta, con valores iniciales opcionales. */
+	    const handleAgragar = (datosIniciales: Record<string, unknown> = {}) =>{
+	            setFormData({            
+	                ... config.inicialFormData,
+	                ...datosIniciales,
+	            });
             setModal( true );
             setTipoFormulario("alta");
 

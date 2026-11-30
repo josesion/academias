@@ -41,6 +41,7 @@ export const historialSchema = z.object({
         "MODIFICAR",
         "ELIMINAR",
         "RESTAURAR",
+        "VINCULAR",
         "ANULACION",  
         "ABRIR",
         "CERRAR",

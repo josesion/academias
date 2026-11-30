@@ -1,6 +1,7 @@
 import { tryCatchDatos } from "../utils/tryCatchBD";
 import { method as dataAlumno } from "../data/alumno.data";
 import { method as dataEscuela } from "../data/escuela.data";
+import { method as dataTutor } from "../data/tutores.data";
 import { registroHistorial } from "../utils/postHistorial";
 import {
     enviarCorreoEnBackground,
@@ -14,11 +15,14 @@ import {
 import {CrearAlumnoSchema, AlumnosInputs,
         ModificarAlumnoSchema, ModificarAlumnoInputs,
         listaAlumnosSchema, ListaAlumnoInputs,
-        EliminarAlumnoEscuelaSchema, EliminarAlumnoInputs,
+        EliminarAlumnoEscuelaSchema, EliminarAlumnoInputs,
         ListaAlumnoSinPaginacionInputs, listaAlumnoSinPaginacionSchema,
+        ConsultarCuentaExistenteSchema, ConsultaCuentaExistenteInputs,
+        VincularCuentaExistenteSchema, VincularCuentaExistenteInputs,
 } from "../squemas/alumno";
 
-import type { RetornoRegistroAlumno , RetornoModAlumno, DataAlumnosListado ,DataAlumnosListadoSinPag} from "../tipados/alumno.data";
+import { ConsultarTutorExistenteSchema, VincularMenorExistenteSchema } from "../squemas/tutores";
+import type { RetornoRegistroAlumno , RetornoModAlumno, DataAlumnosListado ,DataAlumnosListadoSinPag, ConsultaCuentaExistenteResultado, RetornoVincularAlumnoExistente} from "../tipados/alumno.data";
 import { type HistorialInputs } from "../squemas/historial";
 import { TipadoData } from "../tipados/tipado.data";
 
@@ -54,6 +58,189 @@ function generarDniInterno(email: string): string {
     return dniInterno.toString();
 }
 
+/** Consulta una cuenta existente y adapta el resultado al resumen mínimo del alta. */
+const consultarCuentaExistente = async (
+    data: ConsultaCuentaExistenteInputs
+): Promise<TipadoData<ConsultaCuentaExistenteResultado>> => {
+    const consulta = ConsultarCuentaExistenteSchema.parse(data);
+    if (consulta.tipoAlta === "menor") {
+        ConsultarTutorExistenteSchema.parse({ email: consulta.email });
+    }
+
+    if (consulta.tipoAlta === "adulto") {
+        const alumnos = await dataAlumno.consultarAlumnoCuentaPorEmail(
+            consulta.email,
+            consulta.id_escuela
+        );
+
+        if (alumnos.length > 1) {
+            return {
+                error: true,
+                message: "Hay más de una cuenta asociada a ese correo. Verificá el correo ingresado.",
+                code: "CUENTA_EMAIL_AMBIGUO"
+            };
+        }
+
+        const alumno = alumnos[0];
+        const perfilAcademia = alumno?.ya_vinculado
+            ? await dataEscuela.obtenerLogoEscuela(consulta.id_escuela)
+            : null;
+        const datosAcademia = perfilAcademia?.code === "ESCUELA_PERFIL_EXISTE" && perfilAcademia.data
+            ? {
+                nombre: perfilAcademia.data.razon_social,
+                direccion: perfilAcademia.data.direccion,
+                telefono: perfilAcademia.data.celular
+            }
+            : undefined;
+
+        return {
+            error: false,
+            message: "Consulta de cuenta completada.",
+            code: "CONSULTA_CUENTA_EXISTENTE_OK",
+            data: alumno
+                ? {
+                    tipo: "alumno_existente",
+                    nombre: alumno.nombre,
+                    apellidoInicial: alumno.apellido_inicial,
+                    pinUltimosDigitos: alumno.pin_ultimos_digitos,
+                    yaVinculado: Boolean(alumno.ya_vinculado),
+                    ...(datosAcademia ? { academia: datosAcademia } : {})
+                }
+                : { tipo: "nuevo" }
+        };
+    }
+
+    const resultadoTutor = await dataTutor.consultarTutorCuentaPorEmail(
+        consulta.email,
+        consulta.id_escuela
+    );
+
+    if (resultadoTutor.ambiguo === true) {
+        return {
+            error: true,
+            message: "Hay más de una cuenta asociada a ese correo. Verificá el correo ingresado.",
+            code: "CUENTA_EMAIL_AMBIGUO"
+        };
+    }
+
+    if (resultadoTutor.ambiguo === false && resultadoTutor.tutor) {
+        return {
+            error: false,
+            message: "Consulta de cuenta completada.",
+            code: "CONSULTA_CUENTA_EXISTENTE_OK",
+            data: {
+                tipo: "tutor_existente",
+                nombre: resultadoTutor.tutor.nombre,
+                apellidoInicial: resultadoTutor.tutor.apellido_inicial,
+                menores: resultadoTutor.tutor.menores.map((menor: any) => ({
+                    id: String(menor.dni_alumno),
+                    nombre: menor.nombre,
+                    yaVinculado: Boolean(menor.ya_vinculado)
+                }))
+            }
+        };
+    }
+
+    if (resultadoTutor.ambiguo === false && resultadoTutor.tutor === undefined) {
+        return {
+            error: false,
+            message: "Consulta de cuenta completada.",
+            code: "CONSULTA_CUENTA_EXISTENTE_OK",
+            data: { tipo: "nuevo" }
+        };
+    }
+
+    return {
+        error: true,
+        message: "Error en el servidor , intentar nuevamente.",
+        code: "ERROR_SERVIDOR"
+    };
+};
+
+/** Vincula una cuenta existente a la academia autenticada y registra la acción nueva. */
+const vincularCuentaExistente = async (
+    data: VincularCuentaExistenteInputs
+): Promise<TipadoData<RetornoVincularAlumnoExistente>> => {
+    const vinculo = VincularCuentaExistenteSchema.parse(data);
+    let idAlumno = vinculo.id_alumno;
+
+    if (vinculo.tipoAlta === "menor") {
+        const datosMenor = VincularMenorExistenteSchema.parse({
+            email: vinculo.email,
+            id_alumno: idAlumno
+        });
+        idAlumno = datosMenor.id_alumno;
+    }
+
+    const resultado = await dataAlumno.vincularAlumnoExistente({
+        ...vinculo,
+        id_alumno: idAlumno
+    });
+
+    if (resultado.error) {
+        const errores: Record<string, string> = {
+            ACADEMIA_NO_ENCONTRADA: "No se encontró la academia de destino. Actualizá la sesión e intentá nuevamente.",
+            CUENTA_NO_ENCONTRADA: "No se encontró una cuenta compatible con ese correo.",
+            CUENTA_EMAIL_AMBIGUO: "Hay más de una cuenta asociada a ese correo. Verificá el correo ingresado.",
+            MENOR_NO_ASOCIADO_TUTOR: "El menor seleccionado no pertenece a la cuenta del tutor.",
+            PIN_ASISTENCIA_EN_USO: "No se puede vincular porque el PIN de asistencia ya está usado en esta academia. Contactá al soporte para resolverlo sin cambiar el PIN."
+        };
+        const codigo = resultado.message in errores ? resultado.message : "ERROR_TRANSACCION";
+        return {
+            error: true,
+            message: errores[codigo] || "No se pudo completar el vínculo. Intentá nuevamente.",
+            code: codigo
+        };
+    }
+
+    const alumnoVinculado = resultado.data;
+    if (!alumnoVinculado) {
+        return {
+            error: true,
+            message: "No se pudo completar el vínculo. Intentá nuevamente.",
+            code: "ERROR_TRANSACCION"
+        };
+    }
+
+    if (alumnoVinculado.estado === "vinculado") {
+        const datosHistorial: HistorialInputs = {
+            id_escuela: vinculo.id_escuela,
+            id_usuario: vinculo.id_usuario,
+            modulo: "ALUMNOS",
+            accion: "VINCULAR",
+            id_registro: Number(alumnoVinculado.dni_alumno),
+            descripcion: "Se vinculó un alumno existente a la academia.",
+            datos: {
+                dni_alumno: alumnoVinculado.dni_alumno,
+                tipoAlta: vinculo.tipoAlta
+            }
+        };
+        await registroHistorial(datosHistorial);
+
+        return {
+            error: false,
+            message: "El alumno se vinculó correctamente a esta academia.",
+            code: "ALUMNO_VINCULADO_OK",
+            data: { id: alumnoVinculado.dni_alumno, nombre: alumnoVinculado.nombre }
+        };
+    }
+
+    if (alumnoVinculado.estado === "ya_vinculado") {
+        return {
+            error: false,
+            message: "El alumno ya estaba vinculado a esta academia.",
+            code: "ALUMNO_YA_VINCULADO_OK",
+            data: { id: alumnoVinculado.dni_alumno, nombre: alumnoVinculado.nombre }
+        };
+    }
+
+    return {
+        error: true,
+        message: "Error en el servidor , intentar nuevamente.",
+        code: "ERROR_SERVIDOR"
+    };
+};
+
 const altaAlumno = async (data: AlumnosInputs)
     : Promise<TipadoData<RetornoRegistroAlumno>> => {
     
@@ -61,7 +248,7 @@ const altaAlumno = async (data: AlumnosInputs)
        
     if (alumnoData.es_menor) {
         const registroMenor = await dataAlumno.altaAlumnoTransaccion(alumnoData as any);
-        console.log("Result es menor:",registroHistorial)
+      
 
 
         if (registroMenor.code === "TRANSACCION_FALLIDA") {
@@ -567,6 +754,8 @@ const listadoSinPaginacion = async( data : ListaAlumnoSinPaginacionInputs )
 };
 
 export const method = {
+    consultarCuentaExistente : tryCatchDatos(consultarCuentaExistente),
+    vincularCuentaExistente : tryCatchDatos(vincularCuentaExistente),
     altaAlumno : tryCatchDatos(altaAlumno),
     modAlumno  : tryCatchDatos(modAlumno),
     estadoAlumno : tryCatchDatos(estadoAlumno),

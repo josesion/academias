@@ -50,6 +50,7 @@ interface FormularioProps {
   errorGenerico?: string | null;
   tituloFormulario: string;
   textoSubmit: string;
+  cargando?: boolean;
 }
 
 export const Formulario = (props: FormularioProps) => {
@@ -357,6 +358,8 @@ export const Formulario = (props: FormularioProps) => {
           logo="Check"
           size={25}
           clase="aceptar"
+          cargando={props.cargando}
+          disable={props.cargando}
         />
         <Boton
           texto="Cancelar"
@@ -364,6 +367,8 @@ export const Formulario = (props: FormularioProps) => {
           size={25}
           clase="flechas"
           onClick={props.onCancelar}
+          cargando={props.cargando}
+          disable={props.cargando}
         />
       </div>
 

@@ -30,6 +30,24 @@ export const MAPA_ALTA_ALUMNO : Record<string , { status : CodigoEstadoHTTP, msg
 
 }; 
 
+export const MAPA_CONSULTA_CUENTA_EXISTENTE: Record<string, { status: CodigoEstadoHTTP; msg: string }> = {
+    "CONSULTA_CUENTA_EXISTENTE_OK": { status: CodigoEstadoHTTP.OK, msg: "Consulta de cuenta completada." },
+    "CUENTA_EMAIL_AMBIGUO": { status: CodigoEstadoHTTP.CONFLICTO, msg: "Hay más de una cuenta asociada a ese correo." },
+    ERROR_SERVIDOR
+};
+
+export const MAPA_VINCULAR_ALUMNO_EXISTENTE: Record<string, { status: CodigoEstadoHTTP; msg: string }> = {
+    "ALUMNO_VINCULADO_OK": { status: CodigoEstadoHTTP.OK, msg: "El alumno se vinculó correctamente a esta academia." },
+    "ALUMNO_YA_VINCULADO_OK": { status: CodigoEstadoHTTP.OK, msg: "El alumno ya estaba vinculado a esta academia." },
+    "ACADEMIA_NO_ENCONTRADA": { status: CodigoEstadoHTTP.NO_ENCONTRADO, msg: "No se encontró la academia de destino." },
+    "CUENTA_NO_ENCONTRADA": { status: CodigoEstadoHTTP.NO_ENCONTRADO, msg: "No se encontró una cuenta compatible con ese correo." },
+    "CUENTA_EMAIL_AMBIGUO": { status: CodigoEstadoHTTP.CONFLICTO, msg: "Hay más de una cuenta asociada a ese correo." },
+    "MENOR_NO_ASOCIADO_TUTOR": { status: CodigoEstadoHTTP.ENTIDAD_NO_PROCESABLE, msg: "El menor seleccionado no pertenece a la cuenta del tutor." },
+    "PIN_ASISTENCIA_EN_USO": { status: CodigoEstadoHTTP.CONFLICTO, msg: "El PIN de asistencia ya está usado en esta academia." },
+    "ERROR_TRANSACCION": { status: CodigoEstadoHTTP.ERROR_INTERNO_SERVIDOR, msg: "No se pudo completar el vínculo. Intentá nuevamente." },
+    ERROR_SERVIDOR
+};
+
 export const MAPA_MOD_ALUMNO : Record<string , { status : CodigoEstadoHTTP, msg  : string }> = {
     
     "ALUMNO_MODIFICAR_OK" : { status : CodigoEstadoHTTP.OK, msg : "Modificacion Correcta."},

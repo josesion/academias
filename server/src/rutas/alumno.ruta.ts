@@ -13,6 +13,20 @@ ruta.post(
     controladorAlumnos.altaAlumno
 );
 
+ruta.post(
+    "/api/consultar_alumno_existente",
+    permisos.validarPermiso,
+    permisoSaas.verificarPlan(['basico', 'intermedio']),
+    controladorAlumnos.consultarCuentaExistente
+);
+
+ruta.post(
+    "/api/vincular_alumno_existente",
+    permisos.validarPermiso,
+    permisoSaas.verificarPlan(['basico', 'intermedio']),
+    controladorAlumnos.vincularCuentaExistente
+);
+
 ruta.get(
     "/api/listar_alumno", 
     permisos.validarPermiso, 

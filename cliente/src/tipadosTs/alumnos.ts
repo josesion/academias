@@ -80,4 +80,45 @@ export interface bajaAlumno {
     estado: string
 }
 
+/** Datos para consultar una cuenta previa al alta de un alumno. */
+export interface ConsultaCuentaExistenteRequest {
+    email: string;
+    tipoAlta: "adulto" | "menor";
+}
+
+/** Resultado mínimo que permite distinguir un alta nueva de una cuenta existente. */
+export type ConsultaCuentaExistenteResultado =
+    | { tipo: "nuevo" }
+    | {
+        tipo: "alumno_existente";
+        nombre: string;
+        apellidoInicial: string;
+        pinUltimosDigitos: string | null;
+        yaVinculado: boolean;
+        academia?: {
+            nombre: string | null;
+            direccion: string | null;
+            telefono: string | null;
+        };
+    }
+    | {
+        tipo: "tutor_existente";
+        nombre: string;
+        apellidoInicial: string;
+        menores: Array<{ id: string; nombre: string; yaVinculado: boolean }>;
+    };
+
+/** Datos para vincular una cuenta existente sin recrear su registro de alumno. */
+export interface VincularCuentaExistenteRequest {
+    email: string;
+    tipoAlta: "adulto" | "menor";
+    id_alumno?: string;
+}
+
+/** Resultado de un vínculo nuevo o ya existente. */
+export interface VincularCuentaExistenteResultado {
+    id: string;
+    nombre: string;
+}
+
 

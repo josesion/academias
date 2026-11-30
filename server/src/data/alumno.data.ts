@@ -9,13 +9,16 @@ import { buscarExistenteEntidad } from "../hooks/buscarExistenteEntidad";
 import { listarEntidadSinPaginacion } from "../hooks/funcionListarSinPag";
 import { iudEntidadTransaction } from "../hooks/iudEntidadTRansaccion";
 import { altaTutorTransaccion, vincularAlumno } from "./tutores.data";
+import { select } from "../utils/baseDatos";
 
 import { TipadoData } from "../tipados/tipado.data";
 import { AlumnosInputs , ListaAlumnoInputs, AlumnoEscuelaInputs, EliminarAlumnoInputs , ListaAlumnoSinPaginacionInputs,
-          AlumnosTransaccionInputs, ModificarAlumnoInputs, CrearAlumnoTreansaccionSchema
+          AlumnosTransaccionInputs, ModificarAlumnoInputs, CrearAlumnoTreansaccionSchema,
+          VincularCuentaExistenteInputs
 } from "../squemas/alumno";
 import { RetornoRegistroAlumno, DataAlumnosListado , RetornoModAlumno, RetornoEliminaciom,
-         RetornoVerAlumnoExistente, RetornoIncripcionAlumnoEscuela , DataAlumnosListadoSinPag
+         RetornoVerAlumnoExistente, RetornoIncripcionAlumnoEscuela , DataAlumnosListadoSinPag,
+         ConsultaAlumnoCuentaData
 } from "../tipados/alumno.data";
 
 
@@ -70,6 +73,148 @@ const verAlumnoExistentePorEmail = async( email : string)
 
     });
 
+};
+
+/** Busca una cuenta adulta por correo y devuelve solo el resumen permitido para el alta. */
+const consultarAlumnoCuentaPorEmail = async (
+    email: string,
+    id_escuela: number
+): Promise<ConsultaAlumnoCuentaData[]> => {
+    return await select<ConsultaAlumnoCuentaData>(
+        `SELECT
+            a.dni_alumno,
+            SUBSTRING_INDEX(TRIM(a.nombre), ' ', 1) AS nombre,
+            LEFT(TRIM(a.apellido), 1) AS apellido_inicial,
+            RIGHT(CAST(a.pin_asistencia AS CHAR), 2) AS pin_ultimos_digitos,
+            EXISTS (
+                SELECT 1 FROM alumnos_en_escuela aee
+                WHERE aee.dni_alumno = a.dni_alumno AND aee.id_escuela = ?
+            ) AS ya_vinculado
+         FROM alumnos a
+         WHERE LOWER(TRIM(a.email)) = LOWER(TRIM(?))
+           AND COALESCE(a.es_menor, 0) = 0
+           AND EXISTS (
+                SELECT 1 FROM usuarios u
+                WHERE u.rol = 'alumno'
+                  AND (LOWER(u.correo) = LOWER(TRIM(a.email))
+                       OR LOWER(u.usuario) = LOWER(TRIM(a.email)))
+           )
+         LIMIT 2;`,
+        [id_escuela, email]
+    );
+};
+
+/** Vincula una cuenta existente a la academia sin modificar el alumno ni sus credenciales. */
+const vincularAlumnoExistenteTransaccion = async (data: VincularCuentaExistenteInputs) => {
+    return await iudEntidadTransaction(async (conn) => {
+        const [academias]: any = await conn.execute(
+            `SELECT id_escuela FROM escuelas WHERE id_escuela = ? FOR UPDATE;`,
+            [data.id_escuela]
+        );
+        if (academias.length === 0) throw new Error("ACADEMIA_NO_ENCONTRADA");
+
+        let alumno: { dni_alumno: number | string; nombre: string; pin_asistencia: string | number | null } | undefined;
+
+        if (data.tipoAlta === "adulto") {
+            const [filas]: any = await conn.execute(
+                `SELECT a.dni_alumno,
+                        SUBSTRING_INDEX(TRIM(a.nombre), ' ', 1) AS nombre,
+                        a.pin_asistencia
+                 FROM alumnos a
+                 WHERE LOWER(TRIM(a.email)) = LOWER(TRIM(?))
+                   AND COALESCE(a.es_menor, 0) = 0
+                   AND EXISTS (
+                        SELECT 1 FROM usuarios u
+                        WHERE u.rol = 'alumno'
+                          AND (LOWER(u.correo) = LOWER(TRIM(a.email))
+                               OR LOWER(u.usuario) = LOWER(TRIM(a.email)))
+                   )
+                 LIMIT 2 FOR UPDATE;`,
+                [data.email]
+            );
+            if (filas.length > 1) throw new Error("CUENTA_EMAIL_AMBIGUO");
+            alumno = filas[0];
+        } else {
+            const [tutores]: any = await conn.execute(
+                `SELECT t.id_tutor
+                 FROM tutores t
+                 INNER JOIN usuarios u ON u.id_usuario = t.id_usuario AND u.rol = 'alumno'
+                 WHERE LOWER(TRIM(t.email)) = LOWER(TRIM(?))
+                   AND (LOWER(u.correo) = LOWER(TRIM(t.email))
+                        OR LOWER(u.usuario) = LOWER(TRIM(t.email)))
+                 LIMIT 2 FOR UPDATE;`,
+                [data.email]
+            );
+            if (tutores.length > 1) throw new Error("CUENTA_EMAIL_AMBIGUO");
+            if (!tutores[0]) throw new Error("CUENTA_NO_ENCONTRADA");
+
+            const [menores]: any = await conn.execute(
+                `SELECT a.dni_alumno,
+                        SUBSTRING_INDEX(TRIM(a.nombre), ' ', 1) AS nombre,
+                        a.pin_asistencia
+                 FROM tutor_alumno ta
+                 INNER JOIN alumnos a ON a.dni_alumno = ta.dni_alumno
+                 WHERE ta.id_tutor = ?
+                   AND ta.dni_alumno = ?
+                   AND COALESCE(a.es_menor, 0) = 1
+                 LIMIT 2 FOR UPDATE;`,
+                [tutores[0].id_tutor, data.id_alumno]
+            );
+            if (menores.length !== 1) throw new Error("MENOR_NO_ASOCIADO_TUTOR");
+            alumno = menores[0];
+        }
+
+        if (!alumno) throw new Error("CUENTA_NO_ENCONTRADA");
+
+        const dniAlumno = String(alumno.dni_alumno);
+        const [vinculoExistente]: any = await conn.execute(
+            `SELECT dni_alumno
+             FROM alumnos_en_escuela
+             WHERE dni_alumno = ? AND id_escuela = ?
+             FOR UPDATE;`,
+            [dniAlumno, data.id_escuela]
+        );
+
+        if (vinculoExistente.length > 0) {
+            return { estado: "ya_vinculado" as const, dni_alumno: dniAlumno, nombre: alumno.nombre };
+        }
+
+        if (alumno.pin_asistencia !== null && alumno.pin_asistencia !== undefined) {
+            const [colisionPin]: any = await conn.execute(
+                `SELECT a.dni_alumno
+                 FROM alumnos a
+                 INNER JOIN alumnos_en_escuela aee ON aee.dni_alumno = a.dni_alumno
+                 WHERE aee.id_escuela = ?
+                   AND a.pin_asistencia = ?
+                   AND a.dni_alumno <> ?
+                 LIMIT 1 FOR UPDATE;`,
+                [data.id_escuela, alumno.pin_asistencia, dniAlumno]
+            );
+            if (colisionPin.length > 0) throw new Error("PIN_ASISTENCIA_EN_USO");
+        }
+
+        try {
+            await conn.execute(
+                `INSERT INTO alumnos_en_escuela (dni_alumno, id_escuela, fecha_alta_escuela)
+                 VALUES (?, ?, ?);`,
+                [dniAlumno, data.id_escuela, new Date()]
+            );
+        } catch (error: any) {
+            if (error.code !== "ER_DUP_ENTRY" && error.errno !== 1062) throw error;
+
+            const [vinculoConcurrido]: any = await conn.execute(
+                `SELECT dni_alumno
+                 FROM alumnos_en_escuela
+                 WHERE dni_alumno = ? AND id_escuela = ?
+                 FOR UPDATE;`,
+                [dniAlumno, data.id_escuela]
+            );
+            if (vinculoConcurrido.length === 0) throw error;
+            return { estado: "ya_vinculado" as const, dni_alumno: dniAlumno, nombre: alumno.nombre };
+        }
+
+        return { estado: "vinculado" as const, dni_alumno: dniAlumno, nombre: alumno.nombre };
+    });
 };
 
 
@@ -674,6 +819,8 @@ export const  method = {
     verAlumnoExistente : tryCatchDatos( verAlumnoExistente ),
     verAlumnoEsMenor : tryCatchDatos(verAlumnoEsMenor),
     verAlumnoExistentePorEmail : tryCatchDatos( verAlumnoExistentePorEmail ),
+    consultarAlumnoCuentaPorEmail: tryCatchDatos(consultarAlumnoCuentaPorEmail),
+    vincularAlumnoExistente: tryCatchDatos(vincularAlumnoExistenteTransaccion),
     verAlumnoEscuelaExistente : tryCatchDatos( verAlumnoEscuelaExistente ),
     registarAlumno :    tryCatchDatos( registarAlumno , "Alumno" ),
     registroAlumnoEscuela : tryCatchDatos ( registroAlumnoEscuela, "Inscripcion" , "femenino"),

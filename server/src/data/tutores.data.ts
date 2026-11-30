@@ -5,6 +5,7 @@ import { iudEntidad } from "../hooks/iudEntidad";
 import { iudEntidadTransaction } from "../hooks/iudEntidadTRansaccion";
 import { buscarExistenteEntidad } from "../hooks/buscarExistenteEntidad";
 import { listarEntidadSinPaginacion } from "../hooks/funcionListarSinPag";
+import { select } from "../utils/baseDatos";
 
 import { TipadoData } from "../tipados/tipado.data";
 import { TutorInputs, TutorMenorInputs, ListaTutorInputs, EliminarTutorInputs, ListaTutorSinPaginacionInputs } from "../squemas/tutores";
@@ -17,6 +18,50 @@ const generarDni = (): string =>
 const filasDe = async <T>(conn: any, sql: string, valores: unknown[]): Promise<T[]> => {
     const [filas] = await conn.execute(sql, valores);
     return filas as T[];
+};
+
+/** Busca un tutor con cuenta existente y los nombres mínimos de sus menores. */
+const consultarTutorCuentaPorEmail = async (email: string, id_escuela: number) => {
+    const tutores = await select<{ id_tutor: number; nombre: string; apellido_inicial: string }>(
+        `SELECT
+            t.id_tutor,
+            SUBSTRING_INDEX(TRIM(t.nombre), ' ', 1) AS nombre,
+            LEFT(TRIM(t.apellido), 1) AS apellido_inicial
+         FROM tutores t
+         INNER JOIN usuarios u ON u.id_usuario = t.id_usuario AND u.rol = 'alumno'
+         WHERE LOWER(TRIM(t.email)) = LOWER(TRIM(?))
+           AND (LOWER(u.correo) = LOWER(TRIM(t.email))
+                OR LOWER(u.usuario) = LOWER(TRIM(t.email)))
+         LIMIT 2;`,
+        [email]
+    );
+
+    if (tutores.length > 1) return { ambiguo: true as const };
+    if (!tutores[0]) return { ambiguo: false as const, tutor: undefined };
+
+    const menores = await select<{
+        dni_alumno: number | string;
+        nombre: string;
+        ya_vinculado: boolean | number;
+    }>(
+        `SELECT DISTINCT
+            a.dni_alumno,
+            SUBSTRING_INDEX(TRIM(a.nombre), ' ', 1) AS nombre,
+            EXISTS (
+                SELECT 1 FROM alumnos_en_escuela aee
+                WHERE aee.dni_alumno = a.dni_alumno AND aee.id_escuela = ?
+            ) AS ya_vinculado
+         FROM tutor_alumno ta
+         INNER JOIN alumnos a ON a.dni_alumno = ta.dni_alumno
+         WHERE ta.id_tutor = ? AND a.es_menor = 1
+         ORDER BY nombre;`,
+        [id_escuela, tutores[0].id_tutor]
+    );
+
+    return {
+        ambiguo: false as const,
+        tutor: { ...tutores[0], menores }
+    };
 };
 
 /** Busca una persona tutora por correo dentro de la transacción que la modifica. */
@@ -423,6 +468,7 @@ const tutoresPorAlumno = async (dni_alumno: string, id_escuela: number)
 };
 
 export const method = {
+    consultarTutorCuentaPorEmail: tryCatchDatos(consultarTutorCuentaPorEmail),
     verTutorExistente: tryCatchDatos(verTutorExistente),
     registrarTutor: tryCatchDatos(registrarTutor, "Tutor"),
     modTutor: tryCatchDatos(modTutor),

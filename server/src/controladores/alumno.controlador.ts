@@ -10,11 +10,12 @@ import { tryCatch } from "../utils/tryCatch";
 import { method as servicioAlumno } from "../Servicio/alumnos.servicios";
 
 
-import { AlumnosInputs, ModificarAlumnoInputs, EliminarAlumnoInputs, ListaAlumnoInputs, ListaAlumnoSinPaginacionInputs } from "../squemas/alumno";
-import type { RetornoRegistroAlumno , RetornoModAlumno, DataAlumnosListado ,DataAlumnosListadoSinPag} from "../tipados/alumno.data";
+import { AlumnosInputs, ModificarAlumnoInputs, EliminarAlumnoInputs, ListaAlumnoInputs, ListaAlumnoSinPaginacionInputs, ConsultaCuentaExistenteInputs, VincularCuentaExistenteInputs } from "../squemas/alumno";
+import type { RetornoRegistroAlumno , RetornoModAlumno, DataAlumnosListado ,DataAlumnosListadoSinPag, ConsultaCuentaExistenteResultado, RetornoVincularAlumnoExistente } from "../tipados/alumno.data";
 
 import { MAPA_ALTA_ALUMNO, MAPA_MOD_ALUMNO , MAPA_LISTAR_SIN_PAGINACION_ALUMNOS,
-         MAPA_ESTADO_ALUMNO,   MAPA_LISTAR_ALUMNOS,  
+         MAPA_ESTADO_ALUMNO,   MAPA_LISTAR_ALUMNOS, MAPA_CONSULTA_CUENTA_EXISTENTE,
+         MAPA_VINCULAR_ALUMNO_EXISTENTE,
 } from "../respuestas/alumnos";
 
 
@@ -58,12 +59,46 @@ const altaAlumno = async( req :  Request , res : Response) =>{
         usuario : req.body.email,
     };
 
-    console.log("Controladores",dataAlumno)
+ 
 
     await handleControladores<AlumnosInputs,RetornoRegistroAlumno >(
         res, dataAlumno, servicioAlumno.altaAlumno, MAPA_ALTA_ALUMNO
     );
   
+};
+
+/** Consulta una cuenta usando el tipo de alta y la academia del usuario autenticado. */
+const consultarCuentaExistente = async (req: Request, res: Response) => {
+    const dataConsulta: ConsultaCuentaExistenteInputs = {
+        email: req.body.email,
+        tipoAlta: req.body.tipoAlta,
+        id_escuela: Number(req.usuario?.id_escuela)
+    };
+
+    await handleControladores<ConsultaCuentaExistenteInputs, ConsultaCuentaExistenteResultado>(
+        res,
+        dataConsulta,
+        servicioAlumno.consultarCuentaExistente,
+        MAPA_CONSULTA_CUENTA_EXISTENTE
+    );
+};
+
+/** Procesa el vínculo sin aceptar del cliente la academia ni el usuario de destino. */
+const vincularCuentaExistente = async (req: Request, res: Response) => {
+    const dataVinculo: VincularCuentaExistenteInputs = {
+        email: req.body.email,
+        tipoAlta: req.body.tipoAlta,
+        id_alumno: req.body.id_alumno,
+        id_escuela: Number(req.usuario?.id_escuela),
+        id_usuario: Number(req.usuario?.id)
+    };
+
+    await handleControladores<VincularCuentaExistenteInputs, RetornoVincularAlumnoExistente>(
+        res,
+        dataVinculo,
+        servicioAlumno.vincularCuentaExistente,
+        MAPA_VINCULAR_ALUMNO_EXISTENTE
+    );
 };
 
 
@@ -258,7 +293,9 @@ const listaAlumnoSinPag = async ( req : Request , res : Response) =>{
 };
 
 export const  method ={
-    altaAlumno   : tryCatch( altaAlumno ),
+    consultarCuentaExistente: tryCatch(consultarCuentaExistente),
+    vincularCuentaExistente: tryCatch(vincularCuentaExistente),
+	altaAlumno   : tryCatch( altaAlumno ),
     modAlumno    : tryCatch( modAlumno ),
     borrarAlumno : tryCatch( borrarAlumno),
     listarAlumno : tryCatch( listarAlumno ),

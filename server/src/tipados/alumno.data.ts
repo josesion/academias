@@ -88,3 +88,39 @@ export interface RetornoEliminaciom {
 export interface RetornoVerAlumnoExistente {
     dni_alumno : number;
 }
+
+export interface ConsultaAlumnoCuentaData {
+    dni_alumno: number | string;
+    nombre: string;
+    apellido_inicial: string;
+    pin_ultimos_digitos: string | null;
+    ya_vinculado: boolean | number;
+}
+
+export interface AcademiaResumenVinculo {
+    nombre: string | null;
+    direccion: string | null;
+    telefono: string | null;
+}
+
+export type ConsultaCuentaExistenteResultado =
+    | { tipo: "nuevo" }
+    | {
+        tipo: "alumno_existente";
+        nombre: string;
+        apellidoInicial: string;
+        pinUltimosDigitos: string | null;
+        yaVinculado: boolean;
+        academia?: AcademiaResumenVinculo;
+    }
+    | {
+        tipo: "tutor_existente";
+        nombre: string;
+        apellidoInicial: string;
+        menores: Array<{ id: string; nombre: string; yaVinculado: boolean }>;
+    };
+
+export interface RetornoVincularAlumnoExistente {
+    id: string;
+    nombre: string;
+}

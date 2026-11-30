@@ -25,6 +25,47 @@ const celularAlumnoOpcionalSchema = z.preprocess(
         .optional()
 );
 
+export const ConsultarCuentaExistenteSchema = z.object({
+    email: z.string({ message: "El correo debe ser una cadena de texto" })
+        .trim()
+        .email({ message: "El formato del correo no es válido" })
+        .max(255, { message: "El correo es muy largo" })
+        .transform((email) => email.toLowerCase()),
+    tipoAlta: z.enum(["adulto", "menor"]),
+    id_escuela: z.number({ message: "id Escuela debe ser numérico" })
+        .int({ message: "El id Escuela debe ser un número entero" })
+        .positive({ message: "El id Escuela debe ser positivo" })
+});
+
+export type ConsultaCuentaExistenteInputs = z.infer<typeof ConsultarCuentaExistenteSchema>;
+
+export const VincularCuentaExistenteSchema = z.object({
+    email: z.string({ message: "El correo debe ser una cadena de texto" })
+        .trim()
+        .email({ message: "El formato del correo no es válido" })
+        .max(255, { message: "El correo es muy largo" })
+        .transform((email) => email.toLowerCase()),
+    tipoAlta: z.enum(["adulto", "menor"]),
+    id_alumno: z.string()
+        .regex(/^\d{7,9}$/, { message: "El alumno seleccionado no es válido" })
+        .optional(),
+    id_escuela: z.number({ message: "id Escuela debe ser numérico" })
+        .int({ message: "El id Escuela debe ser un número entero" })
+        .positive({ message: "El id Escuela debe ser positivo" }),
+    id_usuario: z.number({ message: "id Usuario debe ser numérico" })
+        .int({ message: "El id Usuario debe ser un número entero" })
+        .positive({ message: "El id Usuario debe ser positivo" })
+}).superRefine((data, contexto) => {
+    if (data.tipoAlta === "menor" && !data.id_alumno) {
+        contexto.addIssue({ code: "custom", path: ["id_alumno"], message: "Seleccioná el menor que se va a vincular" });
+    }
+    if (data.tipoAlta === "adulto" && data.id_alumno) {
+        contexto.addIssue({ code: "custom", path: ["id_alumno"], message: "No se debe enviar un alumno para el vínculo adulto" });
+    }
+});
+
+export type VincularCuentaExistenteInputs = z.infer<typeof VincularCuentaExistenteSchema>;
+
 export const CrearAlumnoSchema = z.object({
 dni :       z.string({message : "El dni debe ser una cadena de texto"})
                 .optional(),

@@ -26,6 +26,7 @@ interface AmbViewProps {
 
   carga: boolean;
   enProceso: boolean;
+  cargandoFormulario?: boolean;
   error: boolean;
   statuscode: number;
 
@@ -67,6 +68,7 @@ export const AmbVistas: React.FC<AmbViewProps> = (props) => {
     estados,
     carga,
     enProceso,
+    cargandoFormulario = false,
     error,
     statuscode,
     tipoFormulario,
@@ -123,6 +125,7 @@ export const AmbVistas: React.FC<AmbViewProps> = (props) => {
             onItemsFormulario={onHandleItemsFormulario}
             errorsZod={errorsZod}
             errorGenerico={errorGenerico}
+            cargando={cargandoFormulario}
           />
         </div>
       )}

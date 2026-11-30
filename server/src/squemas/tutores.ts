@@ -22,6 +22,24 @@ const dniTutorOpcionalSchema = z.preprocess(
         .optional()
 );
 
+export const ConsultarTutorExistenteSchema = z.object({
+    email: z.string({ message: "El correo debe ser una cadena de texto" })
+        .trim()
+        .email({ message: "El formato del correo no es válido" })
+        .max(50, { message: "El correo no puede exceder los 50 caracteres" })
+        .transform((email) => email.toLowerCase())
+});
+
+export type ConsultarTutorExistenteInputs = z.infer<typeof ConsultarTutorExistenteSchema>;
+
+export const VincularMenorExistenteSchema = z.object({
+    email: ConsultarTutorExistenteSchema.shape.email,
+    id_alumno: z.string()
+        .regex(/^\d{7,9}$/, { message: "El alumno seleccionado no es válido" })
+});
+
+export type VincularMenorExistenteInputs = z.infer<typeof VincularMenorExistenteSchema>;
+
 /** Esquema de los datos personales del tutor. */
 export const TutorMenorSchema = z.object({
     dni_tutor: dniTutorOpcionalSchema,

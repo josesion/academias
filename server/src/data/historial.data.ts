@@ -29,6 +29,7 @@ export type AccionHistorial =
     | "MODIFICAR"
     | "ELIMINAR"
     | "RESTAURAR"
+    | "VINCULAR"
 | "ANULACION"    
     | "ABRIR"
     | "CERRAR"

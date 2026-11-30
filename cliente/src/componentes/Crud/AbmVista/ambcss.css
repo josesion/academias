@@ -206,6 +206,232 @@
     z-index: 9999;
 }
 
+.alumno-vinculo-overlay {
+    z-index: 10001;
+    box-sizing: border-box;
+    padding: 16px;
+    background: color-mix(in srgb, var(--fondo-principal) 82%, transparent);
+    backdrop-filter: blur(7px);
+    animation: alumno-modal-fondo .18s ease-out both;
+}
+
+.alumno-vinculo-dialog {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: min(460px, 100%);
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    padding: clamp(22px, 4vw, 32px);
+    box-sizing: border-box;
+    color: var(--texto-principal);
+    background: linear-gradient(145deg, var(--fondo-secundario), color-mix(in srgb, var(--fondo-principal) 82%, var(--fondo-secundario)));
+    border: 1px solid color-mix(in srgb, var(--color-secundario) 24%, var(--borde));
+    border-radius: var(--radio-lg);
+    box-shadow: var(--sombra-lg);
+    animation: alumno-modal-entrada .22s var(--ease-ui) both;
+}
+
+.alumno-alta-dialog {
+    width: min(520px, 100%);
+}
+
+.alumno-busqueda-form,
+.alumno-alta-campo {
+    display: grid;
+    gap: 12px;
+}
+
+.alumno-busqueda-form {
+    gap: 18px;
+}
+
+.alumno-alta-campo {
+    gap: 6px;
+    color: var(--texto-secundario);
+    font-weight: var(--peso-medio);
+}
+
+.alumno-alta-campo input,
+.alumno-alta-campo select {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    box-sizing: border-box;
+    color: var(--texto-principal);
+    background: var(--fondo-principal);
+    border: 1px solid var(--borde-hover);
+    border-radius: var(--radio-sm);
+    font: inherit;
+    transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+
+.alumno-alta-campo input:focus-visible,
+.alumno-alta-campo select:focus-visible {
+    outline: 2px solid var(--color-secundario);
+    outline-offset: 2px;
+}
+
+.alumno-alta-campo input:hover,
+.alumno-alta-campo select:hover {
+    border-color: color-mix(in srgb, var(--color-secundario) 55%, var(--borde-hover));
+}
+
+.alumno-alta-menor-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: fit-content;
+    min-height: 44px;
+    padding: 8px 14px;
+    color: var(--texto-principal);
+    background: color-mix(in srgb, var(--fondo-principal) 72%, var(--fondo-secundario));
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-md);
+    cursor: pointer;
+    transition: var(--transicion);
+}
+
+.alumno-alta-menor-toggle:hover {
+    border-color: color-mix(in srgb, var(--color-secundario) 55%, var(--borde));
+    background: var(--fondo-hover);
+}
+
+.alumno-alta-menor-toggle input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--color-secundario);
+}
+
+.alumno-alta-menor-toggle:focus-within {
+    outline: 2px solid var(--color-secundario);
+    outline-offset: 2px;
+}
+
+.alumno-cuenta-estado {
+    min-height: 1.5em;
+    margin: -8px 0 0;
+    color: var(--texto-secundario);
+    font-size: var(--texto-sm);
+    line-height: var(--linea-texto);
+}
+
+.alumno-vinculo-dialog .alumno-cuenta-estado--buscando {
+    color: var(--color-secundario);
+}
+
+.alumno-vinculo-dialog .alumno-cuenta-estado--existe {
+    color: var(--color-exito);
+    font-weight: var(--peso-semi-negrita);
+}
+
+.alumno-vinculo-dialog .alumno-cuenta-estado--no_existe {
+    color: var(--color-advertencia);
+}
+
+.alumno-vinculo-dialog .alumno-cuenta-estado--error {
+    color: var(--color-error);
+}
+
+.alumno-vinculo-dialog h2,
+.alumno-vinculo-dialog p {
+    margin: 0;
+}
+
+.alumno-vinculo-dialog h2 {
+    font-family: var(--fuente-titulos);
+    font-size: var(--titulo-md);
+    line-height: var(--linea-titulo);
+    letter-spacing: -0.02em;
+}
+
+.alumno-vinculo-dialog > p {
+    color: var(--texto-secundario);
+    line-height: var(--linea-texto);
+}
+
+.alumno-vinculo-detalle {
+    display: grid;
+    gap: 8px;
+    padding: 14px;
+    color: var(--texto-secundario);
+    background: var(--fondo-principal);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-md);
+}
+
+.alumno-vinculo-detalle strong {
+    color: var(--texto-principal);
+}
+
+.alumno-vinculo-menores {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 14px;
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-md);
+}
+
+.alumno-vinculo-menores legend {
+    padding: 0 6px;
+    color: var(--texto-secundario);
+}
+
+.alumno-vinculo-menor {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 8px 12px;
+    min-height: 44px;
+    padding: 8px;
+    border-radius: var(--radio-sm);
+    cursor: pointer;
+}
+
+.alumno-vinculo-menor:hover {
+    background: var(--fondo-hover);
+}
+
+.alumno-vinculo-menor input {
+    accent-color: var(--color-secundario);
+}
+
+.alumno-vinculo-menor small {
+    grid-column: 2;
+    color: var(--texto-secundario);
+}
+
+.alumno-vinculo-error {
+    color: var(--color-error);
+}
+
+.alumno-vinculo-exito {
+    color: var(--color-exito);
+}
+
+.alumno-vinculo-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: flex-end;
+}
+
+.alumno-vinculo-acciones .boton_personalizado {
+    min-height: 44px;
+}
+
+@keyframes alumno-modal-fondo {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes alumno-modal-entrada {
+    from { opacity: 0; transform: translateY(8px) scale(.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 /* ============================================================
    RESPONSIVE
    ============================================================ */
@@ -226,5 +452,25 @@
     .area_paginacion {
         padding-bottom: max(15px, env(safe-area-inset-bottom));
         margin-bottom: 0;
+    }
+
+    .alumno-vinculo-dialog {
+        gap: 14px;
+        padding: 22px;
+    }
+
+    .alumno-vinculo-acciones {
+        flex-direction: column-reverse;
+    }
+
+    .alumno-vinculo-acciones .boton_personalizado {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .alumno-vinculo-overlay,
+    .alumno-vinculo-dialog {
+        animation: none;
     }
 }

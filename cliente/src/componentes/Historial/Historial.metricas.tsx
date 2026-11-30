@@ -71,6 +71,12 @@ const ESTILO_ACCION: Record<
   JUSTIFICACION_RETENCION: { color: "gris", etiqueta: "Justificación", icono: Edit3 },
 };
 
+const ESTILO_ACCION_DESCONOCIDA: (typeof ESTILO_ACCION)[keyof typeof ESTILO_ACCION] = {
+  color: "gris",
+  etiqueta: "Acción",
+  icono: Settings,
+};
+
 const formatearFechaRelativa = (fecha: Date): string => {
   const hoy = new Date();
   hoy.setHours(0, 0, 0, 0);
@@ -290,7 +296,9 @@ export const MetricasHistorial = ({ historial }: PropsMetricasHistorial) => {
 
             <ol className="historial_linea_tiempo">
               {grupo.items.map((item, posicion) => {
-                const estilo = ESTILO_ACCION[item.accion];
+                const estilo = Object.hasOwn(ESTILO_ACCION, item.accion)
+                  ? ESTILO_ACCION[item.accion]
+                  : ESTILO_ACCION_DESCONOCIDA;
                 const IconoComponente = estilo.icono;
 
                 return (
