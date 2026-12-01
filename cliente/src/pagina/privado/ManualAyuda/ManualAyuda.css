@@ -3,9 +3,9 @@
    ===================================== */
 
 .manual-ayuda-contenedor {
-  max-width: 960px;
+  max-width: 1040px;
   margin: 0 auto;
-  padding: 3rem 1.5rem 4rem;
+  padding: 32px clamp(16px, 3vw, 40px) 48px;
 }
 
 /* ---- Encabezado ---- */
@@ -41,48 +41,43 @@
 /* ---- Grid de categorías ---- */
 
 .manual-ayuda-categorias {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 900px;
 }
 
 /* ---- Tarjeta ---- */
 
 .manual-ayuda-tarjeta {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 1.5rem;
-  background-color: var(--fondo-secundario);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-md);
-  box-shadow: var(--sombra-sm);
-  transition: transform 140ms var(--ease-ui), box-shadow 140ms var(--ease-ui), border-color 140ms var(--ease-ui);
-}
-
-.manual-ayuda-tarjeta:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--sombra-md);
-  border-color: var(--borde-hover);
-}
-
-.manual-ayuda-tarjeta:active {
-  transform: scale(0.99);
+  display: block;
+  border-bottom: 1px solid var(--borde);
 }
 
 .manual-ayuda-tarjeta-deshabilitada {
-  opacity: 0.45;
-  pointer-events: none;
+  display: grid;
+  grid-template-columns: 44px minmax(160px, 0.7fr) minmax(0, 1.3fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
 }
 
 /* ---- Link que envuelve toda la tarjeta ---- */
 
 .manual-ayuda-tarjeta-link {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+  display: grid;
+  grid-template-columns: 44px minmax(160px, 0.7fr) minmax(0, 1.3fr) auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 76px;
+  padding: 16px 0;
   text-decoration: none;
   color: inherit;
+}
+
+.manual-ayuda-tarjeta-link:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }
 
 /* ---- Ícono de la tarjeta ---- */
@@ -129,8 +124,10 @@
 .manual-ayuda-tarjeta-accion {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.35rem;
   margin-top: auto;
+  min-height: var(--altura-control);
   font-size: var(--texto-sm);
   font-weight: var(--peso-medio);
   color: var(--color-secundario);
@@ -154,12 +151,14 @@
 .manual-ayuda-badge {
   display: inline-flex;
   align-items: center;
-  padding: 0.2rem 0.65rem;
+  min-height: 28px;
+  padding: 4px 8px;
   font-size: var(--texto-xs);
   font-weight: var(--peso-medio);
-  color: var(--texto-deshabilitado);
-  background-color: var(--fondo-superficie);
-  border-radius: 100px;
+  color: var(--texto-secundario);
+  background-color: var(--fondo-hover);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-sm);
   margin-top: auto;
 }
 
@@ -167,7 +166,7 @@
 
 @media (max-width: 600px) {
   .manual-ayuda-contenedor {
-    padding: 2rem 1rem 3rem;
+    padding: 24px 16px 32px;
   }
 
   .manual-ayuda-encabezado {
@@ -176,8 +175,7 @@
   }
 
   .manual-ayuda-categorias {
-    grid-template-columns: 1fr;
-    gap: 1rem;
+    gap: 0;
   }
 
   .manual-ayuda-titulo {
@@ -189,6 +187,43 @@
   }
 
   .manual-ayuda-tarjeta {
-    padding: 1.25rem;
+    padding: 0;
+  }
+
+  .manual-ayuda-tarjeta-link,
+  .manual-ayuda-tarjeta-deshabilitada {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 8px 12px;
+    padding: 14px 0;
+  }
+
+  .manual-ayuda-tarjeta-icono {
+    grid-row: span 3;
+  }
+
+  .manual-ayuda-tarjeta-titulo,
+  .manual-ayuda-tarjeta-descripcion,
+  .manual-ayuda-tarjeta-accion,
+  .manual-ayuda-badge {
+    grid-column: 2;
+  }
+
+  .manual-ayuda-tarjeta-accion,
+  .manual-ayuda-badge {
+    justify-self: start;
+  }
+
+  .manual-ayuda-tarjeta-descripcion {
+    font-size: var(--texto-md);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .manual-ayuda-tarjeta-accion svg {
+    transition: none;
+  }
+
+  .manual-ayuda-tarjeta-link:hover .manual-ayuda-tarjeta-accion svg {
+    transform: none;
   }
 }

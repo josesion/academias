@@ -43,8 +43,6 @@ export const PaginaUsuarios = () => {
     <section className="pagina_usuarios">
       <header className="pagina_usuarios_encabezado">
         <div className="pagina_usuarios_titulos">
-          <span className="pagina_usuarios_etiqueta">Administración</span>
-
           <h1>Cuentas</h1>
 
           <p>Gestiona los usuarios y alumnos de la plataforma.</p>

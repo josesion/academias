@@ -11,6 +11,7 @@ import {
   FaClipboardCheck,
   FaChartLine,
   FaBell,
+  FaCheck,
 } from "react-icons/fa6";
 import {
   useCallback,
@@ -147,6 +148,7 @@ const indiceDesdeHash = () => {
   return i >= 0 ? i : 0;
 };
 
+/** Presenta el título y el contexto existente de cada sección pública. */
 const TituloSeccion = ({
   etiqueta,
   titulo,
@@ -157,9 +159,6 @@ const TituloSeccion = ({
   descripcion?: string;
 }) => (
   <div className="titulo_seccion">
-    <span className="anim" style={d(0)}>
-      {etiqueta}
-    </span>
     <h2>
       <span className="linea">
         <span className="linea_texto" style={d(1)}>
@@ -167,8 +166,11 @@ const TituloSeccion = ({
         </span>
       </span>
     </h2>
+    <span className="anim" style={d(2)}>
+      {etiqueta}
+    </span>
     {descripcion && (
-      <p className="anim" style={d(2)}>
+      <p className="anim" style={d(3)}>
         {descripcion}
       </p>
     )}
@@ -458,34 +460,27 @@ export const Inicio = () => {
       >
         <div className="pantalla_contenido">
           <div className="hero">
-            <div className="hero_glow hero_glow_1"></div>
-            <div className="hero_glow hero_glow_2"></div>
-
             <div className="hero_contenido">
-              <span className="hero_badge anim" style={d(0)}>
-                Para academias, gimnasios y docentes independientes
-              </span>
-
               <h1 className="hero_titulo">
                 <span className="linea">
-                  <span className="linea_texto" style={d(1)}>
-                    Gestioná tu espacio de clases
-                  </span>
+                  Gestioná tu espacio de clases
                 </span>
                 <span className="linea">
-                  <span className="linea_texto" style={d(2)}>
-                    desde un solo lugar.
-                  </span>
+                  desde un solo lugar.
                 </span>
               </h1>
 
-              <p className="hero_descripcion anim" style={d(3)}>
+              <p className="hero_descripcion">
                 ELPHIS reúne alumnos, profesores, horarios, caja, asistencias e
                 inscripciones para que administres tu espacio de clases desde
                 un solo lugar.
               </p>
 
-              <div className="hero_botones anim" style={d(4)}>
+              <span className="hero_badge">
+                Para academias, gimnasios y docentes independientes
+              </span>
+
+              <div className="hero_botones">
                 <button
                   type="button"
                   className="boton_principal"
@@ -531,7 +526,7 @@ export const Inicio = () => {
             </div>
 
             {/* 👇 CAPTURA DEL HERO: se cambia en IMAGEN_HERO (arriba del archivo) */}
-            <div className="hero_dashboard anim anim_lateral" style={d(4)}>
+            <div className="hero_dashboard">
               <MarcoApp>
                 <img
                   className="marco_app_img"
@@ -640,7 +635,8 @@ export const Inicio = () => {
                     style={d(2 + Math.floor(i / 2))}
                     key={texto}
                   >
-                    ✔ {texto}
+                    <FaCheck className="beneficio_icono" aria-hidden="true" />
+                    {texto}
                   </div>
                 ))}
               </div>

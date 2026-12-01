@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ReactNode, useState } from "react";
+import { useState, type ReactNode } from "react";
 import "./guia-seccion.css";
 
 /**
@@ -77,6 +77,7 @@ export const GuiaSeccion = ({
                 <button
                   className={`guia-seccion-indice-item ${idx === pasoActivo ? "activo" : ""}`}
                   onClick={() => setPasoActivo(idx)}
+                  aria-label={`Paso ${p.numero}: ${p.titulo}`}
                   aria-current={idx === pasoActivo ? "step" : undefined}
                 >
                   <span className="guia-seccion-indice-num">{p.numero}</span>
@@ -88,12 +89,14 @@ export const GuiaSeccion = ({
         </nav>
 
         {/* Contenido del paso activo */}
-        <main className="guia-seccion-contenido">
+        <article className="guia-seccion-contenido" aria-labelledby="manual-guia-paso-titulo">
           <div className="guia-seccion-paso-indicador">
             Paso {paso.numero} de {pasos.length}
           </div>
 
-          <h2 className="guia-seccion-paso-titulo">{paso.titulo}</h2>
+          <h2 className="guia-seccion-paso-titulo" id="manual-guia-paso-titulo">
+            {paso.titulo}
+          </h2>
           <div className="guia-seccion-paso-descripcion">{paso.descripcion}</div>
 
           {paso.imagen ? (
@@ -155,7 +158,7 @@ export const GuiaSeccion = ({
               <span className="guia-seccion-completado">✓ Guía completada</span>
             )}
           </div>
-        </main>
+        </article>
       </div>
     </div>
   );

@@ -35,12 +35,10 @@
     border: 1px solid var(--borde);
     border-radius: var(--radio-md);
     padding: 12px;
-    box-shadow: var(--sombra-md);
     display: flex;
     flex-direction: column;
     gap: 8px;
     box-sizing: border-box;
-    animation: flotarDocumento 4s ease-in-out infinite;
 }
 
 /* Líneas simuladas dentro del documento */
@@ -71,22 +69,16 @@
     font-family: var(--fuente-codigo);
     font-size: 0.55rem;
     font-weight: var(--peso-negrita);
-    color: var(--texto-deshabilitado);
+    color: var(--texto-secundario);
     background: var(--fondo-superficie);
     padding: 2px 6px;
     border-radius: var(--radio-sm);
     border: 1px solid var(--borde);
 }
 
-/* --- Halo Ambiental --- */
+/* --- El halo decorativo no forma parte del estado vacío --- */
 .halo_ambiental {
-    position: absolute;
-    width: 80px;
-    height: 80px;
-    background: radial-gradient(circle, color-mix(in srgb, var(--color-primario) 25%, transparent) 0%, transparent 70%);
-    border-radius: 50%;
-    z-index: 1;
-    animation: pulsarHalo 4s ease-in-out infinite;
+    display: none;
 }
 
 /* --- Textos Descriptivos --- */
@@ -94,44 +86,20 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    max-width: 320px;
+    max-width: 65ch;
 }
 
 .titulo_vacio {
     font-family: var(--fuente-titulos);
-    font-size: 1.1rem;
+    font-size: var(--titulo-sm);
     font-weight: var(--peso-negrita);
     color: var(--texto-principal);
     margin: 0;
 }
 
 .subtitulo_vacio {
-    font-size: var(--texto-xs);
-    color: var(--texto-deshabilitado);
+    font-size: var(--texto-sm);
+    color: var(--texto-secundario);
     margin: 0;
-    line-height: 1.4;
-}
-
-/* ==========================================================================
-   KEYFRAMES DE ANIMACIÓN
-   ========================================================================== */
-
-@keyframes flotarDocumento {
-    0%, 100% {
-        transform: translateY(0) rotate(0deg);
-    }
-    50% {
-        transform: translateY(-6px) rotate(1.5deg);
-    }
-}
-
-@keyframes pulsarHalo {
-    0%, 100% {
-        transform: scale(1);
-        opacity: 0.6;
-    }
-    50% {
-        transform: scale(1.35);
-        opacity: 0.9;
-    }
+    line-height: var(--linea-texto);
 }

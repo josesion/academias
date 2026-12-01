@@ -1,126 +1,127 @@
 :root {
-
-    /* =====================================
-       FONDOS (Gris neutro oscuro — suave a la vista)
-    ===================================== */
+    color-scheme: dark;
 
     --fondo-principal: #111827;
     --fondo-secundario: #1F2937;
     --fondo-superficie: #374151;
     --fondo-hover: rgba(255, 255, 255, 0.06);
 
-    /* =====================================
-       TEXTO (Blanco suave neutro)
-    ===================================== */
-
     --texto-principal: #F3F4F6;
-    --texto-secundario: rgba(243, 244, 246, 0.6);
-    --texto-deshabilitado: rgba(243, 244, 246, 0.35);
+    --texto-secundario: rgba(243, 244, 246, 0.72);
+    --texto-deshabilitado: rgba(243, 244, 246, 0.48);
+    --texto-inverso: #FFFFFF;
 
-    /* =====================================
-       COLORES (Acentos sutiles sobre gris neutro)
-    ===================================== */
-
-    --color-primario: #6B7280;      /* Gris medio — acento neutro */
-    --color-secundario: #9CA3AF;    /* Gris claro — enlace, foco */
-
-    --color-exito: #5A7A6A;         /* Verde grisáceo */
-    --color-advertencia: #A89460;   /* Mostaza apagado */
-    --color-error: #9A6060;         /* Rojo grisáceo */
-
-    /* =====================================
-       BORDES (Sutiles sobre gris neutro)
-    ===================================== */
+    --color-primario: #6B7280;
+    --color-secundario: #9CA3AF;
+    --color-rubro-acento: #9CA3AF;
+    --color-exito: #5A7A6A;
+    --color-advertencia: #A89460;
+    --color-error: #9A6060;
 
     --borde: rgba(255, 255, 255, 0.08);
     --borde-hover: rgba(255, 255, 255, 0.18);
-
-    /* =====================================
-       TIPOGRAFÍAS
-    ===================================== */
+    --fondo-nav: var(--fondo-secundario);
+    --texto-nav: var(--texto-principal);
+    --texto-nav-secundario: var(--texto-secundario);
+    --fondo-nav-hover: var(--fondo-hover);
+    --fondo-nav-activo: var(--color-primario);
+    --texto-nav-activo: var(--texto-inverso);
 
     --fuente-principal: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
     --fuente-titulos: "Plus Jakarta Sans", "Inter", sans-serif;
     --fuente-codigo: "JetBrains Mono", monospace;
 
-    /* =====================================
-       TAMAÑOS
-    ===================================== */
-
-    --texto-xs: .70rem;
-    --texto-sm: .82rem;
-    --texto-md: .94rem;
-    --texto-lg: 1.02rem;
-    --texto-xl: 1.14rem;
-
-    --titulo-sm: 1.20rem;
-    --titulo-md: 1.38rem;
-    --titulo-lg: 2.45rem;
-
-    /* =====================================
-       PESOS
-    ===================================== */
+    --texto-xs: 0.75rem;
+    --texto-sm: 0.875rem;
+    --texto-md: 1rem;
+    --texto-lg: 1.125rem;
+    --texto-xl: 1.25rem;
+    --titulo-sm: 1.25rem;
+    --titulo-md: 1.5rem;
+    --titulo-lg: 2.25rem;
 
     --peso-normal: 400;
+    --peso-regular: 400;
     --peso-medio: 500;
     --peso-semi-negrita: 600;
     --peso-negrita: 700;
 
-    /* =====================================
-       ALTURA DE LÍNEA
-    ===================================== */
-
-    --linea-texto: 1.55;
-    --linea-titulo: 1.18;
-
-    /* =====================================
-       ALTURAS
-    ===================================== */
-
+    --linea-texto: 1.5;
+    --linea-titulo: 1.15;
     --altura-panel-cajas: 750px;
+    --altura-control: 44px;
 
-    /* =====================================
-       RADIOS
-    ===================================== */
+    --radio-sm: 8px;
+    --radio-md: 12px;
+    --radio-lg: 16px;
 
-    --radio-sm: 10px;
-    --radio-md: 16px;
-    --radio-lg: 22px;
+    --sombra-sm: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 4px 12px rgba(0, 0, 0, 0.5);
+    --sombra-md: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 14px 32px -4px rgba(0, 0, 0, 0.6);
+    --sombra-lg: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 48px -8px rgba(0, 0, 0, 0.7);
 
-    /* =====================================
-       SOMBRAS (Profundas y neutras)
-    ===================================== */
-
-    --sombra-sm: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 4px 12px rgba(0, 0, 0, 0.50);
-    --sombra-md: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 14px 32px -4px rgba(0, 0, 0, 0.60);
-    --sombra-lg: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 48px -8px rgba(0, 0, 0, 0.70);
-
-    /* =====================================
-       TRANSICIONES
-    ===================================== */
-
-    --transicion: all .3s cubic-bezier(0.16, 1, 0.3, 1);
     --ease-ui: cubic-bezier(0.23, 1, 0.32, 1);
+    --transicion: color 160ms var(--ease-ui), background-color 160ms var(--ease-ui),
+        border-color 160ms var(--ease-ui), box-shadow 160ms var(--ease-ui),
+        transform 160ms var(--ease-ui), opacity 160ms var(--ease-ui);
 
-    /* ============================================================
-       TOKENS ADICIONALES — Spec 031
-       ============================================================ */
-
-    /* ----- Error component ----- */
     --fondo-error: #2A1F1F;
-    --color-error-neon: #9A6060;
-    --borde-error: rgba(154, 96, 96, 0.25);
-    --borde-error-fuerte: #9A6060;
+    --color-error-neon: var(--color-error);
+    --borde-error: color-mix(in srgb, var(--color-error) 28%, transparent);
+    --borde-error-fuerte: var(--color-error);
     --texto-error: #C4A0A0;
-    --sombra-error: rgba(154, 96, 96, 0.20);
+    --sombra-error: rgba(154, 96, 96, 0.2);
 
-    color-scheme: dark;
+    --overlay-modal: rgba(0, 0, 0, 0.72);
+    --overlay-modal-light: rgba(0, 0, 0, 0.56);
+    --fondo-exito-suave: color-mix(in srgb, var(--color-exito) 18%, var(--fondo-secundario));
+    --fondo-error-suave: color-mix(in srgb, var(--color-error) 18%, var(--fondo-secundario));
+    --focus-ring: 2px solid var(--color-secundario);
+    --focus-offset: 2px;
+    --focus-ring-high-contrast: 3px solid var(--color-primario);
+    --focus-offset-high-contrast: 3px;
+
+    --btn-padding: 10px 16px;
+    --btn-radius: var(--radio-sm);
+    --btn-font: var(--fuente-principal);
+    --btn-size: var(--texto-sm);
+    --btn-font-weight: var(--peso-semi-negrita);
+    --btn-gap: 8px;
+
+    --card-padding: 18px;
+    --card-gap: 12px;
+    --card-border: 1px solid var(--borde);
+    --card-radius: var(--radio-md);
+    --card-bg: var(--fondo-secundario);
+    --card-shadow: none;
+    --card-hover-border: var(--borde-hover);
+    --card-hover-shadow: none;
+
+    --skip-link-z: 1100;
+    --skip-link-bg: var(--fondo-secundario);
+    --skip-link-border: var(--borde);
+    --skip-link-radius: var(--radio-sm);
+    --skip-link-padding: 10px 16px;
+    --skip-link-shadow: var(--sombra-md);
 }
 
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+}
+
+body {
+    background: var(--fondo-principal);
+    color: var(--texto-principal);
+    font-family: var(--fuente-principal);
+    font-size: var(--texto-md);
+    line-height: var(--linea-texto);
+    caret-color: var(--color-primario);
+}
+
+::selection {
+    background: var(--color-secundario);
+    color: var(--texto-inverso);
 }
 
 
@@ -178,17 +179,17 @@
    ========================================================================== */
 
 .section-title {
-    text-align: center;
+    text-align: left;
     margin: 0 0 20px 0;
     padding-bottom: 10px;
 
     font-family: var(--fuente-titulos);
-    font-size: var(--texto-xs);
+    font-size: var(--titulo-sm);
     font-weight: var(--peso-negrita);
-    letter-spacing: 1.8px;
-    text-transform: uppercase;
+    letter-spacing: -0.02em;
+    text-transform: none;
 
-    color: var(--texto-secundario);
+    color: var(--texto-principal);
     border-bottom: 1px solid var(--borde);
 }
 
@@ -232,7 +233,7 @@
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+    scrollbar-color: rgba(18, 63, 99, 0.2) transparent;
 }
 
 /* Chrome */
@@ -246,11 +247,11 @@
 
 .contenido_derecha::-webkit-scrollbar-thumb {
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.12);
+    background: rgba(18, 63, 99, 0.18);
 }
 
 .contenido_derecha::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.25);
+    background: rgba(18, 63, 99, 0.34);
 }
 
 
@@ -259,13 +260,7 @@
 ======================================================= */
 
 .fondo-animado {
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    overflow: hidden;
-    filter: blur(110px);
-    opacity: .55;
+    display: none;
 }
 
 
@@ -346,53 +341,6 @@
 }
 
 
-/* ============================================================
-   TOKENS ADICIONALES — Spec 026 (Sección Alumnos)
-   ============================================================ */
-
-:root {
-    /* Overlays modales */
-    --overlay-modal: rgba(2, 6, 23, 0.78);
-    --overlay-modal-light: rgba(11, 17, 32, 0.65);
-
-    /* Fondos semitransparentes para estados */
-    --fondo-exito-suave: rgba(90, 122, 106, 0.10);
-    --fondo-error-suave: rgba(154, 96, 96, 0.10);
-
-    /* Focus ring unificado */
-    --focus-ring: 2px solid var(--color-secundario);
-    --focus-offset: 2px;
-    --focus-ring-high-contrast: 3px solid var(--color-primario);
-    --focus-offset-high-contrast: 3px;
-
-    /* Botones unificados */
-    --btn-padding: 10px 18px;
-    --btn-radius: var(--radio-sm);
-    --btn-font: var(--fuente-principal);
-    --btn-size: var(--texto-sm);
-    --btn-font-weight: var(--peso-semi-negrita);
-    --btn-gap: 8px;
-
-    /* Card base */
-    --card-padding: 18px;
-    --card-gap: 12px;
-    --card-border: 1px solid var(--borde);
-    --card-radius: var(--radio-md);
-    --card-bg: var(--fondo-secundario);
-    --card-shadow: var(--sombra-sm);
-    --card-hover-border: var(--borde-hover);
-    --card-hover-shadow: var(--sombra-md);
-
-    /* Skip link */
-    --skip-link-z: 1100;
-    --skip-link-bg: var(--fondo-secundario);
-    --skip-link-border: var(--borde);
-    --skip-link-radius: var(--radio-sm);
-    --skip-link-padding: 10px 16px;
-    --skip-link-shadow: var(--sombra-md);
-}
-
-
 /* ============================================================================
    BOTONES UNIFICADOS
    ============================================================================ */
@@ -401,6 +349,8 @@
 .btn-secundario,
 .btn-ghost,
 .btn-ghost-sm {
+    min-height: var(--altura-control);
+    box-sizing: border-box;
     font-family: var(--btn-font);
     font-size: var(--btn-size);
     font-weight: var(--btn-font-weight);
@@ -429,10 +379,9 @@
 }
 
 .btn-principal:hover {
-    background-color: #5B6270;
-    border-color: #5B6270;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.40);
-    transform: translateY(-1px);
+    background-color: color-mix(in srgb, var(--color-primario) 88%, black);
+    border-color: color-mix(in srgb, var(--color-primario) 88%, black);
+    box-shadow: var(--sombra-md);
 }
 
 .btn-secundario {
@@ -444,16 +393,17 @@
 }
 
 .btn-secundario:hover {
-    background-color: #4B5563;
+    background-color: var(--fondo-hover);
     border-color: var(--borde-hover);
-    color: #FFFFFF;
+    color: var(--texto-principal);
 }
 
 .btn-ghost {
     background-color: transparent;
     color: var(--texto-secundario);
     border-color: transparent;
-    padding: calc(var(--btn-padding) - 2px) calc(var(--btn-padding) - 4px);
+    min-height: var(--altura-control);
+    padding: 8px 12px;
 }
 
 .btn-ghost:hover {
@@ -648,41 +598,54 @@
 
 
 /* ============================================================================
-   TEMA GYM — spec 047 (§4 y §5)
+   TEMA GYM — variante verde mineral y lima de alto contraste
    ============================================================================ */
 
 :root[data-rubro="gym"] {
     color-scheme: dark;
 
-    --fondo-principal: #0E1113;
-    --fondo-secundario: #161A1D;
-    --fondo-superficie: #1E2428;
-    --fondo-hover: rgba(255, 255, 255, .06);
+    --fondo-principal: #151D18;
+    --fondo-secundario: #202B23;
+    --fondo-superficie: #303D33;
+    --fondo-hover: rgba(255, 255, 255, 0.07);
 
-    --texto-principal: #ECEEF0;
-    --texto-secundario: rgba(236, 238, 240, .66);
-    --texto-deshabilitado: rgba(236, 238, 240, .38);
+    --texto-principal: #E8EEE9;
+    --texto-secundario: rgba(232, 238, 233, 0.72);
+    --texto-deshabilitado: rgba(232, 238, 233, 0.48);
 
-    --color-primario: #C6F24E;
-    --color-secundario: #6FD3B0;
+    --color-primario: #55735D;
+    --color-secundario: #9DAF83;
+    --color-rubro-acento: #A8B88A;
+    --color-exito: #66836F;
+    --color-advertencia: #A89460;
+    --color-error: #9A6060;
 
-    --color-exito: #3A9B62;         /* Verde desaturado */
-    --color-advertencia: #C4A040;   /* Dorado apagado */
-    --color-error: #C46A6A;         /* Rojo desaturado */
+    --borde: rgba(232, 238, 233, 0.1);
+    --borde-hover: rgba(232, 238, 233, 0.2);
+    --fondo-nav: var(--fondo-secundario);
+    --texto-nav: var(--texto-principal);
+    --texto-nav-secundario: var(--texto-secundario);
+    --fondo-nav-hover: var(--fondo-hover);
+    --fondo-nav-activo: #49624E;
+    --texto-nav-activo: #F3F4F6;
 
-    --borde: rgba(255, 255, 255, .10);
-    --borde-hover: rgba(255, 255, 255, .22);
+    --sombra-sm: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 4px 12px rgba(0, 0, 0, 0.5);
+    --sombra-md: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 14px 32px -4px rgba(0, 0, 0, 0.6);
+    --sombra-lg: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 48px -8px rgba(0, 0, 0, 0.7);
 
-    --sombra-sm: inset 0 1px 0 rgba(255, 255, 255, .06), 0 2px 8px rgba(0, 0, 0, .45);
-    --sombra-md: inset 0 1px 0 rgba(255, 255, 255, .07), 0 12px 32px rgba(0, 0, 0, .55);
-    --sombra-lg: inset 0 1px 0 rgba(255, 255, 255, .08), 0 20px 48px rgba(0, 0, 0, .65);
+    --fondo-error: #2A1F1F;
+    --texto-error: #C4A0A0;
+    --borde-error: color-mix(in srgb, var(--color-error) 28%, transparent);
+    --borde-error-fuerte: var(--color-error);
+    --color-error-neon: var(--color-error);
+    --sombra-error: rgba(154, 96, 96, 0.2);
 
-    --fondo-error: #3A1114;
-    --texto-error: #E8B4B4;
-    --borde-error: rgba(196, 106, 106, .30);
-    --borde-error-fuerte: #C46A6A;
-    --color-error-neon: #C46A6A;
-    --sombra-error: rgba(196, 106, 106, .35);
+    --overlay-modal: rgba(0, 0, 0, 0.72);
+    --overlay-modal-light: rgba(0, 0, 0, 0.56);
+    --fondo-exito-suave: color-mix(in srgb, var(--color-exito) 18%, var(--fondo-secundario));
+    --fondo-error-suave: color-mix(in srgb, var(--color-error) 18%, var(--fondo-secundario));
+    --focus-ring: 2px solid var(--color-secundario);
+    --focus-ring-high-contrast: 3px solid var(--color-primario);
 
     --fuente-titulos: "Arial Narrow", Arial, Helvetica, sans-serif;
 }
@@ -692,49 +655,6 @@ html[data-rubro="gym"] body {
     background-color: var(--fondo-principal);
 }
 
-html[data-rubro="gym"] nav.menu_nav,
-html[data-rubro="gym"] .modal-contenido-finanzas {
-    background: rgba(22, 26, 29, .62);
-    -webkit-backdrop-filter: blur(16px) saturate(140%);
-            backdrop-filter: blur(16px) saturate(140%);
-    border: 1px solid rgba(255, 255, 255, .10);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .08),
-        0 12px 32px rgba(0, 0, 0, .55);
-}
-
-@media(max-width:1180px) {
-    html[data-rubro="gym"] .menu_nav_lista {
-        background: rgba(22, 26, 29, .72);
-        -webkit-backdrop-filter: blur(16px) saturate(140%);
-                backdrop-filter: blur(16px) saturate(140%);
-        border-bottom: 1px solid rgba(255, 255, 255, .10);
-        box-shadow:
-            inset 0 1px 0 rgba(255, 255, 255, .08),
-            0 12px 32px rgba(0, 0, 0, .55);
-    }
-}
-
-html[data-rubro="gym"] .modal-overlay,
-html[data-rubro="gym"] .modal-overlay-finanzas {
-    background: rgba(6, 8, 9, .55);
-    -webkit-backdrop-filter: blur(6px);
-            backdrop-filter: blur(6px);
-}
-
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-    html[data-rubro="gym"] nav.menu_nav,
-    html[data-rubro="gym"] .modal-contenido-finanzas {
-        background: var(--fondo-secundario);
-    }
-
-    @media(max-width:1180px) {
-        html[data-rubro="gym"] .menu_nav_lista {
-            background: var(--fondo-secundario);
-        }
-    }
-}
-
 html[data-rubro="gym"] .asistencia_contenedor {
     background-image: none;
 }
@@ -742,37 +662,17 @@ html[data-rubro="gym"] .asistencia_contenedor {
 html[data-rubro="gym"] h1,
 html[data-rubro="gym"] h2 {
     text-transform: uppercase;
-    letter-spacing: .03em;
-}
-
-html[data-rubro="gym"] .esfera-2 {
-    background: rgba(255, 255, 255, .03);
-}
-
-html[data-rubro="gym"] .esfera-3 {
-    background: rgba(255, 255, 255, .04);
-}
-
-html[data-rubro="gym"] .esfera-4 {
-    background: rgba(255, 255, 255, .02);
-}
-
-html[data-rubro="gym"] .esfera-5 {
-    background: rgba(255, 255, 255, .08);
-}
-
-html[data-rubro="gym"] .esfera-6 {
-    background: rgba(255, 255, 255, .03);
+    letter-spacing: 0.03em;
 }
 
 html[data-rubro="gym"] .contenido_derecha {
-    scrollbar-color: rgba(255, 255, 255, .2) transparent;
+    scrollbar-color: rgba(40, 92, 67, 0.24) transparent;
 }
 
 html[data-rubro="gym"] .contenido_derecha::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, .15);
+    background: rgba(40, 92, 67, 0.2);
 }
 
 html[data-rubro="gym"] .contenido_derecha::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, .3);
+    background: rgba(40, 92, 67, 0.36);
 }

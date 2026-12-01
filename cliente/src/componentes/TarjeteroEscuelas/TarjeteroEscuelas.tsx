@@ -6,6 +6,8 @@ import {
   LuMapPin,
   LuMessageCircle,
   LuArrowRight,
+  LuPause,
+  LuPlay,
 } from "react-icons/lu";
 
 import { obtenerIniciales } from "../SeccionAlumnos/InfoEscuela/InfoEscuela";
@@ -231,18 +233,42 @@ const EstadoVacioTarjetero = ({ onComenzar }: EstadoVacioTarjeteroProps) => {
  * Mientras carga marca `aria-busy`; con error muestra el mensaje y un botón
  * "Reintentar" dentro de la sección, sin tocar el formulario de login.
  *
- * El carrusel pausa en hover/focus, respeta `prefers-reduced-motion`,
- * y ofrece navegación manual con flechas y dots indicadores.
+ * El carrusel permite pausar la rotación automática, se detiene con
+ * `prefers-reduced-motion` y ofrece navegación manual con flechas e indicadores.
  */
 export const TarjeteroEscuelas = () => {
   const { escuelas, carga, error, recargar } = useEscuelasPublicas();
   const tituloId = useId();
   const [modalAbierto, setModalAbierto] = useState(false);
+  const [prefiereMovimientoReducido, setPrefiereMovimientoReducido] =
+    useState<boolean | null>(null);
 
   // --- Estado del carrusel ---
   const [indiceActual, setIndiceActual] = useState(0);
   const [ordenBarajado, setOrdenBarajado] = useState<number[]>([]);
-  const [pausado, setPausado] = useState(false);
+  const [pausaManual, setPausaManual] = useState(false);
+  const [pausadoPorInteraccion, setPausadoPorInteraccion] = useState(false);
+  const rotacionPausada =
+    prefiereMovimientoReducido !== false ||
+    pausaManual ||
+    pausadoPorInteraccion;
+
+  useEffect(() => {
+    const consultaMovimientoReducido = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    );
+    const actualizarPreferencia = () =>
+      setPrefiereMovimientoReducido(consultaMovimientoReducido.matches);
+
+    actualizarPreferencia();
+    consultaMovimientoReducido.addEventListener("change", actualizarPreferencia);
+
+    return () =>
+      consultaMovimientoReducido.removeEventListener(
+        "change",
+        actualizarPreferencia,
+      );
+  }, []);
 
   // Barajar al cargar las escuelas
   useEffect(() => {
@@ -254,7 +280,14 @@ export const TarjeteroEscuelas = () => {
 
   // Auto-avance cada 6 segundos
   useEffect(() => {
-    if (escuelas.length <= 1 || pausado) return;
+    if (
+      escuelas.length <= 1 ||
+      prefiereMovimientoReducido !== false ||
+      pausaManual ||
+      pausadoPorInteraccion
+    ) {
+      return;
+    }
 
     const intervalo = setInterval(() => {
       setIndiceActual((prev) => {
@@ -269,7 +302,13 @@ export const TarjeteroEscuelas = () => {
     }, 6000);
 
     return () => clearInterval(intervalo);
-  }, [escuelas.length, ordenBarajado.length, pausado]);
+  }, [
+    escuelas.length,
+    ordenBarajado.length,
+    pausaManual,
+    pausadoPorInteraccion,
+    prefiereMovimientoReducido,
+  ]);
 
   // Handlers de navegación manual
   const irSiguiente = () => {
@@ -305,10 +344,10 @@ export const TarjeteroEscuelas = () => {
         className="tarjetero"
         aria-labelledby={tituloId}
         aria-busy={carga}
-        onMouseEnter={() => setPausado(true)}
-        onMouseLeave={() => setPausado(false)}
-        onFocusCapture={() => setPausado(true)}
-        onBlurCapture={() => setPausado(false)}
+        onMouseEnter={() => setPausadoPorInteraccion(true)}
+        onMouseLeave={() => setPausadoPorInteraccion(false)}
+        onFocusCapture={() => setPausadoPorInteraccion(true)}
+        onBlurCapture={() => setPausadoPorInteraccion(false)}
       >
         <div className="tarjetero_encabezado">
           <h2 id={tituloId} className="tarjetero_titulo">
@@ -337,7 +376,7 @@ export const TarjeteroEscuelas = () => {
           <EstadoVacioTarjetero onComenzar={() => setModalAbierto(true)} />
         ) : (
           <div
-            className="tarjetero_carrusel"
+            className={`tarjetero_carrusel${rotacionPausada ? " tarjetero_carrusel--pausado" : ""}`}
             role="region"
             aria-label="Carrusel de escuelas"
           >
@@ -373,26 +412,49 @@ export const TarjeteroEscuelas = () => {
 
                 {/* Barra de progreso del auto-avance */}
                 <div className="tarjetero_progreso" aria-hidden="true">
-                  <i key={indiceActual} className="tarjetero_progreso_barra" />
+                  <i
+                    key={`${indiceActual}-${rotacionPausada}`}
+                    className="tarjetero_progreso_barra"
+                  />
                 </div>
 
-                {/* Dots indicadores */}
-                <div
-                  className="tarjetero_dots"
-                  role="tablist"
-                  aria-label="Escuelas"
-                >
-                  {ordenBarajado.map((_, idx) => (
+                <div className="tarjetero_controles">
+                  {prefiereMovimientoReducido === false && (
                     <button
-                      key={idx}
                       type="button"
-                      role="tab"
-                      className={`tarjetero_dot${idx === indiceActual ? " tarjetero_dot--activo" : ""}`}
-                      onClick={() => irADot(idx)}
-                      aria-label={`Ir a la escuela ${idx + 1} de ${ordenBarajado.length}`}
-                      aria-selected={idx === indiceActual}
-                    />
-                  ))}
+                      className="tarjetero_control_reproduccion"
+                      onClick={() => setPausaManual((pausado) => !pausado)}
+                      aria-label={
+                        pausaManual ? "Reanudar carrusel" : "Pausar carrusel"
+                      }
+                    >
+                      {pausaManual ? (
+                        <LuPlay size={16} aria-hidden="true" />
+                      ) : (
+                        <LuPause size={16} aria-hidden="true" />
+                      )}
+                      <span>{pausaManual ? "Reanudar" : "Pausar"}</span>
+                    </button>
+                  )}
+
+                  {/* Dots indicadores */}
+                  <div
+                    className="tarjetero_dots"
+                    role="tablist"
+                    aria-label="Escuelas"
+                  >
+                    {ordenBarajado.map((_, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        role="tab"
+                        className={`tarjetero_dot${idx === indiceActual ? " tarjetero_dot--activo" : ""}`}
+                        onClick={() => irADot(idx)}
+                        aria-label={`Ir a la escuela ${idx + 1} de ${ordenBarajado.length}`}
+                        aria-selected={idx === indiceActual}
+                      />
+                    ))}
+                  </div>
                 </div>
               </>
             ) : (

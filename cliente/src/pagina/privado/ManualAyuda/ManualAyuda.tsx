@@ -1,10 +1,11 @@
+import type { ReactElement } from "react";
 import { Link } from "react-router-dom";
 import "./ManualAyuda.css";
 
 /**
  * Ícono SVG inline para cada categoría del manual.
  */
-const iconos: Record<string, JSX.Element> = {
+const iconos: Record<string, ReactElement> = {
   panel: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
       <rect x="3" y="3" width="7" height="9" rx="1" />

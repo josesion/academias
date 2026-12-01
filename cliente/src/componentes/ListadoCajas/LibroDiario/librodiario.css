@@ -1,5 +1,5 @@
 /* ============================================================
-   LIBRO DIARIO — formato clásico oscuro ELPHIS
+   LIBRO DIARIO — registro diario de caja
    ============================================================ */
 
 .libro_diario_contenedor {
@@ -27,7 +27,7 @@
 
     padding: 60px 20px;
 
-    color: var(--texto-deshabilitado);
+    color: var(--texto-secundario);
 
     text-align: center;
 }
@@ -130,7 +130,7 @@
 
     font-size: var(--texto-xs);
 
-    color: var(--texto-deshabilitado);
+    color: var(--texto-secundario);
 }
 
 
@@ -151,7 +151,6 @@
 
     padding: 3px;
 
-    box-shadow: var(--sombra-sm);
 }
 
 
@@ -177,17 +176,17 @@
 
     border-bottom: 1px solid var(--borde);
 
-    font-family: var(--fuente-codigo);
+    font-family: var(--fuente-principal);
 
-    font-size: var(--texto-xs);
+    font-size: var(--texto-sm);
 
     font-weight: var(--peso-semi-negrita);
 
-    letter-spacing: 0.07em;
+    letter-spacing: normal;
 
-    text-transform: uppercase;
+    text-transform: none;
 
-    color: var(--texto-deshabilitado);
+    color: var(--texto-secundario);
 
     text-align: left;
 }
@@ -209,26 +208,19 @@
 
 
 .fila_asiento:nth-child(even) {
-    background: rgba(255, 255, 255, 0.018);
+    background: var(--fondo-superficie);
 }
 
 
 .fila_asiento:hover {
-    background:
-        color-mix(
-            in srgb,
-            var(--color-primario) 5%,
-            transparent
-        );
+    background: var(--fondo-hover);
 }
 
 
 .fila_asiento td {
     padding: 10px 16px;
 
-    border-bottom:
-        1px solid
-        rgba(255, 255, 255, 0.035);
+    border-bottom: 1px solid var(--borde);
 
     font-size: var(--texto-sm);
 
@@ -371,13 +363,13 @@
 .cuenta_meta {
     display: block;
 
-    font-family: var(--fuente-codigo);
+    font-family: var(--fuente-principal);
 
-    font-size: 0.64rem;
+    font-size: var(--texto-xs);
 
     line-height: 1.35;
 
-    color: var(--texto-deshabilitado);
+    color: var(--texto-secundario);
 
     white-space: nowrap;
 
@@ -450,9 +442,9 @@
 .fila_totales td:first-child {
     font-family: var(--fuente-principal);
 
-    text-transform: uppercase;
+    text-transform: none;
 
-    letter-spacing: 0.06em;
+    letter-spacing: normal;
 
     font-size: var(--texto-xs);
 
@@ -467,12 +459,7 @@
 .fila_total_general td {
     padding: 11px 16px;
 
-    background:
-        color-mix(
-            in srgb,
-            var(--color-primario) 7%,
-            transparent
-        );
+    background: color-mix(in srgb, var(--color-primario) 8%, var(--fondo-secundario));
 
     font-family: var(--fuente-codigo);
 
@@ -489,9 +476,9 @@
 .fila_total_general td:first-child {
     font-family: var(--fuente-principal);
 
-    text-transform: uppercase;
+    text-transform: none;
 
-    letter-spacing: 0.06em;
+    letter-spacing: normal;
 
     font-size: var(--texto-xs);
 
@@ -517,59 +504,42 @@
 
     padding: 0 20px;
 
-    font-size: 0.9rem;
+    min-height: var(--altura-control);
+    font-family: var(--fuente-principal);
+    font-size: var(--texto-sm);
 
     font-weight: var(--peso-semi-negrita);
 
-    letter-spacing: 0.5px;
+    letter-spacing: normal;
 
-    border-radius: 14px;
+    border-radius: var(--radio-sm);
 
     cursor: pointer;
 
     position: relative;
 
-    overflow: hidden;
+    transition: background-color 160ms var(--ease-ui), border-color 160ms var(--ease-ui), transform 120ms var(--ease-ui);
 
-    transition: all 0.25s ease;
-
-    background: rgba(14, 116, 144, 0.15);
-
-    backdrop-filter: blur(14px);
-
-    border:
-        1px solid
-        rgba(56, 189, 248, 0.25);
-
-    color: #e0f2fe;
-
-    box-shadow:
-        0 10px 25px
-        rgba(0, 0, 0, 0.35);
+    background: var(--color-primario);
+    border: 1px solid var(--color-primario);
+    color: var(--texto-inverso);
 }
 
 
 .btn-imprimir:hover {
-    transform: translateY(-2px);
-
-    background:
-        rgba(14, 116, 144, 0.28);
-
-    border-color:
-        rgba(56, 189, 248, 0.45);
-
-    box-shadow:
-        0 14px 30px
-        rgba(0, 0, 0, 0.45);
-
-    color: #f0f9ff;
+    background: color-mix(in srgb, var(--color-primario) 88%, black);
+    border-color: color-mix(in srgb, var(--color-primario) 88%, black);
+    color: var(--texto-inverso);
 }
 
 
 .btn-imprimir:active {
     transform: scale(0.97);
+}
 
-    box-shadow: none;
+.btn-imprimir:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
 }
 
 
@@ -623,15 +593,15 @@
 
         flex-shrink: 0;
 
-        font-family: var(--fuente-codigo);
+        font-family: var(--fuente-principal);
 
-        font-size: 0.6rem;
+        font-size: var(--texto-xs);
 
-        text-transform: uppercase;
+        text-transform: none;
 
-        letter-spacing: 0.06em;
+        letter-spacing: normal;
 
-        color: var(--texto-deshabilitado);
+        color: var(--texto-secundario);
     }
 
 

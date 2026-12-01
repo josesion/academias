@@ -7,6 +7,7 @@ interface AnimacionCierreProps {
   usuario?: string;
 }
 
+/** Presenta las fases existentes del proceso de cierre de caja. */
 export const AnimacionCierreExitoso = ({
   onFinished,
   usuario,
@@ -46,8 +47,6 @@ export const AnimacionCierreExitoso = ({
         </div>
 
         <div className="contenido_estado">
-          <span className="estado_pequeño">Sistema de Caja</span>
-
           <h2>
             {fase === 1 && "Consolidando turnos..."}
             {fase === 2 && "Generando arqueo..."}

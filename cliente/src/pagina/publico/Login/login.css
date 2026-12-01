@@ -5,18 +5,34 @@
     align-items: center;
     justify-content: center;
     width: 100%;
-    /* Con min-height el contenido se centra y la pagina crece cuando es necesario. */
-    min-height: 89.5dvh;
+    max-width: 1100px;
+    min-height: calc(100dvh - 60px);
     height: auto;
-    padding: 32px 16px 48px;
-    gap: 32px;
+    margin-inline: auto;
+    padding: 24px 16px 32px;
+    gap: 24px;
 }
 
 /* Formulario: ancho y centrado en mobile */
 .login_pagina_seccion{
     width: 100%;
-    max-width: 520px;
+    max-width: 500px;
     margin-inline: auto;
+}
+
+.login_pagina_seccion .formulario {
+    align-items: stretch;
+    max-height: none;
+    overflow: visible;
+}
+
+.login_pagina_seccion .boton_personalizado.aceptar {
+    background: var(--color-primario);
+    color: var(--texto-inverso);
+}
+
+.login_pagina_seccion .boton_personalizado.aceptar:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-primario) 88%, black);
 }
 
 .login_registro_enlace {
@@ -36,19 +52,19 @@
 }
 
 /* ==========================================================================
-   ESCRITORIO: carrusel a la izquierda y formulario a la derecha.
-   Dos hijos directos en el contenedor: <TarjeteroEscuelas> y <section>.
+   ESCRITORIO: acceso primero y contenido complementario a su derecha.
+   Dos hijos directos en el contenedor: <section> y <TarjeteroEscuelas>.
    ========================================================================== */
 
 @media (min-width: 900px) {
   .login_pagina_contenedor {
     display: grid;
-    grid-template-columns: minmax(0, 500px) minmax(340px, 440px);
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
     justify-content: center;
     align-items: center;
-    column-gap: 56px;
+    column-gap: clamp(24px, 4vw, 48px);
     row-gap: 0;
-    padding-inline: 32px;
+    padding-inline: 24px;
   }
 }
 

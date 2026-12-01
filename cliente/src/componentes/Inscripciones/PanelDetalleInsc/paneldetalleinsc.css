@@ -20,8 +20,7 @@
     border: 1px solid color-mix(in srgb, var(--color-error) 30%, var(--borde));
     border-radius: var(--radio-lg);
 
-    box-shadow: var(--sombra-lg);
-    animation: reciboAparece 0.22s ease;
+    animation: reciboAparece 180ms ease-out;
 }
 
 .recibo_ticket.ticket_inscripcion::-webkit-scrollbar {
@@ -66,7 +65,7 @@
 }
 
 .recibo_marca svg {
-    color: var(--color-error);
+    color: var(--color-primario);
     flex-shrink: 0;
 }
 
@@ -101,12 +100,12 @@
 }
 
 .recibo_total_label {
-    font-family: var(--fuente-codigo);
-    font-size: var(--texto-xs);
+    font-family: var(--fuente-principal);
+    font-size: var(--texto-sm);
     color: var(--texto-secundario);
     font-weight: var(--peso-semi-negrita);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    letter-spacing: normal;
+    text-transform: none;
 }
 
 .recibo_monto {
@@ -132,30 +131,15 @@
 }
 
 /* ==========================================================================
-   PERFORADO (Efecto ticket térmico con muescos)
+   SEPARADOR DE DATOS Y ACCIÓN
    ========================================================================== */
 
 .recibo_perforado {
     position: relative;
     height: 0;
-    margin: 18px 0;
-    border-top: 2px dashed color-mix(in srgb, var(--color-error) 30%, var(--borde));
+    margin: 16px 24px;
+    border-top: 1px solid var(--borde);
 }
-
-.recibo_perforado::before,
-.recibo_perforado::after {
-    content: "";
-    position: absolute;
-    top: -10px;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: var(--fondo-principal);
-    border: 1px solid color-mix(in srgb, var(--color-error) 30%, var(--borde));
-}
-
-.recibo_perforado::before { left: -10px; }
-.recibo_perforado::after { right: -10px; }
 
 /* ==========================================================================
    BODY
@@ -183,7 +167,7 @@
 }
 
 .recibo_fila_label svg {
-    color: var(--color-error);
+    color: var(--color-primario);
 }
 
 .recibo_fila_valor {
@@ -215,22 +199,9 @@
     margin-bottom: 8px;
     padding: 14px;
 
-    border-left: 2px solid var(--color-error);
-    background: var(--fondo-superficie);
-    border-radius: 0 var(--radio-sm) var(--radio-sm) 0;
-}
-
-.panel_anular_label {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-
-    color: var(--color-error);
-    font-family: var(--fuente-codigo);
-    font-size: var(--texto-xs);
-    font-weight: var(--peso-semi-negrita);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    border: 1px solid var(--borde-error);
+    background: var(--fondo-error-suave);
+    border-radius: var(--radio-md);
 }
 
 .panel_anular_bloque .selector_contenedor {
@@ -258,8 +229,8 @@
    ========================================================================== */
 
 @keyframes reciboAparece {
-    from { opacity: 0; transform: translateY(6px); }
-    to   { opacity: 1; transform: translateY(0); }
+    from { opacity: 0; }
+    to   { opacity: 1; }
 }
 
 /* ==========================================================================
@@ -279,8 +250,8 @@
 @media (max-width: 420px) {
     .recibo_ticket.ticket_inscripcion {
         max-width: 100%;
-        max-height: 90dvh;
-        border-radius: 0;
+        max-height: calc(100dvh - 24px);
+        border-radius: var(--radio-md);
     }
 
     .recibo_header,

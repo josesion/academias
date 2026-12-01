@@ -2,6 +2,7 @@ import { LockKeyhole, WalletCards } from "lucide-react";
 
 import "./estadocerrado.css";
 
+/** Muestra el estado y la información disponible cuando no hay una caja abierta. */
 export const EstadoCajaCerrada = () => {
   return (
     <section className="estado_caja_cerrada">
@@ -10,8 +11,6 @@ export const EstadoCajaCerrada = () => {
       ===================================================== */}
 
       <div className="caja_cerrada_visual">
-        <div className="caja_cerrada_anillo"></div>
-
         <div className="caja_cerrada_icono">
           <WalletCards size={26} />
           <div className="caja_cerrada_candado">
@@ -26,15 +25,12 @@ export const EstadoCajaCerrada = () => {
 
       <div className="caja_cerrada_contenido">
         <div className="caja_cerrada_encabezado">
-          <span className="caja_cerrada_label">Estado de caja</span>
-
+          <h2>No hay una caja abierta</h2>
           <span className="caja_cerrada_badge">
-            <span></span>
-            CERRADA
+            <span aria-hidden="true"></span>
+            Cerrada
           </span>
         </div>
-
-        <h2>No hay una caja abierta</h2>
 
         <p>
           La caja se encuentra cerrada actualmente. Los movimientos permanecerán
@@ -42,13 +38,6 @@ export const EstadoCajaCerrada = () => {
         </p>
       </div>
 
-      {/* =====================================================
-                       ESTADO VISUAL
-      ===================================================== */}
-
-      <div className="caja_cerrada_linea">
-        <span></span>
-      </div>
     </section>
   );
 };

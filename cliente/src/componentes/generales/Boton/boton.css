@@ -7,7 +7,8 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 10px 18px;
+    min-height: var(--altura-control);
+    padding: var(--btn-padding);
     
     font-family: var(--fuente-principal);
     font-size: var(--texto-sm);
@@ -21,8 +22,13 @@
     border-radius: var(--radio-sm);
     
     cursor: pointer;
-    transition: transform 120ms var(--ease-ui), box-shadow 120ms var(--ease-ui), background 120ms var(--ease-ui), border-color 120ms var(--ease-ui);
+    transition: transform 120ms var(--ease-ui), box-shadow 120ms var(--ease-ui), background-color 120ms var(--ease-ui), border-color 120ms var(--ease-ui), color 120ms var(--ease-ui);
     outline: none;
+}
+
+.boton_personalizado:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
 }
 
 .boton_personalizado:hover:not(:disabled) {
@@ -39,32 +45,50 @@
    VARIANTES POR COLOR (Integración total)
    ============================================================ */
 
-/* ACEPTAR / EDITAR (Usando tu color exito/salvia) */
-.boton_personalizado.aceptar,
-.boton_personalizado.editar {
+/* ACEPTAR */
+.boton_personalizado.aceptar {
     background: var(--color-exito);
-    color: #ffffff;
+    color: var(--texto-inverso);
     border: none;
 }
-.boton_personalizado.aceptar:hover:not(:disabled),
-.boton_personalizado.editar:hover:not(:disabled) {
-    background: var(--color-exito);
-    color: #ffffff;
-    filter: brightness(1.1);
-    box-shadow: 0 4px 12px rgba(91, 123, 110, 0.2);
+.boton_personalizado.aceptar:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-exito) 88%, black);
+    color: var(--texto-inverso);
+    box-shadow: var(--sombra-sm);
 }
 
-/* ELIMINAR / CANCELAR (Usando tu color error) */
+.boton_personalizado.editar {
+    background: var(--color-primario);
+    color: var(--texto-inverso);
+    border: 1px solid var(--color-primario);
+}
+
+.boton_personalizado.editar:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-primario) 88%, black);
+    color: var(--texto-inverso);
+}
+
+/* ACCIONES DESTRUCTIVAS Y CANCELAR */
 .boton_personalizado.eliminar,
 .boton_personalizado.cancelar {
     background: transparent;
-    border-color: rgba(179, 71, 71, 0.2);
+    border-color: var(--borde);
+    color: var(--texto-secundario);
+}
+
+.boton_personalizado.eliminar {
     color: var(--color-error);
 }
 .boton_personalizado.eliminar:hover:not(:disabled),
 .boton_personalizado.cancelar:hover:not(:disabled) {
     background: var(--color-error);
-    color: #fff;
+    color: var(--texto-inverso);
+}
+
+.boton_personalizado.cancelar:hover:not(:disabled) {
+    background: var(--fondo-hover);
+    border-color: var(--borde-hover);
+    color: var(--texto-principal);
 }
 
 /* AGREGAR / LISTAR (Estilo neutro/premium) */
@@ -76,9 +100,9 @@
 }
 .boton_personalizado.agregar:hover:not(:disabled),
 .boton_personalizado.listar:hover:not(:disabled) {
-    background: #2e2d2d;
-    color: #ffffff;
-    border-color: var(--texto-secundario);
+    background: var(--fondo-hover);
+    color: var(--texto-principal);
+    border-color: var(--borde-hover);
 }
 
 /* FLECHAS (Sutiles) */

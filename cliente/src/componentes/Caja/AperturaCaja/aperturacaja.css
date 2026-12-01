@@ -25,7 +25,7 @@
 }
 
 .coontenedor_apertura_caja::-webkit-scrollbar-thumb {
-    background: linear-gradient(180deg, var(--color-primario), var(--color-secundario));
+    background: var(--borde-hover);
     border-radius: var(--radio-sm);
 }
 
@@ -66,17 +66,16 @@
     background: var(--fondo-secundario);
     border: 1px solid var(--borde);
     border-radius: var(--radio-lg);
-    box-shadow: var(--sombra-sm);
     transition: var(--transicion);
 }
 
 .card_titulo {
-    font-family: var(--fuente-codigo);
-    font-size: var(--texto-xs);
-    font-weight: var(--peso-negrita);
-    text-transform: uppercase;
-    letter-spacing: 1.5px;
-    color: var(--texto-secundario);
+    font-family: var(--fuente-principal);
+    font-size: var(--texto-md);
+    font-weight: var(--peso-semi-negrita);
+    text-transform: none;
+    letter-spacing: normal;
+    color: var(--texto-principal);
     padding-bottom: 12px;
     border-bottom: 1px solid var(--borde);
 }
@@ -87,13 +86,13 @@
 
 .grid_apertura_cuentas {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
     gap: 16px;
     width: 100%;
 }
 
 .tarjeta_metodo_pago {
-    background: var(--fondo-principal);
+    background: var(--fondo-superficie);
     border: 1px solid var(--borde);
     border-radius: var(--radio-md);
     padding: 16px;
@@ -156,8 +155,8 @@
 
 .metodo_info_principal span {
     font-family: var(--fuente-principal);
-    font-size: 0.7rem;
-    color: var(--texto-deshabilitado);
+    font-size: var(--texto-sm);
+    color: var(--texto-secundario);
 }
 
 /* Cuerpo de la tarjeta de apertura */
@@ -175,19 +174,27 @@
 }
 
 .dato_label {
-    font-family: var(--fuente-codigo);
-    font-size: 0.65rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--texto-deshabilitado);
-    height: 16px;
+    font-family: var(--fuente-principal);
+    font-size: var(--texto-sm);
+    font-weight: var(--peso-semi-negrita);
+    text-transform: none;
+    letter-spacing: normal;
+    color: var(--texto-secundario);
+    min-height: 20px;
     display: flex;
     align-items: center;
 }
 
-.metodo_campo .inputs_contenedor, 
+.metodo_campo .inputs_contenedor {
+    height: auto !important;
+    min-height: var(--altura-control) !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+}
+
 .metodo_campo input {
-    height: 40px !important;
+    height: var(--altura-control) !important;
+    min-height: var(--altura-control) !important;
     box-sizing: border-box !important;
     margin: 0 !important;
 }
@@ -221,7 +228,7 @@
     }
 
     .apertura_titulo h2 {
-        font-size: var(--texto-lg);
+        font-size: var(--titulo-md);
     }
 
     .grid_apertura_cuentas {

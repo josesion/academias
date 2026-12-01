@@ -42,6 +42,7 @@ interface MovimientoCajaProps {
   ) => void;
 }
 
+/** Muestra los movimientos de caja y abre su detalle por clic o teclado. */
 export const MovientoCaja: React.FC<MovimientoCajaProps> = ({
   movimientos,
   infoDetalle,
@@ -91,6 +92,14 @@ export const MovientoCaja: React.FC<MovimientoCajaProps> = ({
             <div
               key={mov.id_movimiento}
               className={`movimiento_fila ${mov.tipo_movimiento}`}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  event.currentTarget.click();
+                }
+              }}
               onClick={() =>
                 infoDetalle(
                   mov.id_movimiento,

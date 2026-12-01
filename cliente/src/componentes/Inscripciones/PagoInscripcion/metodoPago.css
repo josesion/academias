@@ -26,12 +26,11 @@
     flex-direction: column;
     width: 100%;
 
-    padding: 24px 24px 24px 36px;
+    padding: 24px;
 
     background: var(--fondo-secundario);
     border-radius: var(--radio-md);
     border: 1px solid var(--borde);
-    box-shadow: var(--sombra-sm);
 
     min-height: 0;
     box-sizing: border-box;
@@ -44,18 +43,6 @@
     border-color: var(--borde-hover);
 }
 
-/* Línea lateral de acento — misma que TarjetaInscripcion */
-.contenedor_detalle_caja_filtros::before {
-    content: "";
-    position: absolute;
-    left: 14px;
-    top: 25px;
-    bottom: 25px;
-    width: 3px;
-
-    background: var(--color-secundario);
-    border-radius: 6px;
-}
 
 /* ===== SELECTOR ===== */
 
@@ -134,27 +121,15 @@
 
 @media (max-width: 1024px) {
     .contenedor_detalle_caja_filtros {
-        padding: 20px 20px 20px 32px;
+        padding: 20px;
         border-radius: var(--radio-md);
         min-height: 0;
-    }
-
-    .contenedor_detalle_caja_filtros::before {
-        left: 10px;
-        top: 20px;
-        bottom: 20px;
-        width: 3px;
     }
 }
 
 @media (max-width: 640px) {
     .contenedor_detalle_caja_filtros {
-        padding: 16px 16px 16px 26px;
-    }
-
-    .contenedor_detalle_caja_filtros::before {
-        left: 8px;
-        width: 3px;
+        padding: 16px;
     }
 
     .tarjeta_textarea {
@@ -166,12 +141,7 @@
 
 @media (max-width: 480px) {
     .contenedor_detalle_caja_filtros {
-        padding: 14px 14px 14px 22px;
-    }
-
-    .contenedor_detalle_caja_filtros::before {
-        left: 6px;
-        width: 2px;
+        padding: 14px;
     }
 
     .tarjeta_textarea {

@@ -28,11 +28,10 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
 
     width: 100%;
-    min-height: 100dvh;
-    padding: 40px 20px;
+    padding: 32px 20px 48px;
 
     overflow-x: hidden;
     overflow-y: auto;
@@ -49,39 +48,30 @@
    2. HEADER
    =========================== */
 
-.asistencia_header {
+.asistencia_kiosco .asistencia_header {
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-start;
     gap: 8px;
 
-    margin-bottom: 32px;
-    text-align: center;
+    width: 100%;
+    max-width: 860px;
+    margin-bottom: 24px;
+    text-align: left;
 }
 
-.asistencia_header h1 {
+.asistencia_kiosco .asistencia_header h1 {
     font-family: var(--fuente-titulos);
-    font-size: clamp(1.8rem, 4vw, 2.4rem);
-    font-weight: var(--peso-medio);
+    font-size: var(--titulo-lg);
+    font-weight: var(--peso-negrita);
     line-height: var(--linea-titulo);
     color: var(--texto-principal);
 }
 
-.asistencia_header p {
+.asistencia_kiosco .asistencia_header p {
     font-size: var(--texto-md);
     color: var(--texto-secundario);
 }
-
-/* Filete de acento */
-.asistencia_header::after {
-    content: "";
-    width: 48px;
-    height: 2px;
-    margin-top: 10px;
-    border-radius: 999px;
-    background: var(--color-secundario);
-}
-
 
 /* ===========================
    3. PANEL CENTRAL
@@ -93,13 +83,14 @@
     gap: 20px;
 
     width: 100%;
-    max-width: 720px;
+    max-width: 860px;
 }
 
 .asistencia_clases {
     display: grid;
-    grid-template-columns: repeat(2, minmax(220px, 1fr));
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr);
     gap: 16px;
+    align-items: start;
 }
 
 /* Grupo de tarjetas: cuando hay varias clases en la misma sección */
@@ -136,7 +127,7 @@
 
 /* ===========================
    4. TARJETAS DE CLASE
-   (base visual: .card-base de app.css)
+   (base visual: .card-base de app.css con estados por rubro)
    =========================== */
 
 .clase_card {
@@ -148,14 +139,23 @@
     flex-direction: column;
 }
 
+.clase_card.actual {
+    background: var(--fondo-exito-suave);
+    border-color: color-mix(in srgb, var(--color-exito) 34%, var(--borde));
+}
+
+.clase_card.proxima {
+    background: var(--fondo-superficie);
+}
+
 
 .clase_card--vacia .clase_contenido h2 {
-    color: var(--texto-deshabilitado);
+    color: var(--texto-secundario);
 }
 
 /* --- Badge --- */
 
-.badge {
+.asistencia_kiosco .badge {
     align-self: flex-start;
 
     display: inline-flex;
@@ -163,21 +163,20 @@
     gap: 6px;
 
     padding: 6px 12px;
-    border-radius: 999px;
+    border-radius: var(--radio-sm);
 
-    font-size: var(--texto-xs);
+    font-size: var(--texto-sm);
     font-weight: var(--peso-negrita);
-    letter-spacing: 1.2px;
-    text-transform: uppercase;
+    letter-spacing: normal;
 }
 
-.badge.actual {
+.asistencia_kiosco .badge.actual {
     color: var(--color-exito);
     background: var(--fondo-exito-suave);
     border: 1px solid color-mix(in srgb, var(--color-exito) 30%, transparent);
 }
 
-.badge.proxima {
+.asistencia_kiosco .badge.proxima {
     color: var(--texto-secundario);
     background: var(--fondo-hover);
     border: 1px solid var(--borde);
@@ -193,7 +192,7 @@
 
 .clase_contenido h2 {
     font-family: var(--fuente-titulos);
-    font-size: 1.4rem;
+    font-size: var(--titulo-md);
     font-weight: var(--peso-medio);
     line-height: var(--linea-titulo);
     color: var(--texto-principal);
@@ -237,28 +236,25 @@
     background: var(--fondo-secundario);
     border: 1px solid var(--borde);
     border-radius: var(--radio-lg);
-    box-shadow: var(--sombra-md);
 }
 
 /* Mismo lenguaje que .section-title de app.css, con ícono */
 .titulo_accion {
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 10px;
 
     padding-bottom: 12px;
 
-    color: var(--color-secundario);
+    color: var(--color-primario);
 }
 
 .titulo_accion span {
-    font-family: var(--fuente-codigo);
-    font-size: var(--texto-xs);
-    font-weight: var(--peso-negrita);
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    color: var(--texto-secundario);
+    font-family: var(--fuente-principal);
+    font-size: var(--titulo-sm);
+    font-weight: var(--peso-semi-negrita);
+    color: var(--texto-principal);
 }
 
 /* --- Estado de la inscripción --- */
@@ -269,7 +265,7 @@
     gap: 12px;
 }
 
-.estado_card {
+.asistencia_kiosco .estado_card {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -286,15 +282,13 @@
     border-radius: var(--radio-md);
 }
 
-.estado_card dt {
-    font-family: var(--fuente-codigo);
+.asistencia_kiosco .estado_card dt {
+    font-family: var(--fuente-principal);
     font-size: var(--texto-xs);
-    letter-spacing: 1.2px;
-    text-transform: uppercase;
     color: var(--texto-secundario);
 }
 
-.estado_card dd {
+.asistencia_kiosco .estado_card dd {
     font-size: 1.35rem;
     font-weight: var(--peso-semi-negrita);
     font-variant-numeric: tabular-nums lining-nums;
@@ -312,11 +306,11 @@
 
 .pestanas_kiosko {
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 8px;
 
   width: 100%;
-  max-width: 720px;
+  max-width: 860px;
   padding: 0 8px;
 }
 
@@ -325,7 +319,9 @@
   align-items: center;
   gap: 8px;
 
-  padding: 10px 24px;
+  flex: 1;
+  min-height: var(--altura-control);
+  padding: 10px 16px;
 
   cursor: pointer;
 
@@ -333,11 +329,10 @@
   border: 2px solid var(--borde);
   border-radius: var(--radio-md);
   color: var(--texto-secundario);
-  font-family: var(--fuente-codigo);
+  font-family: var(--fuente-principal);
   font-size: var(--texto-sm);
   font-weight: var(--peso-semi-negrita);
-  letter-spacing: 1px;
-  text-transform: uppercase;
+  letter-spacing: normal;
   transition: border-color 150ms var(--ease-ui),
               background 150ms var(--ease-ui),
               color 150ms var(--ease-ui);
@@ -350,9 +345,9 @@
 }
 
 .pestanas_kiosko_boton.activa {
-  background: var(--fondo-exito-suave);
-  border-color: var(--color-exito);
-  color: var(--color-exito);
+  background: color-mix(in srgb, var(--color-primario) 8%, var(--fondo-secundario));
+  border-color: var(--color-primario);
+  color: var(--color-primario);
 }
 
 .pestanas_kiosko_boton:active {
@@ -369,7 +364,7 @@
 
   padding: 24px;
 
-  color: var(--texto-deshabilitado);
+  color: var(--texto-secundario);
 }
 
 .selector_qr_vacio p {
@@ -380,12 +375,10 @@
 /* --- Etiqueta en selector de clase (En curso / Próxima) --- */
 
 .selector_clase_etiqueta {
-  font-family: var(--fuente-codigo);
+  font-family: var(--fuente-principal);
   font-size: var(--texto-xs);
   font-weight: var(--peso-negrita);
-  letter-spacing: 0.8px;
-  text-transform: uppercase;
-  color: var(--color-secundario);
+  color: var(--color-primario);
 }
 
 /* --- Selector de clase (múltiples horarios simultáneos) --- */
@@ -410,13 +403,11 @@
 
     padding: 0 8px;
 
-    font-family: var(--fuente-codigo);
-    font-size: var(--texto-xs);
+    font-family: var(--fuente-principal);
+    font-size: var(--texto-sm);
     font-weight: var(--peso-negrita);
-    letter-spacing: 1.2px;
-    text-transform: uppercase;
 
-    color: var(--color-secundario);
+    color: var(--texto-principal);
 }
 
 .selector_clase_opciones {
@@ -428,10 +419,11 @@
 .selector_clase_opcion {
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-start;
     gap: 4px;
 
-    padding: 14px 16px;
+    min-height: var(--altura-control);
+    padding: 12px 14px;
 
     cursor: pointer;
 
@@ -441,7 +433,7 @@
     color: var(--texto-principal);
     font-family: var(--fuente-principal);
     font-size: var(--texto-sm);
-    text-align: center;
+    text-align: left;
     transition: border-color 150ms var(--ease-ui),
                 background 150ms var(--ease-ui),
                 box-shadow 150ms var(--ease-ui);
@@ -453,9 +445,8 @@
 }
 
 .selector_clase_opcion.seleccionada {
-    background: var(--fondo-exito-suave);
-    border-color: var(--color-exito);
-    box-shadow: 0 0 0 1px var(--color-exito);
+    background: color-mix(in srgb, var(--color-primario) 8%, var(--fondo-secundario));
+    border-color: var(--color-primario);
 }
 
 .selector_clase_opcion:active {
@@ -491,9 +482,6 @@
     justify-content: center;
 
     background: var(--overlay-modal);
-    -webkit-backdrop-filter: blur(6px);
-            backdrop-filter: blur(6px);
-
     animation: asistencia_fade 220ms var(--ease-ui);
 }
 
@@ -513,7 +501,7 @@
     border-radius: var(--radio-lg);
     box-shadow: var(--sombra-lg);
 
-    animation: asistencia_pop 300ms var(--ease-ui);
+    animation: asistencia_pop 280ms var(--ease-ui);
 }
 
 .card-exito_logo {
@@ -539,7 +527,7 @@
 }
 
 @keyframes asistencia_pop {
-    from { opacity: 0; transform: scale(.94); }
+    from { opacity: 0; transform: scale(.95); }
     to   { opacity: 1; transform: scale(1); }
 }
 
@@ -554,7 +542,7 @@
         padding: 24px 14px;
     }
 
-    .asistencia_header {
+    .asistencia_kiosco .asistencia_header {
         margin-bottom: 24px;
     }
 

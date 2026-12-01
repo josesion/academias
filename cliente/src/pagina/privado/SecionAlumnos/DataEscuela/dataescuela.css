@@ -54,7 +54,6 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 16px;
-  box-shadow: var(--sombra-sm);
   height: 100%;
 }
 
@@ -66,14 +65,14 @@
 
 .seccion-titulo-inline {
   font-family: var(--fuente-titulos);
-  font-size: 1.25rem;
+  font-size: var(--titulo-sm);
   font-weight: var(--peso-semi-negrita);
   color: var(--texto-principal);
   margin: 0;
 }
 
 .card-horarios-lateral p {
-  font-size: var(--texto-xs);
+  font-size: var(--texto-sm);
   color: var(--texto-secundario);
   margin: 0;
 }
@@ -87,7 +86,7 @@
 
 .seccion-titulo {
   font-family: var(--fuente-titulos);
-  font-size: 1.25rem;
+  font-size: var(--titulo-sm);
   font-weight: var(--peso-semi-negrita);
   color: var(--texto-principal);
   margin: 0;
@@ -96,8 +95,9 @@
 /* --- BOTONES GENERALES --- */
 .btn-principal {
   background-color: var(--color-primario);
-  color: var(--fondo-secundario);
+  color: var(--texto-inverso);
   border: none;
+  min-height: var(--altura-control);
   padding: 10px 18px;
   border-radius: var(--radio-sm);
   font-weight: var(--peso-medio);
@@ -129,19 +129,12 @@
   background-color: var(--fondo-secundario);
   border: 1px solid var(--borde);
   border-radius: var(--radio-md);
-  box-shadow: var(--sombra-lg);
-  animation: robotErrorEntrada 0.35s ease;
+  animation: robotErrorEntrada 180ms ease-out;
 }
 
 @keyframes robotErrorEntrada {
-  from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @media (max-width: 480px) {
@@ -231,7 +224,6 @@
 
 .historial-asistencia-item:hover {
   border-color: var(--color-secundario);
-  box-shadow: var(--sombra-sm);
 }
 
 .historial-asistencia_icono {
@@ -320,45 +312,9 @@
 }
 
 /* ==========================================================================
-   ENTRADA DE LA PÁGINA — Animaciones escalonadas
+   MOVIMIENTO REDUCIDO
    ========================================================================== */
 
-@keyframes seccion_entra {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-}
-
-.data-escuela-container > header,
-.data-escuela-container > nav,
-.data-escuela-container > section {
-  animation: seccion_entra 700ms var(--ease-ui) backwards;
-}
-
-.data-escuela-container > nav {
-  animation-delay: 70ms;
-}
-
-.data-escuela-container > section:nth-of-type(1) {
-  animation-delay: 140ms;
-}
-
-.data-escuela-container > section:nth-of-type(2) {
-  animation-delay: 210ms;
-}
-
-.data-escuela-container > section:nth-of-type(3) {
-  animation-delay: 280ms;
-}
-
-.data-escuela-container > section:nth-of-type(4) {
-  animation-delay: 350ms;
-}
-
-.data-escuela-container > section:nth-of-type(5) {
-  animation-delay: 420ms;
-}
 
 /* ==========================================================================
    RESPONSIVE DESIGN
@@ -371,11 +327,11 @@
   }
 
   .seccion-titulo {
-    font-size: 1.125rem;
+    font-size: var(--titulo-sm);
   }
 
   .seccion-titulo-inline {
-    font-size: 1.125rem;
+    font-size: var(--titulo-sm);
   }
 
   .top-dashboard-grid {
@@ -387,7 +343,8 @@
   }
 
   .btn-volver {
-    font-size: 0.85rem;
+    min-height: var(--altura-control);
+    font-size: var(--texto-sm);
   }
 
   .historial-asistencia-item {
@@ -426,7 +383,7 @@
   content: "";
   display: block;
   height: 1px;
-  background: linear-gradient(90deg, transparent, var(--borde), transparent);
+  background: var(--borde);
   margin-bottom: 16px;
   position: absolute;
   top: -16px;
@@ -445,9 +402,10 @@
 .dias-restantes-badge {
   display: inline-flex;
   align-items: center;
+  min-height: 28px;
   padding: 4px 10px;
-  border-radius: 4px;
-  font-size: 0.75rem;
+  border-radius: var(--radio-sm);
+  font-size: var(--texto-xs);
   font-weight: var(--peso-medio, 500);
   white-space: nowrap;
   flex-shrink: 0;

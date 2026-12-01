@@ -16,21 +16,19 @@
     border: 1px solid var(--borde);
     border-radius: var(--radio-lg);
 
-    box-shadow: var(--sombra-md);
-
     transition: var(--transicion);
 }
 
 .contenedor_compoIngEgr > p {
     margin: 0 0 4px;
 
-    font-family: var(--fuente-codigo);
-    font-size: var(--texto-xs);
-    font-weight: var(--peso-negrita);
-    letter-spacing: 1.3px;
-    text-transform: uppercase;
+    font-family: var(--fuente-principal);
+    font-size: var(--texto-md);
+    font-weight: var(--peso-semi-negrita);
+    letter-spacing: normal;
+    text-transform: none;
 
-    color: var(--texto-secundario);
+    color: var(--texto-principal);
 }
 
 /* ===== NOTAS ===== */
@@ -42,12 +40,12 @@
 }
 
 .label_textarea {
-    font-family: var(--fuente-codigo);
-    font-size: var(--texto-xs);
+    font-family: var(--fuente-principal);
+    font-size: var(--texto-sm);
     font-weight: var(--peso-semi-negrita);
-    text-transform: uppercase;
-    letter-spacing: 1.2px;
-    color: var(--texto-deshabilitado);
+    text-transform: none;
+    letter-spacing: normal;
+    color: var(--texto-secundario);
 }
 
 .textarea_chulo {

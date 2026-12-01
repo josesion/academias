@@ -28,7 +28,7 @@
 }
 
 .coontenedor_cierre_caja::-webkit-scrollbar-thumb {
-    background: linear-gradient(180deg, var(--color-primario), var(--color-secundario));
+    background: var(--borde-hover);
     border-radius: var(--radio-sm);
 }
 
@@ -75,33 +75,20 @@
     border: 1px solid var(--borde);
     border-radius: var(--radio-lg);
 
-    box-shadow: var(--sombra-sm);
-
     transition: var(--transicion);
-    animation: cierreEntrada 0.3s ease backwards;
 }
-
-.card_cierre:nth-of-type(1) { animation-delay: 0.02s; }
-.card_cierre:nth-of-type(2) { animation-delay: 0.06s; }
-.card_cierre:nth-of-type(3) { animation-delay: 0.10s; }
-.card_cierre:nth-of-type(4) { animation-delay: 0.14s; }
 
 .card_cierre:hover {
     border-color: var(--borde-hover);
 }
 
-@keyframes cierreEntrada {
-    from { opacity: 0; transform: translateY(8px); }
-    to   { opacity: 1; transform: translateY(0); }
-}
-
 .card_titulo {
-    font-family: var(--fuente-codigo);
-    font-size: var(--texto-xs);
-    font-weight: var(--peso-negrita);
-    text-transform: uppercase;
-    letter-spacing: 1.5px;
-    color: var(--texto-secundario);
+    font-family: var(--fuente-principal);
+    font-size: var(--texto-md);
+    font-weight: var(--peso-semi-negrita);
+    text-transform: none;
+    letter-spacing: normal;
+    color: var(--texto-principal);
 
     padding-bottom: 12px;
     border-bottom: 1px solid var(--borde);
@@ -158,14 +145,14 @@
 
     padding: 16px 20px;
 
-    border-radius: var(--radio-md);
-    border-left: 3px solid var(--texto-deshabilitado);
-    background: color-mix(in srgb, var(--texto-deshabilitado) 10%, transparent);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-sm);
+    background: var(--fondo-hover);
 
-    font-family: var(--fuente-codigo);
-    font-size: var(--texto-sm);
+    font-family: var(--fuente-principal);
+    font-size: var(--texto-md);
     font-weight: var(--peso-negrita);
-    letter-spacing: 0.3px;
+    letter-spacing: normal;
 
     color: var(--texto-secundario);
 
@@ -173,26 +160,26 @@
 }
 
 .badge_dif.pendiente {
-    border-left-color: var(--texto-deshabilitado);
-    background: color-mix(in srgb, var(--texto-deshabilitado) 10%, transparent);
+    border-color: var(--borde);
+    background: var(--fondo-hover);
     color: var(--texto-secundario);
 }
 
 .badge_dif.ok {
-    border-left-color: var(--color-exito);
-    background: color-mix(in srgb, var(--color-exito) 12%, transparent);
+    border-color: color-mix(in srgb, var(--color-exito) 30%, var(--borde));
+    background: var(--fondo-exito-suave);
     color: var(--color-exito);
 }
 
 .badge_dif.negativo {
-    border-left-color: var(--color-error);
-    background: color-mix(in srgb, var(--color-error) 12%, transparent);
+    border-color: var(--borde-error);
+    background: var(--fondo-error-suave);
     color: var(--color-error);
 }
 
 .badge_dif.positivo {
-    border-left-color: var(--color-advertencia);
-    background: color-mix(in srgb, var(--color-advertencia) 12%, transparent);
+    border-color: color-mix(in srgb, var(--color-advertencia) 30%, var(--borde));
+    background: color-mix(in srgb, var(--color-advertencia) 9%, var(--fondo-secundario));
     color: var(--color-advertencia);
 }
 

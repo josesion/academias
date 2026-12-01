@@ -18,20 +18,20 @@
 .metodo_pago_titulo span {
     font-family: var(--fuente-principal);
     font-size: var(--texto-xs);
-    color: var(--texto-deshabilitado);
+    color: var(--texto-secundario);
 }
 
 /* Grilla fluida que se acomoda sola (en fila si entra, baja a columna si falta espacio) */
 .grid_metodos_pago {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
     gap: 16px;
     width: 100%;
 }
 
 /* Tarjeta individual por cada cuenta */
 .tarjeta_metodo_pago {
-    background: var(--fondo-principal);
+    background: var(--fondo-superficie);
     border: 1px solid var(--borde);
     border-radius: var(--radio-md);
     padding: 16px;
@@ -95,35 +95,38 @@
 
 .metodo_info_principal span {
     font-family: var(--fuente-principal);
-    font-size: 0.7rem;
-    color: var(--texto-deshabilitado);
+    font-size: var(--texto-sm);
+    color: var(--texto-secundario);
 }
 
 /* Badge de diferencia por cuenta */
 .badge_diferencia {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
     padding: 3px 8px;
     border-radius: var(--radio-sm);
-    font-family: var(--fuente-codigo);
-    font-size: 0.65rem;
+    font-family: var(--fuente-principal);
+    font-size: var(--texto-xs);
     font-weight: var(--peso-negrita);
-    letter-spacing: 0.05em;
+    letter-spacing: normal;
     flex-shrink: 0;
 }
 
 .badge_diferencia.ok {
-    background: color-mix(in srgb, var(--color-exito) 12%, transparent);
+    background: var(--fondo-exito-suave);
     color: var(--color-exito);
-    border: 1px solid color-mix(in srgb, var(--color-exito) 30%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-exito) 30%, var(--borde));
 }
 
 .badge_diferencia.negativo {
-    background: color-mix(in srgb, var(--color-error) 12%, transparent);
+    background: var(--fondo-error-suave);
     color: var(--color-error);
-    border: 1px solid color-mix(in srgb, var(--color-error) 30%, transparent);
+    border: 1px solid var(--borde-error);
 }
 
 .badge_diferencia.positivo {
-    background: color-mix(in srgb, var(--color-advertencia) 12%, transparent);
+    background: color-mix(in srgb, var(--color-advertencia) 9%, var(--fondo-secundario));
     color: var(--color-advertencia);
     border: 1px solid color-mix(in srgb, var(--color-advertencia) 30%, transparent);
 }
@@ -144,12 +147,13 @@
 }
 
 .dato_label {
-    font-family: var(--fuente-codigo);
-    font-size: 0.65rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--texto-deshabilitado);
-    height: 16px;
+    font-family: var(--fuente-principal);
+    font-size: var(--texto-sm);
+    font-weight: var(--peso-semi-negrita);
+    text-transform: none;
+    letter-spacing: normal;
+    color: var(--texto-secundario);
+    min-height: 20px;
     display: flex;
     align-items: center;
 }
@@ -163,7 +167,7 @@
     background: var(--fondo-superficie);
     border: 1px solid var(--borde);
     border-radius: var(--radio-sm);
-    height: 40px;
+    min-height: var(--altura-control);
     display: flex;
     align-items: center;
     box-sizing: border-box;
@@ -171,9 +175,16 @@
 }
 
 /* Forzamos uniformidad en los inputs reales */
-.metodo_campo .inputs_contenedor, 
+.metodo_campo .inputs_contenedor {
+    height: auto !important;
+    min-height: var(--altura-control) !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+}
+
 .metodo_campo input {
-    height: 40px !important;
+    height: var(--altura-control) !important;
+    min-height: var(--altura-control) !important;
     box-sizing: border-box !important;
     margin: 0 !important;
 }

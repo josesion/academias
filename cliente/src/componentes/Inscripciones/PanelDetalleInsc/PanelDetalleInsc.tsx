@@ -36,6 +36,7 @@ export interface DataDetalle {
   cancelarPanel?: () => void;
 }
 
+/** Muestra el detalle de una inscripción y su acción existente de anulación. */
 export const PanelDetalleInscrip = (props: DataDetalle) => {
   const tituloId = useId();
   const descripcionId = useId();
@@ -120,7 +121,7 @@ export const PanelDetalleInscrip = (props: DataDetalle) => {
           />
 
           <Boton
-            clase="aceptar"
+            clase="eliminar"
             logo="Delete"
             texto="Anular"
             onClick={props.anularInscripcion}

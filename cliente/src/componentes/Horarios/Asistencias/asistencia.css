@@ -1,5 +1,5 @@
 /* ==========================================================================
-   CONTENEDOR MAESTRO UNIFICADO CON IMAGEN DE FONDO
+   CONTENEDOR DE ASISTENCIA DIARIA
    ========================================================================== */
 
 .asistencia_contenedor {
@@ -9,40 +9,11 @@
    width: 100%;
    padding: 20px;
    
-   /* Fondo base */
    background-color: var(--fondo-secundario);
-
-
-   border-radius: var(--radio-lg);
-   border: 1px solid var(--borde);
-   box-shadow: var(--sombra-md);
-   overflow: visible;
-   gap: 16px;
-}
-
-/* Capa semitransparente para asegurar el contraste de los textos sobre la imagen */
-.asistencia_contenedor::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-
-    /* Queda por debajo del contenido (el contenido usa z-index 2) */
-    z-index: 1;
-    /* Degradado en vez de velo plano: arriba claro para que se vea la figura,
-       abajo fuerte para que el texto y el estado vacio se lean sin problema. */
-    background: linear-gradient(
-        to bottom,
-        color-mix(in srgb, var(--fondo-secundario) 52%, transparent) 0%,
-        color-mix(in srgb, var(--fondo-secundario) 88%, transparent) 58%,
-        var(--fondo-secundario) 100%
-    );
-    pointer-events: none;
-}
-
-/* Todo el contenido sube de nivel para ubicarse por encima de la capa translúcida */
-.asistencia_contenedor > * {
-    position: relative;
-    z-index: 2;
+    border-radius: var(--radio-lg);
+    border: 1px solid var(--borde);
+    overflow: visible;
+    gap: 16px;
 }
 /* ==========================================================================
    BLOQUE 1: INFORMACIÓN DE CLASE (SUPERIOR)
@@ -112,12 +83,14 @@
 }
 
 .info_clases_estado.curso {
-    background: rgba(var(--color-exito-rgb, 40, 167, 69), 0.1);
+    background: var(--fondo-exito-suave);
+    border: 1px solid color-mix(in srgb, var(--color-exito) 30%, var(--borde));
     color: var(--color-exito);
 }
 
 .info_clases_estado.sin_curso {
-    background: rgba(var(--color-secundario-rgb, 108, 117, 125), 0.1);
+    background: var(--fondo-hover);
+    border: 1px solid var(--borde);
     color: var(--texto-secundario);
 }
 
@@ -126,7 +99,6 @@
     height: 6px;
     border-radius: 50%;
     background: currentColor;
-    box-shadow: 0 0 4px currentColor;
 }
 
 /* ==========================================================================
@@ -195,7 +167,6 @@
     height: 6px;
     background-color: var(--color-exito);
     border-radius: 50%;
-    box-shadow: 0 0 4px var(--color-exito);
 }
 
 /* Estado vacío */
@@ -268,7 +239,7 @@
     height: 34px;
     border-radius: 50%;
     background: var(--color-primario);
-    color: #fff;
+    color: var(--texto-inverso);
     font-weight: var(--peso-negrita);
     font-size: 0.75rem;
 }
@@ -309,21 +280,24 @@
     font-size: 0.7rem;
     font-weight: var(--peso-semi-negrita);
     padding: 3px 8px;
-    border-radius: var(--radio-full, 20px);
+    border-radius: var(--radio-sm);
 }
 
 .asistencia_estado.presente {
-    background: rgba(var(--color-exito-rgb, 40, 167, 69), 0.1);
+    background: var(--fondo-exito-suave);
+    border: 1px solid color-mix(in srgb, var(--color-exito) 30%, var(--borde));
     color: var(--color-exito);
 }
 
 .asistencia_estado.tardanza {
-    background: rgba(var(--color-advertencia-rgb, 255, 193, 7), 0.1);
+    background: color-mix(in srgb, var(--color-advertencia) 9%, var(--fondo-secundario));
+    border: 1px solid color-mix(in srgb, var(--color-advertencia) 30%, var(--borde));
     color: var(--color-advertencia);
 }
 
 .asistencia_estado.ausente {
-    background: rgba(var(--color-error-rgb, 220, 53, 69), 0.1);
+    background: var(--fondo-error-suave);
+    border: 1px solid var(--borde-error);
     color: var(--color-error);
 }
 
@@ -336,24 +310,16 @@
 
 .asistencia_ecualizador {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     gap: 2px;
-    height: 8px;
+    height: 10px;
 }
 
 .asistencia_ecualizador span {
-    width: 2px;
+    width: 3px;
+    height: 3px;
     background: currentColor;
-    animation: ecualizador 1.2s infinite ease-in-out;
-}
-
-.asistencia_ecualizador span:nth-child(1) { height: 5px; }
-.asistencia_ecualizador span:nth-child(2) { height: 8px; animation-delay: 0.2s; }
-.asistencia_ecualizador span:nth-child(3) { height: 3px; animation-delay: 0.4s; }
-
-@keyframes ecualizador {
-    0%, 100% { transform: scaleY(1); }
-    50% { transform: scaleY(0.5); }
+    border-radius: 50%;
 }
 
 /* ==========================================================================
@@ -373,7 +339,7 @@
 
 /* Columna izquierda: Control de Asistencia */
 .asistencia_lado_a_lado > .asistencia_bloque_principal {
-  flex: 1;
+  flex: 1.2;
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
@@ -386,7 +352,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  flex: 1;
+  flex: 0.8;
   min-width: 0;
   max-height: 460px;
   overflow: hidden;
@@ -464,15 +430,15 @@
    border-color: var(--borde-hover);
 }
 
-/* Clase en curso — borde izquierdo verde */
+/* Clase en curso: estado semántico con tinte y borde completo */
 .clase_item.en_curso {
-   border-left: 3px solid var(--color-exito);
-   background: rgba(var(--color-exito-rgb, 40, 167, 69), 0.04);
+   border-color: color-mix(in srgb, var(--color-exito) 40%, var(--borde));
+   background: var(--fondo-exito-suave);
 }
 
 /* Clase expandida */
 .clase_item.expandido {
-   background: color-mix(in srgb, var(--fondo-principal) 92%, var(--texto-principal));
+   background: var(--fondo-secundario);
    border-color: var(--borde-hover);
 }
 
@@ -618,7 +584,7 @@
 
 /* Item individual de horario */
 .horario_item {
-    background: var(--fondo-principal);
+    background: var(--fondo-superficie);
     border: 1px solid var(--borde);
     border-radius: var(--radio-md);
     transition: var(--transicion);
@@ -628,15 +594,15 @@
     border-color: var(--borde-hover);
 }
 
-/* Horario en curso — borde izquierdo verde */
+/* Horario en curso: estado semántico con tinte y borde completo */
 .horario_item.en_curso {
-    border-left: 3px solid var(--color-exito);
-    background: rgba(var(--color-exito-rgb, 40, 167, 69), 0.04);
+    border-color: color-mix(in srgb, var(--color-exito) 40%, var(--borde));
+    background: var(--fondo-exito-suave);
 }
 
 /* Horario expandido — fondo ligeramente diferente */
 .horario_item.expandido {
-    background: color-mix(in srgb, var(--fondo-principal) 92%, var(--texto-principal));
+    background: var(--fondo-secundario);
     border-color: var(--borde-hover);
 }
 
@@ -647,6 +613,7 @@
     align-items: center;
     gap: 6px 12px;
     width: 100%;
+    min-height: var(--altura-control);
     padding: 10px 12px;
     background: transparent;
     border: none;
@@ -696,11 +663,13 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    padding: 2px 8px;
-    border-radius: var(--radio-full, 20px);
-    font-size: 0.65rem;
+    min-height: 28px;
+    padding: 4px 8px;
+    border: 1px solid color-mix(in srgb, var(--color-exito) 30%, var(--borde));
+    border-radius: var(--radio-sm);
+    font-size: var(--texto-xs);
     font-weight: var(--peso-semi-negrita);
-    background: rgba(var(--color-exito-rgb, 40, 167, 69), 0.12);
+    background: var(--fondo-exito-suave);
     color: var(--color-exito);
     white-space: nowrap;
 }
@@ -711,13 +680,7 @@
     height: 5px;
     border-radius: 50%;
     background: currentColor;
-    box-shadow: 0 0 3px currentColor;
-    animation: parpadeo 1.5s infinite ease-in-out;
-}
-
-@keyframes parpadeo {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.4; }
+    margin-right: 1px;
 }
 
 .horario_tipo {
@@ -768,18 +731,6 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    animation: acordeonEntrada 0.2s ease-out;
-}
-
-@keyframes acordeonEntrada {
-    from {
-        opacity: 0;
-        transform: translateY(-6px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
 }
 
 /* Estado vacío dentro de un acordeón expandido */
@@ -1068,17 +1019,11 @@
     outline: 2px solid var(--color-primario);
   }
   .horario_item.en_curso {
-    border-left-width: 4px;
+    border-width: 2px;
   }
 }
 
 @media print {
-  .asistencia_contenedor {
-    background-image: none !important;
-  }
-  .asistencia_contenedor::before {
-    display: none;
-  }
   .asistencia_vacio {
     display: none;
   }

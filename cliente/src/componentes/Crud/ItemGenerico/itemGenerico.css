@@ -1,5 +1,5 @@
 /* ============================================================
-   ITEM GENÉRICO — Estilo Editorial / Tarjeta Vertical
+   ITEM GENÉRICO — registro del listado de gestión
    ============================================================ */
 
 .item_card_editorial {
@@ -9,31 +9,22 @@
     justify-content: space-between;
 
     width: 100%;
-    max-width: 380px;
-    min-height: 240px;
+    max-width: none;
+    min-height: 0;
 
     background: var(--fondo-secundario);
     border: 1px solid var(--borde);
-    border-radius: 0; /* Bordes rectos puros */
-    padding: 24px;
+    border-radius: var(--radio-md);
+    padding: 18px;
     box-sizing: border-box;
 
-    transition: border-color 0.2s ease, transform 0.2s ease;
+    transition: border-color 160ms var(--ease-ui);
 }
 
 .item_card_editorial:hover {
     border-color: var(--texto-principal);
 }
 
-/* Indicador de estado cuadrado arriba a la derecha */
-.item_indicador_punto {
-    position: absolute;
-    top: 20px;
-    right: 20px;
-    width: 6px;
-    height: 6px;
-    background: var(--texto-principal);
-}
 
 /* Cuerpo de la tarjeta */
 .item_card_body {
@@ -45,9 +36,9 @@
 /* Identificador superior (ej: #0842) */
 .item_id_editorial {
     font-family: var(--fuente-titulos);
-    font-size: 1.1rem;
+    font-size: var(--texto-sm);
     color: var(--texto-secundario);
-    font-weight: 300;
+    font-weight: var(--peso-semi-negrita);
     letter-spacing: -0.01em;
 }
 
@@ -68,12 +59,12 @@
 
 .item_bloque_principal .item_valor_titulo {
     font-family: var(--fuente-titulos);
-    font-size: 1.8rem;
-    font-weight: var(--peso-normal);
+    font-size: var(--titulo-sm);
+    font-weight: var(--peso-semi-negrita);
     line-height: 1.1;
     letter-spacing: -0.02em;
     color: var(--texto-principal);
-    text-transform: capitalize;
+    text-transform: none;
 }
 
 /* Bloques de detalles (Mes, Clases, Monto, etc.) */
@@ -86,27 +77,27 @@
 }
 
 .item_label_editorial {
-    font-family: var(--fuente-codigo);
-    font-size: 0.65rem;
-    font-weight: var(--peso-negrita);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-family: var(--fuente-principal);
+    font-size: var(--texto-xs);
+    font-weight: var(--peso-semi-negrita);
+    letter-spacing: normal;
     color: var(--texto-secundario);
 }
 
 .item_bloque_detalle .item_valor_sub {
     font-family: var(--fuente-codigo);
-    font-size: 0.85rem;
+    font-size: var(--texto-sm);
     font-weight: var(--peso-medio);
     color: var(--texto-principal);
-    text-transform: uppercase;
+    text-transform: none;
 }
 
-/* Acciones inferiores con línea divisoria fina */
+/* Acciones del registro */
 .item_card_actions {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
+    gap: 8px;
     margin-top: 20px;
     padding-top: 12px;
     border-top: 1px solid var(--borde);
@@ -114,25 +105,44 @@
 
 .item_link_editar,
 .item_link_eliminar {
-    background: none;
-    border: none;
-    font-family: var(--fuente-codigo);
-    font-size: 0.7rem;
-    font-weight: var(--peso-negrita);
-    letter-spacing: 1.2px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: var(--altura-control);
+    padding: 8px 12px;
+    background: var(--fondo-secundario);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-sm);
+    font-family: var(--fuente-principal);
+    font-size: var(--texto-sm);
+    font-weight: var(--peso-semi-negrita);
+    letter-spacing: normal;
     color: var(--texto-principal);
     cursor: pointer;
-    padding: 0;
-    transition: opacity 0.2s ease;
+    transition: color 160ms var(--ease-ui), background-color 160ms var(--ease-ui), border-color 160ms var(--ease-ui);
 }
 
-.item_link_editar:hover,
-.item_link_eliminar:hover {
-    opacity: 0.6;
+.item_link_editar:hover {
+    background: var(--fondo-hover);
+    border-color: var(--borde-hover);
 }
 
 .item_link_eliminar {
-    color: #c94a4a;
+    color: var(--color-error);
+    border-color: color-mix(in srgb, var(--color-error) 30%, var(--borde));
+    background: var(--fondo-error-suave);
+}
+
+.item_link_eliminar:hover {
+    border-color: var(--color-error);
+    background: color-mix(in srgb, var(--color-error) 12%, var(--fondo-secundario));
+}
+
+.item_link_editar:focus-visible,
+.item_link_eliminar:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
 }
 /* ==========================================================================
    ACCESIBILIDAD (spec 024) — reduced-motion / high-contrast / print

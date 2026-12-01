@@ -10,6 +10,7 @@ import { EliminarVentana } from "../../../../componentes/generales/EliminarModal
 import { FiltroEscuelas } from "../../../../componentes/Administrador/BuscadorEscuelas/BuscadorEscuelas";
 import { Paginacion } from "../../../../componentes/generales/Paginacion/Paginacion";
 
+/** Muestra las escuelas registradas y conserva sus acciones de gestión. */
 export const PaginaEscuela = () => {
   const {
     state,
@@ -46,8 +47,6 @@ export const PaginaEscuela = () => {
     <section className="pagina_escuelas">
       <header className="pagina_escuelas_encabezado">
         <div className="pagina_escuelas_titulos">
-          <span className="pagina_escuelas_etiqueta">Administración</span>
-
           <h1>Escuelas</h1>
 
           <p>Gestiona las academias registradas en la plataforma.</p>

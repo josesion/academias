@@ -109,8 +109,8 @@
   right: 0;
   bottom: 0;
   z-index: 890;
-  background: color-mix(in srgb, var(--fondo-principal) 35%, transparent);
-  animation: overlayEntrada .25s ease both;
+  background: var(--overlay-modal);
+  animation: overlayEntrada 180ms ease-out both;
 }
 
 @keyframes overlayEntrada {
@@ -128,20 +128,17 @@
   align-items: center;
   justify-content: center;
   padding: 1.5rem;
-  background: color-mix(in srgb, var(--fondo-principal) 52%, transparent);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  animation: modalBackdropIn 0.22s ease-out both;
+  background: var(--overlay-modal);
+  animation: modalBackdropIn 180ms ease-out both;
 }
 
 .planes-modal {
   width: min(420px, 100%);
-  border-radius: 1.25rem;
+  border-radius: var(--radio-md);
   background: var(--fondo-secundario);
   border: 1px solid var(--borde);
-  box-shadow: var(--sombra-lg);
   transform-origin: center;
-  animation: modalWindowIn 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: modalWindowIn 200ms var(--ease-ui) both;
 }
 
 @keyframes modalBackdropIn {
@@ -156,11 +153,11 @@
 @keyframes modalWindowIn {
   from {
     opacity: 0;
-    transform: translateY(20px) scale(0.94);
+    transform: scale(0.97);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: scale(1);
   }
 }
 

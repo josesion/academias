@@ -11,7 +11,7 @@
   flex-direction: column;
   gap: 28px;
 
-  padding: 40px 32px 64px;
+  padding: 24px clamp(16px, 2.2vw, 32px) 48px;
 
   box-sizing: border-box;
 
@@ -42,16 +42,6 @@
   min-width: 0;
 }
 
-.pagina_escuelas_etiqueta {
-  color: var(--color-secundario);
-
-  font-size: var(--texto-xs);
-  font-weight: var(--peso-semi-negrita);
-
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-}
-
 .pagina_escuelas_titulos h1 {
   margin: 0;
 
@@ -59,7 +49,7 @@
 
   font-family: var(--fuente-titulos);
   font-size: var(--titulo-lg);
-  font-weight: var(--peso-medio);
+  font-weight: var(--peso-negrita);
   line-height: var(--linea-titulo);
   letter-spacing: -0.01em;
 }
@@ -89,15 +79,16 @@
   justify-content: center;
   gap: 8px;
 
-  padding: 12px 22px;
+  min-height: var(--altura-control);
+  padding: 10px 16px;
 
-  color: var(--fondo-secundario);
+  color: var(--texto-inverso);
 
   font-family: var(--fuente-principal);
   font-size: var(--texto-sm);
   font-weight: var(--peso-medio);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
   white-space: nowrap;
 
   background: var(--color-primario);
@@ -112,19 +103,15 @@
 .pagina_escuelas_acciones button:hover {
   background: var(--color-secundario);
   border-color: var(--color-secundario);
-
-  box-shadow: var(--sombra-md);
-  transform: translateY(-1px);
 }
 
 .pagina_escuelas_acciones button:active {
-  box-shadow: var(--sombra-sm);
-  transform: translateY(0);
+  transform: scale(0.98);
 }
 
 .pagina_escuelas_acciones button:focus-visible {
-  outline: 2px solid var(--color-secundario);
-  outline-offset: 2px;
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }
 
 /* =====================================
@@ -162,28 +149,24 @@
 
   box-sizing: border-box;
 
-  background: color-mix(in srgb, var(--fondo-principal) 45%, transparent);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: var(--overlay-modal);
 
-  animation: pagina_escuelas_fondo_entrada 0.25s ease both;
+  animation: pagina_escuelas_fondo_entrada 180ms ease-out both;
 }
 
 .pagina_escuelas_modal {
   width: 100%;
   max-width: 560px;
-  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
 
   overflow-y: auto;
 
   background: var(--fondo-secundario);
 
   border: 1px solid var(--borde);
-  border-radius: var(--radio-lg);
+  border-radius: var(--radio-md);
 
-  box-shadow: var(--sombra-lg);
-
-  animation: pagina_escuelas_modal_entrada 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: pagina_escuelas_modal_entrada 200ms var(--ease-ui) both;
 }
 
 @keyframes pagina_escuelas_fondo_entrada {
@@ -198,11 +181,11 @@
 @keyframes pagina_escuelas_modal_entrada {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.98);
+    transform: scale(0.97);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: scale(1);
   }
 }
 
@@ -231,7 +214,7 @@
   }
 
   .pagina_escuelas_titulos h1 {
-    font-size: 1.9rem;
+    font-size: var(--titulo-lg);
   }
 
   .pagina_escuelas_acciones {
@@ -247,7 +230,7 @@
   }
 
   .pagina_escuelas_modal {
-    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
   }
 }
 

@@ -8,7 +8,6 @@
     border: 1px solid var(--borde);
     border-radius: var(--radio-lg);
     padding: var(--radio-md);
-    box-shadow: var(--sombra-sm);
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -55,7 +54,8 @@
     background: transparent;
     border: none;
     border-radius: 6px;
-    padding: 6px 12px;
+    min-height: var(--altura-control);
+    padding: 8px 12px;
     cursor: pointer;
     transition: background 0.2s var(--ease-ui), color 0.2s var(--ease-ui);
     white-space: nowrap;
@@ -67,10 +67,10 @@
 }
 
 .inscripcion_filtro_btn.activo {
-    color: var(--color-primario);
-    background: var(--fondo-secundario);
+    color: var(--texto-inverso);
+    background: var(--color-primario);
+    border: 1px solid var(--color-primario);
     font-weight: var(--peso-semi-negrita);
-    box-shadow: var(--sombra-sm);
 }
 
 .inscripcion_filtro_btn:focus-visible {
@@ -175,30 +175,31 @@
     gap: 6px;
     padding: 14px var(--radio-sm);
     border-radius: var(--radio-md);
-    border-left: 3px solid transparent;
+    border: 1px solid var(--borde);
     background: var(--fondo-superficie);
-    transition: background 0.2s var(--ease-ui), border-left-color 0.2s var(--ease-ui), box-shadow 0.2s var(--ease-ui), transform 0.15s var(--ease-ui);
+    transition: background-color 160ms var(--ease-ui), border-color 160ms var(--ease-ui);
 }
 
 @media (hover: hover) and (pointer: fine) {
     .inscripcion_fila:hover {
         background: var(--fondo-hover);
-        box-shadow: var(--sombra-sm);
-        transform: translateY(-1px);
     }
 }
 
-/* Indicador de estado (borde izquierdo) */
+/* Estados por vencimiento */
 .inscripcion_fila.estado_critico {
-    border-left-color: var(--color-error);
+    border-color: color-mix(in srgb, var(--color-error) 30%, var(--borde));
+    background: var(--fondo-error-suave);
 }
 
 .inscripcion_fila.estado_advertencia {
-    border-left-color: var(--color-advertencia);
+    border-color: color-mix(in srgb, var(--color-advertencia) 30%, var(--borde));
+    background: color-mix(in srgb, var(--color-advertencia) 7%, var(--fondo-secundario));
 }
 
 .inscripcion_fila.estado_normal {
-    border-left-color: var(--color-exito);
+    border-color: color-mix(in srgb, var(--color-exito) 30%, var(--borde));
+    background: var(--fondo-exito-suave);
 }
 
 /* ---- Parte principal (nombre + DNI) ---- */
@@ -214,7 +215,6 @@
     height: 10px;
     border-radius: 50%;
     flex-shrink: 0;
-    box-shadow: 0 0 0 2px var(--fondo-secundario), 0 0 6px currentColor;
 }
 
 .inscripcion_fila.estado_critico .inscripcion_indicador {
@@ -276,32 +276,44 @@
 /* ---- Badge de días ---- */
 
 .inscripcion_badge {
-    font-family: var(--fuente-codigo);
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    font-family: var(--fuente-principal);
     font-size: var(--texto-xs);
     font-weight: var(--peso-negrita);
-    padding: 3px 10px;
-    border-radius: 6px;
+    padding: 4px 8px;
+    border-radius: var(--radio-sm);
     margin-left: auto;
-    letter-spacing: 0.02em;
+    letter-spacing: normal;
     border: 1px solid transparent;
 }
 
 .inscripcion_badge.estado_critico {
     color: var(--color-error);
-    background: rgba(179, 71, 71, 0.12);
-    border-color: rgba(179, 71, 71, 0.25);
+    background: var(--fondo-error-suave);
+    border-color: var(--borde-error);
 }
 
 .inscripcion_badge.estado_advertencia {
     color: var(--color-advertencia);
-    background: rgba(194, 155, 56, 0.12);
-    border-color: rgba(194, 155, 56, 0.25);
+    background: color-mix(in srgb, var(--color-advertencia) 9%, var(--fondo-secundario));
+    border-color: color-mix(in srgb, var(--color-advertencia) 30%, var(--borde));
 }
 
 .inscripcion_badge.estado_normal {
     color: var(--color-exito);
-    background: rgba(91, 123, 110, 0.12);
-    border-color: rgba(91, 123, 110, 0.25);
+    background: var(--fondo-exito-suave);
+    border-color: color-mix(in srgb, var(--color-exito) 30%, var(--borde));
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .skeleton_line,
+    .inscripcion_filtro_btn,
+    .inscripcion_fila {
+        animation: none;
+        transition: none;
+    }
 }
 
 /* ---- Responsive: móvil ---- */
@@ -321,8 +333,9 @@
     .inscripcion_filtro_btn {
         flex: 1;
         text-align: center;
-        padding: 6px 8px;
-        font-size: var(--texto-xs);
+        min-height: var(--altura-control);
+        padding: 8px;
+        font-size: var(--texto-sm);
     }
 
     .inscripcion_fila {

@@ -45,9 +45,8 @@
   top: 0;
   left: 0;
   width: 100vw;
-  height: 100vh;
-  background-color: color-mix(in srgb, var(--fondo-principal) 75%, transparent);
-  backdrop-filter: blur(6px);
+  height: 100dvh;
+  background-color: var(--overlay-modal);
   z-index: 9999;
   
   display: flex;
@@ -57,7 +56,7 @@
   box-sizing: border-box;
 
   /* Animación de aparición de la capa oscura */
-  animation: fadeInOverlay 0.3s ease forwards;
+  animation: fadeInOverlay 180ms ease-out forwards;
 }
 
 /* Contenedor central del modal flotante */
@@ -68,18 +67,17 @@
   gap: 24px;
   width: 100%;
   max-width: 1000px;
-  max-height: 90vh;
+  max-height: calc(100dvh - 48px);
   overflow-y: auto;
   
-  background-color: var(--fondo-principal);
+  background-color: var(--fondo-secundario);
   border: 1px solid var(--borde);
-  border-radius: var(--radio-lg);
-  padding: 32px;
-  box-shadow: var(--sombra-lg);
+  border-radius: var(--radio-md);
+  padding: clamp(18px, 3vw, 32px);
   box-sizing: border-box;
 
   /* Animación zarpada desde el costado */
-  animation: modalEntradaZarpada 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: modalEntradaZarpada 200ms var(--ease-ui) forwards;
 }
 
 .modal-contenido-finanzas > * {
@@ -89,11 +87,11 @@
 
 /* Animaciones de salida */
 .modal-overlay-finanzas.saliendo {
-  animation: fadeOutOverlay 0.3s ease forwards;
+  animation: fadeOutOverlay 140ms ease-out forwards;
 }
 
 .modal-overlay-finanzas.saliendo .modal-contenido-finanzas {
-  animation: modalSalidaZarpada 0.3s cubic-bezier(0.7, 0, 0.84, 0) forwards;
+  animation: modalSalidaZarpada 140ms ease-out forwards;
 }
 
 /* ==========================================
@@ -141,6 +139,7 @@
     align-items: center;
     gap: 6px;
 
+    min-height: var(--altura-control);
     padding: 8px 14px;
 
     background: var(--fondo-hover);
@@ -255,7 +254,7 @@
 .modal_finanzas_usuario svg {
     flex-shrink: 0;
 
-    color: var(--texto-deshabilitado);
+    color: var(--texto-secundario);
 }
 
 
@@ -273,10 +272,10 @@
    mayúsculas, que se leía como la salida de una consola) */
 .modal_finanzas_usuario_label {
     font-family: var(--fuente-principal);
-    font-size: var(--texto-xs);
-    color: var(--texto-deshabilitado);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    font-size: var(--texto-sm);
+    color: var(--texto-secundario);
+    text-transform: none;
+    letter-spacing: normal;
 }
 
 
@@ -329,22 +328,22 @@
 @keyframes modalEntradaZarpada {
   from {
     opacity: 0;
-    transform: translateX(-150px) scale(0.95);
+    transform: scale(0.97);
   }
   to {
     opacity: 1;
-    transform: translateX(0) scale(1);
+    transform: scale(1);
   }
 }
 
 @keyframes modalSalidaZarpada {
   from {
     opacity: 1;
-    transform: translateX(0) scale(1);
+    transform: scale(1);
   }
   to {
     opacity: 0;
-    transform: translateX(-150px) scale(0.95);
+    transform: scale(0.98);
   }
 }
 /* ==========================================
@@ -375,9 +374,9 @@
   display: block;
   margin-top: 2px;
 
-  font-family: var(--fuente-codigo);
+  font-family: var(--fuente-principal);
   font-size: var(--texto-xs);
-  color: var(--texto-deshabilitado);
+  color: var(--texto-secundario);
 }
 
 .area-impresion-modal {
@@ -413,16 +412,15 @@
   border: 1px solid var(--borde);
   border-radius: var(--radio-lg);
 
-  box-shadow: var(--sombra-sm);
 }
 
 .modal_grafico_titulo {
-  font-family: var(--fuente-codigo);
-  font-size: var(--texto-xs);
+  font-family: var(--fuente-principal);
+  font-size: var(--texto-sm);
   font-weight: var(--peso-semi-negrita);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--texto-deshabilitado);
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--texto-principal);
 
   padding-bottom: 12px;
   border-bottom: 1px solid var(--borde);
@@ -452,7 +450,7 @@
   }
 
   .modal-overlay-finanzas {
-    background-color: color-mix(in srgb, var(--fondo-principal) 88%, transparent);
+    background-color: var(--overlay-modal);
   }
 }
 

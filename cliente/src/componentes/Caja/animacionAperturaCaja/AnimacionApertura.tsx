@@ -7,6 +7,7 @@ interface AnimacionAperturaProps {
   usuario?: string;
 }
 
+/** Presenta las fases existentes del proceso de apertura de caja. */
 export const AnimacionAperturaExitosa = ({
   onFinished,
   usuario,
@@ -46,8 +47,6 @@ export const AnimacionAperturaExitosa = ({
         </div>
 
         <div className="contenido_estado">
-          <span className="estado_pequeño">Sistema de Caja</span>
-
           <h2>
             {fase === 1 && "Inicializando..."}
 

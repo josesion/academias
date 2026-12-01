@@ -11,7 +11,7 @@
   flex-direction: column;
   gap: 28px;
 
-  padding: 40px 32px 64px;
+  padding: 24px clamp(16px, 2.2vw, 32px) 48px;
 
   box-sizing: border-box;
 
@@ -66,16 +66,6 @@
   min-width: 0;
 }
 
-.pagina_anuncios_etiqueta {
-  color: var(--color-secundario);
-
-  font-size: var(--texto-xs);
-  font-weight: var(--peso-semi-negrita);
-
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-}
-
 .pagina_anuncios_titulos h1 {
   margin: 0;
 
@@ -83,7 +73,7 @@
 
   font-family: var(--fuente-titulos);
   font-size: var(--titulo-lg);
-  font-weight: var(--peso-medio);
+  font-weight: var(--peso-negrita);
   line-height: var(--linea-titulo);
   letter-spacing: -0.01em;
 }
@@ -204,7 +194,7 @@
   }
 
   .pagina_anuncios_titulos h1 {
-    font-size: 1.9rem;
+    font-size: var(--titulo-lg);
   }
 
   .pagina_anuncios_buscador {

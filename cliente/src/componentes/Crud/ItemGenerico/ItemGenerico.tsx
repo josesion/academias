@@ -1,3 +1,4 @@
+import { Pencil } from "lucide-react";
 import "./itemGenerico.css";
 
 type ItemGenericoProps<T extends object> = {
@@ -7,13 +8,19 @@ type ItemGenericoProps<T extends object> = {
   onEliminarButton?: (data: T) => void;
 };
 
+/** Presenta un registro de gestión con sus datos clave y acciones disponibles.
+ * @template T
+ * @param {ItemGenericoProps<T>} props - Datos del registro y callbacks existentes.
+ */
 export function ItemGenerico<T extends object>({
   data,
   onEditarButton,
   onEliminarButton,
   textoBoton,
 }: ItemGenericoProps<T>) {
-  const entries = data ? (Object.entries(data) as [string, any][]) : [];
+  const entries = data
+    ? (Object.entries(data) as [string, unknown][])
+    : [];
 
   // Buscamos si hay un ID o código para mostrarlo arriba de todo
   const idEntry = entries.find(
@@ -58,12 +65,13 @@ export function ItemGenerico<T extends object>({
 
   return (
     <div className="item_card_editorial">
-      {/* Indicador superior derecho estilo etiqueta */}
-      <div className="item_indicador_punto" aria-hidden="true" />
-
       <div className="item_card_body">
         {/* Identificador / ID superior (Ej: #0842) */}
-        {idEntry && <span className="item_id_editorial">#{idEntry[1]}</span>}
+        {idEntry && (
+          <span className="item_id_editorial">
+            #{idEntry[1] === null || idEntry[1] === undefined ? "" : String(idEntry[1])}
+          </span>
+        )}
 
         {/* Contenido dinámico con etiquetas claras */}
         <div className="item_contenido_principal">
@@ -115,7 +123,7 @@ export function ItemGenerico<T extends object>({
           onClick={() => onEditarButton && data && onEditarButton(data)}
           aria-label={identificador ? `Editar ${identificador}` : "Editar"}
         >
-          <span aria-hidden="true">✏️</span> EDITAR
+          <Pencil size={16} aria-hidden="true" /> Editar
         </button>
 
         {onEliminarButton && (
@@ -129,7 +137,7 @@ export function ItemGenerico<T extends object>({
                 : textoBoton
             }
           >
-            {textoBoton.toUpperCase()}
+            {textoBoton}
           </button>
         )}
       </div>

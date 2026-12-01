@@ -14,18 +14,10 @@
 
   font-family: var(--fuente-titulos);
   font-size: var(--titulo-lg);
-  font-weight: var(--peso-medio);
+  font-weight: var(--peso-negrita);
   line-height: var(--linea-titulo);
 
-  text-align: center;
-}
-
-/* En pantallas chicas se usa el mismo tamaño que los demás títulos de página
-   (1.9rem), para que no quede desbalanceado contra el formulario de abajo */
-@media (max-width: 650px) {
-  .pagina_inscripcion_titulo {
-    font-size: 1.9rem;
-  }
+  text-align: left;
 }
 
 /* ==========================================================================
@@ -57,9 +49,7 @@
   justify-content: center;
   gap: 12px;
 
-  background: color-mix(in srgb, var(--fondo-principal) 85%, transparent);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: var(--overlay-modal-light);
 
   text-align: center;
 }

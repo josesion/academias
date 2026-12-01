@@ -5,7 +5,7 @@
 .guia-seccion-contenedor {
   max-width: 1100px;
   margin: 0 auto;
-  padding: 2rem 1.5rem 4rem;
+  padding: 24px clamp(16px, 3vw, 40px) 48px;
 }
 
 /* ---- Enlace volver ---- */
@@ -15,6 +15,7 @@
   align-items: center;
   gap: 0.4rem;
   font-size: var(--texto-sm);
+  min-height: var(--altura-control);
   font-weight: var(--peso-medio);
   color: var(--color-secundario);
   text-decoration: none;
@@ -64,8 +65,8 @@
 
 .guia-seccion-layout {
   display: grid;
-  grid-template-columns: 260px 1fr;
-  gap: 3rem;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 40px;
   align-items: start;
 }
 
@@ -77,11 +78,11 @@
 }
 
 .guia-seccion-indice-titulo {
-  font-size: var(--texto-xs);
+  font-size: var(--texto-sm);
   font-weight: var(--peso-semi-negrita);
-  color: var(--texto-deshabilitado);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  color: var(--texto-principal);
+  text-transform: none;
+  letter-spacing: normal;
   margin: 0 0 0.75rem 0;
   padding-left: 0.75rem;
 }
@@ -100,7 +101,8 @@
   align-items: center;
   gap: 0.6rem;
   width: 100%;
-  padding: 0.6rem 0.75rem;
+  min-height: var(--altura-control);
+  padding: 8px 12px;
   border: none;
   border-radius: var(--radio-sm);
   background: none;
@@ -119,8 +121,8 @@
 }
 
 .guia-seccion-indice-item.activo {
-  background-color: var(--fondo-superficie);
-  color: var(--texto-principal);
+  background-color: color-mix(in srgb, var(--color-primario) 8%, var(--fondo-secundario));
+  color: var(--color-primario);
   font-weight: var(--peso-semi-negrita);
 }
 
@@ -141,7 +143,15 @@
 
 .guia-seccion-indice-item.activo .guia-seccion-indice-num {
   background-color: var(--color-primario);
-  color: var(--fondo-secundario);
+  color: var(--texto-inverso);
+}
+
+.guia-seccion-indice-item:focus-visible,
+.guia-seccion-nav-btn:focus-visible,
+.guia-seccion-volver:focus-visible,
+.guia-subseccion-header:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }
 
 .guia-seccion-indice-texto {
@@ -154,6 +164,7 @@
 
 .guia-seccion-contenido {
   min-width: 0;
+  max-width: 75ch;
 }
 
 .guia-seccion-paso-indicador {
@@ -177,7 +188,7 @@
   color: var(--texto-secundario);
   margin: 0 0 1.5rem 0;
   line-height: var(--linea-texto);
-  max-width: 640px;
+  max-width: 75ch;
 }
 
 /* ---- Contenido estructurado dentro de la descripción ---- */
@@ -217,7 +228,7 @@
 }
 
 .guia-seccion-paso-descripcion .guia-desc-columna p {
-  font-size: var(--texto-sm);
+  font-size: var(--texto-md);
   color: var(--texto-secundario);
   margin: 0 0 0.3rem 0;
   line-height: var(--linea-texto);
@@ -229,7 +240,7 @@
 }
 
 .guia-seccion-paso-descripcion .guia-desc-columna li {
-  font-size: var(--texto-sm);
+  font-size: var(--texto-md);
   color: var(--texto-secundario);
   line-height: var(--linea-texto);
   margin-bottom: 0.15rem;
@@ -239,11 +250,11 @@
   margin-top: 0.75rem;
   padding: 0.5rem 0.75rem;
   background-color: var(--fondo-superficie);
-  border-left: 3px solid var(--color-primario);
-  border-radius: 0 var(--radio-sm) var(--radio-sm) 0;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-sm);
   font-size: var(--texto-sm);
   color: var(--texto-secundario);
-  font-style: italic;
+  font-style: normal;
 }
 
 @media (max-width: 600px) {
@@ -320,7 +331,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.6rem 1.2rem;
+  min-height: var(--altura-control);
+  padding: 8px 16px;
   border: 1px solid var(--borde);
   border-radius: var(--radio-sm);
   background-color: var(--fondo-secundario);
@@ -409,9 +421,9 @@
   }
 
   .guia-seccion-indice-num {
-    width: 20px;
-    height: 20px;
-    font-size: 0.6rem;
+    width: 24px;
+    height: 24px;
+    font-size: var(--texto-xs);
   }
 }
 
@@ -429,7 +441,8 @@
   align-items: center;
   gap: 0.5rem;
   width: 100%;
-  padding: 0.75rem 1rem;
+  min-height: var(--altura-control);
+  padding: 8px 12px;
   border: none;
   background-color: var(--fondo-superficie);
   cursor: pointer;
@@ -455,7 +468,7 @@
 }
 
 .guia-subseccion-flecha {
-  font-size: 0.6rem;
+  font-size: var(--texto-xs);
   color: var(--texto-deshabilitado);
   transition: transform 140ms var(--ease-ui);
   flex-shrink: 0;
@@ -491,6 +504,20 @@
   border-radius: var(--radio-sm);
   overflow: hidden;
   background-color: var(--fondo-superficie);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guia-seccion-volver svg,
+  .guia-seccion-indice-item,
+  .guia-seccion-nav-btn,
+  .guia-subseccion-header,
+  .guia-subseccion-flecha {
+    transition: none;
+  }
+
+  .guia-seccion-volver:hover svg {
+    transform: none;
+  }
 }
 
 /* Placeholder dentro de sub-sección */

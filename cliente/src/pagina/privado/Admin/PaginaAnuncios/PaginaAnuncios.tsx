@@ -86,8 +86,6 @@ export const PaginaAnuncios = () => {
     <section className="pagina_anuncios">
       <header className="pagina_anuncios_encabezado">
         <div className="pagina_anuncios_titulos">
-          <span className="pagina_anuncios_etiqueta">Administración</span>
-
           <h1>Anuncios</h1>
 
           <p>

@@ -25,35 +25,7 @@
 
     border-radius: var(--radio-lg);
 
-    box-shadow: var(--sombra-md);
 }
-
-
-/* ============================================================
-   LÍNEA DECORATIVA SUPERIOR
-   ============================================================ */
-
-.estado_caja_cerrada::before {
-    content: "";
-
-    position: absolute;
-
-    top: 0;
-    left: 0;
-
-    width: 100%;
-    height: 1px;
-
-    background: linear-gradient(
-        90deg,
-        transparent,
-        var(--borde-hover),
-        transparent
-    );
-
-    opacity: 0.7;
-}
-
 
 /* ============================================================
    VISUAL
@@ -70,26 +42,6 @@
     height: 64px;
 
     flex-shrink: 0;
-}
-
-
-/* ============================================================
-   ANILLO
-   ============================================================ */
-
-.caja_cerrada_anillo {
-    position: absolute;
-
-    width: 58px;
-    height: 58px;
-
-    border-radius: 50%;
-
-    border: 1px solid var(--borde);
-
-    opacity: 0.8;
-
-    animation: cajaCerradaPulso 3s ease-in-out infinite;
 }
 
 
@@ -113,14 +65,7 @@
 
     border: 1px solid var(--borde);
 
-    color: var(--texto-deshabilitado);
-
-    /* Decoración pura (criterio "Fase C" de spec 033): el inset claro no aporta
-       información, sólo profundidad visual. Se conserva el literal a propósito. */
-    box-shadow:
-        inset 0 0 20px rgba(255, 255, 255, 0.015);
-
-    animation: cajaCerradaRespirar 3s ease-in-out infinite;
+    color: var(--color-primario);
 }
 
 
@@ -171,55 +116,30 @@
 
 .caja_cerrada_encabezado {
     display: flex;
-    align-items: center;
-
-    gap: 10px;
-
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
     margin-bottom: 4px;
 }
-
-.caja_cerrada_label {
-    font-family: var(--fuente-codigo);
-
-    font-size: var(--texto-xs);
-
-    font-weight: var(--peso-semi-negrita);
-
-    text-transform: uppercase;
-
-    letter-spacing: 1px;
-
-    color: var(--texto-deshabilitado);
-}
-
 
 /* ============================================================
    BADGE
    ============================================================ */
 
 .caja_cerrada_badge {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-
     gap: 6px;
-
-    padding: 3px 8px;
-
-    border-radius: 999px;
-
-    background: var(--fondo-superficie);
-
+    min-height: 28px;
+    padding: 4px 8px;
+    border-radius: var(--radio-sm);
+    background: var(--fondo-hover);
     border: 1px solid var(--borde);
-
-    color: var(--texto-deshabilitado);
-
-    font-family: var(--fuente-codigo);
-
-    font-size: 0.62rem;
-
+    color: var(--texto-secundario);
+    font-family: var(--fuente-principal);
+    font-size: var(--texto-xs);
     font-weight: var(--peso-negrita);
-
-    letter-spacing: 0.7px;
+    letter-spacing: normal;
 }
 
 .caja_cerrada_badge span {
@@ -228,9 +148,7 @@
 
     border-radius: 50%;
 
-    background: var(--texto-deshabilitado);
-
-    opacity: 0.7;
+    background: var(--texto-secundario);
 }
 
 
@@ -271,87 +189,6 @@
 
 
 /* ============================================================
-   LÍNEA DE ESTADO
-   ============================================================ */
-
-.caja_cerrada_linea {
-    position: absolute;
-
-    right: 24px;
-    bottom: 18px;
-
-    width: 70px;
-    height: 1px;
-
-    overflow: hidden;
-
-    background: var(--borde);
-}
-
-.caja_cerrada_linea span {
-    position: absolute;
-
-    top: 0;
-    left: -30px;
-
-    width: 25px;
-    height: 1px;
-
-    background: var(--texto-deshabilitado);
-
-    opacity: 0.5;
-
-    animation: cajaCerradaScan 4s linear infinite;
-}
-
-
-/* ============================================================
-   ANIMACIONES
-   ============================================================ */
-
-@keyframes cajaCerradaPulso {
-
-    0%,
-    100% {
-        transform: scale(0.95);
-
-        opacity: 0.45;
-    }
-
-    50% {
-        transform: scale(1.08);
-
-        opacity: 0.8;
-    }
-}
-
-
-@keyframes cajaCerradaRespirar {
-
-    0%,
-    100% {
-        opacity: 0.8;
-    }
-
-    50% {
-        opacity: 1;
-    }
-}
-
-
-@keyframes cajaCerradaScan {
-
-    from {
-        transform: translateX(0);
-    }
-
-    to {
-        transform: translateX(100px);
-    }
-}
-
-
-/* ============================================================
    RESPONSIVE
    ============================================================ */
 
@@ -368,10 +205,6 @@
         height: 54px;
     }
 
-    .caja_cerrada_anillo {
-        width: 50px;
-        height: 50px;
-    }
 
     .caja_cerrada_icono {
         width: 40px;

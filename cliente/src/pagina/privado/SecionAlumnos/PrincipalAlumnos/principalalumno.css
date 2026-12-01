@@ -47,7 +47,6 @@
   background: var(--fondo-secundario);
   border: 1px solid var(--borde);
   border-radius: var(--radio-lg);
-  box-shadow: var(--sombra-sm);
   text-align: center;
 }
 
@@ -98,7 +97,6 @@
   background: var(--fondo-secundario);
   border: 1px solid var(--borde);
   border-radius: var(--radio-lg, 12px);
-  box-shadow: var(--sombra-sm);
   color: var(--texto-principal);
 }
 
@@ -121,35 +119,32 @@
   flex-direction: column;
   gap: 4px;
   padding: 12px 16px;
-  background: var(--fondo-superficie);
-  border: 1px solid var(--borde);
+  background: color-mix(in srgb, var(--color-primario) 6%, var(--fondo-secundario));
+  border: 1px solid color-mix(in srgb, var(--color-primario) 24%, var(--borde));
   border-radius: var(--radio-md, 8px);
-  backdrop-filter: blur(4px);
 }
 
 .saludo-proxima-label {
-  font-size: 0.8rem;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  opacity: 0.9;
+  font-size: var(--texto-sm);
+  font-weight: var(--peso-semi-negrita);
+  color: var(--color-primario);
 }
 
 .saludo-proxima-detalle {
-  font-size: 1.05rem;
+  font-size: var(--titulo-sm);
   font-weight: var(--peso-semi-negrita, 600);
-  line-height: 1.4;
+  line-height: var(--linea-titulo);
 }
 
 .saludo-proxima-lugar {
-  font-size: 0.85rem;
-  opacity: 0.85;
+  font-size: var(--texto-sm);
+  color: var(--texto-secundario);
 }
 
 .saludo-sin-clase {
-  font-size: 0.95rem;
+  font-size: var(--texto-sm);
   margin: 0;
-  opacity: 0.9;
+  color: var(--texto-secundario);
 }
 
 /* Barra flotante con el clima y el acceso al escáner QR */
@@ -167,7 +162,7 @@
   box-sizing: border-box;
   background: var(--fondo-secundario);
   border: 1px solid var(--borde-hover);
-  border-radius: 999px;
+  border-radius: var(--radio-md);
   box-shadow: var(--sombra-md);
   transform: translateX(-50%);
 }
@@ -246,12 +241,11 @@
   background: var(--fondo-secundario);
   border: 1px solid var(--borde);
   border-radius: var(--radio-lg, 12px);
-  box-shadow: var(--sombra-sm);
 }
 
 .resumen-plan-titulo {
   font-family: var(--fuente-titulos, inherit);
-  font-size: 1.1rem;
+  font-size: var(--titulo-sm);
   font-weight: var(--peso-semi-negrita, 600);
   color: var(--texto-principal);
   margin: 0;
@@ -281,7 +275,7 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--color-secundario) 12%, transparent);
+  background: color-mix(in srgb, var(--color-secundario) 8%, var(--fondo-secundario));
   color: var(--color-secundario);
 }
 
@@ -301,11 +295,11 @@
 }
 
 .resumen-plan_label {
-  font-size: 0.75rem;
+  font-size: var(--texto-sm);
   color: var(--texto-secundario);
   text-align: center;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  text-transform: none;
+  letter-spacing: normal;
 }
 
 /* Barra de progreso general */
@@ -319,7 +313,7 @@
 
 .resumen-plan_barra_fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--color-primario), var(--color-secundario));
+  background: var(--color-secundario);
   border-radius: 4px;
   transition: width 400ms var(--ease-ui);
 }

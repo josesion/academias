@@ -11,15 +11,12 @@
     width: 100%;
     max-width: 520px;
 
-    padding: 2.5rem;
+    padding: 2rem;
 
-    background: color-mix(in srgb, var(--fondo-secundario) 92%, transparent);
-    backdrop-filter: blur(18px);
+    background: var(--fondo-secundario);
 
     border: 1px solid var(--borde);
     border-radius: var(--radio-lg);
-
-    box-shadow: var(--sombra-lg);
 
     max-height: calc(100dvh - 70px);
 
@@ -28,7 +25,6 @@
 
     position: relative;
 
-    animation: fadeInForm 0.35s ease;
 }
 
 /* ==========================================================================
@@ -40,11 +36,11 @@
 
     width: 100%;
 
-    padding: 24px 0;
+    padding: 0 0 16px;
     margin-bottom: 10px;
 
     display: flex;
-    justify-content: center;
+    justify-content: flex-start;
     align-items: center;
 
     overflow: hidden;
@@ -63,10 +59,7 @@
 
     letter-spacing: 0.4px;
 
-    background: var(--texto-secundario);
-
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    color: var(--texto-principal);
 
     margin: 0;
 }
@@ -76,19 +69,7 @@
    ========================================================================== */
 
 .particula_titulo {
-    position: absolute;
-    bottom: -10px;
-
-    border-radius: 50%;
-
-    z-index: 1;
-    pointer-events: none;
-
-    animation: fluirHaciaArriba 3s linear infinite;
-
-    opacity: 0;
-
-    filter: blur(3px);
+    display: none;
 }
 
 .tp-1, .tp-3 {
@@ -222,12 +203,10 @@
 .formulario > div p {
     margin: 0 0 6px 4px;
 
-    font-family: var(--fuente-codigo);
-    font-size: var(--texto-xs);
+    font-family: var(--fuente-principal);
+    font-size: var(--texto-sm);
     font-weight: var(--peso-semi-negrita);
-    text-transform: uppercase;
-    letter-spacing: 1.2px;
-    color: var(--texto-deshabilitado);
+    color: var(--texto-secundario);
 }
 
 /* Rótulo del <select> (spec 016): era un <p> y pasó a ser un <label> para que
@@ -242,19 +221,17 @@
 
     margin: 0 0 6px 4px;
 
-    font-family: var(--fuente-codigo);
-    font-size: var(--texto-xs);
+    font-family: var(--fuente-principal);
+    font-size: var(--texto-sm);
     font-weight: var(--peso-semi-negrita);
-    text-transform: uppercase;
-    letter-spacing: 1.2px;
-    color: var(--texto-deshabilitado);
+    color: var(--texto-secundario);
 }
 
 .buscador_estado {
     width: 100%;
     box-sizing: border-box;
 
-    height: 42px;
+    height: var(--altura-control);
     padding: 0 40px 0 14px;
 
     background: var(--fondo-superficie);
@@ -268,14 +245,7 @@
     outline: none;
     cursor: pointer;
 
-    appearance: none;
-    -webkit-appearance: none;
-    -moz-appearance: none;
-
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%23A7AFBF' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 14px center;
-    background-size: 12px;
+    appearance: auto;
 
     transition: var(--transicion);
 }
@@ -372,8 +342,6 @@
    gap: 1rem 1.2rem;
    width: 100%;
 
-   opacity: 0;
-   animation: fadeInField 0.35s ease forwards;
 }
 
 /* ==========================================================================
@@ -387,8 +355,6 @@
    width: 100%;
    margin: 0.5rem 0;
 
-   opacity: 0;
-   animation: fadeInField 0.35s ease forwards;
 }
 
 .formulario_separador::before,
@@ -400,12 +366,10 @@
 }
 
 .formulario_separador_texto {
-   font-family: var(--fuente-codigo);
-   font-size: var(--texto-xs);
+   font-family: var(--fuente-principal);
+   font-size: var(--texto-sm);
    font-weight: var(--peso-semi-negrita);
-   text-transform: uppercase;
-   letter-spacing: 1.2px;
-   color: var(--texto-deshabilitado);
+   color: var(--texto-secundario);
    white-space: nowrap;
 }
 
@@ -421,13 +385,10 @@
   padding: 1.2rem 1rem;
   margin-top: 0.5rem;
 
-  background: color-mix(in srgb, var(--fondo-secundario) 60%, transparent);
+  background: var(--fondo-superficie);
   border: 1px solid var(--borde);
   border-radius: var(--radio-md);
 
-  opacity: 0;
-  animation: fadeInField 0.35s ease forwards;
-  animation-delay: 300ms;
 }
 
 /* Los inputs dentro del panel de contacto ocupan todo el ancho disponible */
@@ -465,7 +426,7 @@
   width: 100%;
   box-sizing: border-box;
   padding: 0.9rem 1rem;
-  background: color-mix(in srgb, var(--fondo-secundario) 60%, transparent);
+  background: var(--fondo-superficie);
   border: 1px solid var(--borde);
   border-radius: var(--radio-md);
 }

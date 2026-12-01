@@ -36,11 +36,12 @@
     margin-bottom: 14px;
     padding: 10px 12px;
 
-    border-left: 2px solid var(--tinta_media);
-    background: rgba(138, 133, 120, 0.08);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-sm);
+    background: var(--fondo-hover);
 
-    color: var(--tinta_media);
-    font-size: 0.78rem;
+    color: var(--texto-secundario);
+    font-size: var(--texto-sm);
     line-height: var(--linea-texto);
 }
 

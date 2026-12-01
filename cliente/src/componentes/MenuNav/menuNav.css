@@ -18,11 +18,11 @@
 
     width:100%;
 
-    padding:9px 28px;
+    padding:10px 24px;
 
-    background:var(--fondo-secundario);
+    background:var(--fondo-nav);
 
-    border-bottom:1px solid var(--borde);
+    border-bottom:1px solid color-mix(in srgb, var(--texto-nav) 22%, transparent);
 
     box-shadow:var(--sombra-sm);
 
@@ -48,7 +48,7 @@
 
     font-weight:var(--peso-negrita);
 
-    color:var(--texto-principal);
+    color:var(--texto-nav);
 
     letter-spacing:.03em;
 
@@ -66,6 +66,20 @@
     gap: 12px;
 }
 
+.app-name-container .logo_contenedor {
+    aspect-ratio: 4 / 1;
+}
+
+.app-name-container .logo_resplandor {
+    display: none;
+}
+
+.app-name-container .logo_imagen {
+    object-fit: cover;
+    object-position: center;
+    filter: none;
+}
+
 .app-user-info {
     display: flex;
     flex-direction: column;
@@ -74,11 +88,9 @@
 
 .app-user-label {
     font-family: var(--fuente-principal);
-    font-size: 9px;
+    font-size: var(--texto-xs);
     font-weight: var(--peso-regular);
-    color: var(--texto-secundario);
-    text-transform: uppercase;
-    letter-spacing: .05em;
+    color: var(--texto-nav-secundario);
     user-select: none;
 }
 
@@ -86,7 +98,7 @@
     font-family: var(--fuente-principal);
     font-size: var(--texto-sm);
     font-weight: var(--peso-negrita);
-    color: var(--texto-principal);
+    color: var(--texto-nav);
     letter-spacing: .02em;
     user-select: none;
 }
@@ -125,13 +137,15 @@
 
     gap:10px;
 
-    padding:14px 14px;
+    min-height:var(--altura-control);
+
+    padding:10px 12px;
 
     border-radius:var(--radio-sm);
 
     cursor:pointer;
 
-    color:var(--texto-secundario);
+    color:var(--texto-nav-secundario);
 
     font-family:var(--fuente-principal);
 
@@ -147,29 +161,39 @@
 
 .menu_nav_lista .alinear:hover{
 
-    background:var(--fondo-hover);
+    background:var(--fondo-nav-hover);
 
-    color:var(--texto-principal);
+    color:var(--texto-nav);
 
+}
+
+.menu_nav_lista .alinear:focus-visible,
+.btn_menu:focus-visible {
+    outline: 3px solid var(--texto-nav);
+    outline-offset: 2px;
+}
+
+.submenu :focus-visible {
+    outline: 3px solid var(--color-primario);
+    outline-offset: 2px;
 }
 
 /* --- Ruta activa (spec 018) -----------------------------------------------
    `NavLink` agrega `.activo` al item cuya ruta coincide con la actual y pone
-   `aria-current="page"`. Reusa `--fondo-hover` (el mismo del :hover): no se
-   suma ningun color nuevo. La cabecera de la seccion abierta lleva
+   `aria-current="page"`. La cabecera de la sección abierta usa
    `.menu_control--abierto`. */
 
 .menu_nav_lista .activo{
 
-    background:var(--fondo-hover);
+    background:var(--fondo-nav-activo);
 
-    color:var(--texto-principal);
+    color:var(--texto-nav-activo);
 
 }
 
 .menu_nav_lista .menu_control--abierto{
 
-    background:var(--fondo-hover);
+    background:var(--fondo-nav-hover);
 
 }
 
@@ -177,13 +201,15 @@
    distinga del :hover cuando el puntero esta encima. */
 .submenu .activo{
 
-    box-shadow:inset 3px 0 0 var(--color-primario);
+    background:var(--fondo-hover);
+
+    color:var(--color-primario);
 
 }
 
 .menu-item{
 
-    min-width:170px;
+    min-width:0;
 
 }
 
@@ -285,8 +311,6 @@
 
     box-shadow:var(--sombra-md);
 
-    animation:submenuEntrada .2s ease;
-
 }
 
 .submenu li{
@@ -297,7 +321,9 @@
 
     gap:10px;
 
-    padding:14px 12px;
+    min-height:var(--altura-control);
+
+    padding:10px 12px;
 
     border-radius:var(--radio-sm);
 
@@ -347,7 +373,7 @@
 
     border-radius:var(--radio-sm);
 
-    color:var(--texto-secundario);
+    color:var(--texto-nav-secundario);
 
     transition:var(--transicion);
 
@@ -355,9 +381,9 @@
 
 .btn_menu:hover{
 
-    background:var(--fondo-hover);
+    background:var(--fondo-nav-hover);
 
-    color:var(--texto-principal);
+    color:var(--texto-nav);
 
 }
 
@@ -367,7 +393,7 @@
 
 .menu_principal{
 
-    color:var(--texto-principal);
+    color:var(--texto-nav);
 
     font-weight:var(--peso-negrita);
 
@@ -385,7 +411,7 @@
 
 .menu_principal svg{
 
-    color:var(--color-primario);
+    color:var(--color-rubro-acento);
 
     transition:var(--transicion);
 
@@ -393,37 +419,7 @@
 
 .menu_principal:hover{
 
-    background:var(--fondo-hover);
-
-}
-
-.menu_principal:hover svg{
-
-    transform:scale(1.08);
-
-}
-
-/* ============================================================
-   ANIMACIÓN
-   ============================================================ */
-
-@keyframes submenuEntrada{
-
-    from{
-
-        opacity:0;
-
-        transform:translateY(8px);
-
-    }
-
-    to{
-
-        opacity:1;
-
-        transform:translateY(0);
-
-    }
+    background:var(--fondo-nav-hover);
 
 }
 
@@ -441,7 +437,7 @@
 
     .menu_nav{
 
-        padding:14px 18px;
+        padding:10px 16px;
 
     }
 
@@ -491,8 +487,22 @@
 
         width:100%;
 
-        padding:16px 14px;
+        min-height:var(--altura-control);
 
+        padding:10px 14px;
+
+        color:var(--texto-principal);
+
+    }
+
+    .menu_nav_lista .alinear:hover,
+    .menu_nav_lista .menu_control--abierto {
+        background:var(--fondo-hover);
+        color:var(--texto-principal);
+    }
+
+    .menu_nav_lista .alinear:focus-visible {
+        outline-color:var(--color-primario);
     }
 
     .menu-item{
@@ -517,14 +527,19 @@
 
         background:var(--fondo-principal);
 
-        animation:none;
-
     }
 
     .submenu li{
 
-        padding:16px;
+        min-height:var(--altura-control);
 
+        padding:10px 14px;
+
+    }
+
+    .menu_nav_lista .activo {
+        background:var(--fondo-nav-activo);
+        color:var(--texto-nav-activo);
     }
 
 }

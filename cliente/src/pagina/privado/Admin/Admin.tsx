@@ -46,6 +46,7 @@ const ESTADO_REVISADO_LOG: OpcionEstado[] = [
   { valor: "1", etiqueta: "Revisados" },
 ];
 
+/** Presenta las suscripciones y la bitácora del panel de administración. */
 export const DashboardAdministrador = () => {
   const {
     state,
@@ -104,8 +105,6 @@ export const DashboardAdministrador = () => {
 
       <header className="admin_cabecera">
         <div className="admin_cabecera_titulos">
-          <span className="admin_etiqueta">Administración</span>
-
           <h1 className="admin_titulo">Suscripciones</h1>
 
           <p className="admin_descripcion">

@@ -11,6 +11,7 @@ import "../Login/login.css";
 import { RutasProtegidasContext } from "../../../contexto/protectRutas";
 import { useLoginLogica } from "../../../hooks/login";
 
+/** Presenta el formulario de acceso y su contenido complementario. */
 export const Login = () => {
   const navegar = useNavigate();
   const { autenticado, rol } = useContext(RutasProtegidasContext);
@@ -52,10 +53,6 @@ export const Login = () => {
       <h1 className="visually-hidden">Iniciar sesión en ELPHIS</h1>
 
       <div className="login_pagina_contenedor">
-        {/* Tarjetero publico de escuelas y gimnasios (spec 054): carrusel arriba en mobile, 
-            a la izquierda en desktop. Consume su propio hook y no agrega landmarks. */}
-        <TarjeteroEscuelas />
-
         <section aria-labelledby={formId} className="login_pagina_seccion">
           <h2 id={formId} className="visually-hidden">
             Formulario de acceso
@@ -75,6 +72,9 @@ export const Login = () => {
             ¿No tenés cuenta? <Link to="/?registro=gratuito">Registrate</Link>
           </p>
         </section>
+
+        {/* Contenido complementario: escuelas y gimnasios existentes. */}
+        <TarjeteroEscuelas />
       </div>
     </>
   );

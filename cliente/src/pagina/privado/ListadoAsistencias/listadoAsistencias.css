@@ -49,7 +49,7 @@
     margin: 0;
 
     font-family: var(--fuente-titulos);
-    font-size: clamp(1.8rem, 3vw, 2.4rem);
+    font-size: var(--titulo-lg);
     font-weight: var(--peso-negrita);
     line-height: var(--linea-titulo);
     letter-spacing: -0.02em;
@@ -97,7 +97,6 @@
     border: 1px solid var(--borde);
     border-radius: var(--radio-md);
 
-    box-shadow: var(--sombra-sm);
 }
 
 .listado_asistencias_resumen_item strong {
@@ -115,10 +114,9 @@
     align-items: center;
     gap: 6px;
 
-    font-family: var(--fuente-codigo);
-    font-size: var(--texto-xs);
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    font-family: var(--fuente-principal);
+    font-size: var(--texto-sm);
+    letter-spacing: normal;
 
     color: var(--texto-secundario);
 }
@@ -166,7 +164,6 @@
     border: 1px solid var(--borde);
     border-radius: var(--radio-lg);
 
-    box-shadow: var(--sombra-sm);
 }
 
 .listado_asistencias_filtros_cabecera {
@@ -180,11 +177,10 @@
 .listado_asistencias_filtros_titulo {
     margin: 0;
 
-    font-family: var(--fuente-codigo);
-    font-size: var(--texto-xs);
-    font-weight: var(--peso-negrita);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-family: var(--fuente-principal);
+    font-size: var(--texto-md);
+    font-weight: var(--peso-semi-negrita);
+    letter-spacing: normal;
 
     color: var(--texto-secundario);
 }
@@ -261,7 +257,6 @@
     border: 1px solid var(--borde);
     border-radius: var(--radio-lg);
 
-    box-shadow: var(--sombra-sm);
 }
 
 .listado_asistencias_tabla {
@@ -278,10 +273,9 @@
 
     border-bottom: 1px solid var(--borde);
 
-    font-family: var(--fuente-codigo);
-    font-size: var(--texto-xs);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-family: var(--fuente-principal);
+    font-size: var(--texto-sm);
+    letter-spacing: normal;
     text-align: left;
 
     color: var(--texto-secundario);
@@ -299,14 +293,13 @@
 
     border-bottom: 1px solid var(--borde);
 
-    font-family: var(--fuente-codigo);
-    font-size: var(--texto-xs);
+    font-family: var(--fuente-principal);
+    font-size: var(--texto-sm);
     font-weight: var(--peso-semi-negrita);
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
+    letter-spacing: normal;
     text-align: left;
 
-    color: var(--texto-deshabilitado);
+    color: var(--texto-secundario);
 
     white-space: nowrap;
 }
@@ -323,7 +316,7 @@
 .listado_asistencias_fila td {
     padding: 14px 20px;
 
-    border-bottom: 1px solid color-mix(in srgb, var(--color-primario) 8%, transparent);
+    border-bottom: 1px solid var(--borde);
 
     font-size: var(--texto-sm);
     line-height: var(--linea-texto);
@@ -340,19 +333,16 @@
 
 /* ============================================================
    GRUPO POR DÍA (un <tbody> por fecha)
-   La barra del día lleva un acento lateral; no hay cebra.
+   El tinte y el borde completo agrupan las filas del mismo día.
    ============================================================ */
 
 .listado_asistencias_grupo_dia {
     padding: 12px 20px;
 
-    background: color-mix(in srgb, var(--color-secundario) 7%, var(--fondo-superficie));
+    background: color-mix(in srgb, var(--color-secundario) 5%, var(--fondo-superficie));
 
     border-top: 1px solid var(--borde);
     border-bottom: 1px solid var(--borde);
-
-    /* Acento lateral dibujado con sombra: no desplaza el contenido */
-    box-shadow: inset 3px 0 0 var(--color-secundario);
 
     text-align: left;
 }
@@ -480,13 +470,12 @@
 
     padding: 4px 11px;
 
-    border-radius: 999px;
+    border-radius: var(--radio-sm);
 
-    font-family: var(--fuente-codigo);
+    font-family: var(--fuente-principal);
     font-size: var(--texto-xs);
     font-weight: var(--peso-negrita);
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    letter-spacing: normal;
     white-space: nowrap;
 }
 
@@ -628,8 +617,7 @@
         border: 1px solid var(--borde);
         border-radius: var(--radio-md);
 
-        box-shadow: var(--sombra-sm);
-    }
+}
 
     /* La fila de grupo NO es una tarjeta: el `gap` del <tbody> ya la separa
        de las filas del día. `::before` (data-label) sólo aplica a `td`. */
@@ -670,11 +658,10 @@
 
         flex-shrink: 0;
 
-        font-family: var(--fuente-codigo);
-        font-size: 0.6rem;
+        font-family: var(--fuente-principal);
+        font-size: var(--texto-xs);
         font-weight: var(--peso-semi-negrita);
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
+        letter-spacing: normal;
 
         color: var(--texto-deshabilitado);
     }

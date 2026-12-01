@@ -13,35 +13,29 @@
 
    background: var(--fondo-secundario);
    border: 1px solid var(--borde);
-   border-top: 3px solid var(--borde);
-   border-radius: var(--radio-lg);
-   box-shadow: var(--sombra-sm);
+   border-radius: var(--radio-md);
    font-family: var(--fuente-principal);
-   transition: var(--transicion);
 }
 
 /* --- Acento de color por variante --- */
 
 .tarjeta_normal_contenedor.azul {
-   border-top-color: var(--color-secundario);
+   background: color-mix(in srgb, var(--color-secundario) 5%, var(--fondo-secundario));
+   border-color: color-mix(in srgb, var(--color-secundario) 28%, var(--borde));
 }
 
 .tarjeta_normal_contenedor.verde {
-   border-top-color: var(--color-exito);
+   background: color-mix(in srgb, var(--color-exito) 5%, var(--fondo-secundario));
+   border-color: color-mix(in srgb, var(--color-exito) 28%, var(--borde));
 }
 
 .tarjeta_normal_contenedor.rojo {
-   border-top-color: var(--color-error);
+   background: color-mix(in srgb, var(--color-error) 5%, var(--fondo-secundario));
+   border-color: color-mix(in srgb, var(--color-error) 28%, var(--borde));
 }
 
 .tarjeta_normal_contenedor.negro {
-   border-top-color: var(--color-primario);
-}
-
-.tarjeta_normal_contenedor:hover {
-    border-color: var(--borde-hover);
-    box-shadow: var(--sombra-md);
-    transform: translateY(-2px);
+   background: var(--fondo-superficie);
 }
 
 /* --- Header --- */
@@ -53,12 +47,10 @@
 }
 
 .tarjeta_titulo {
-    font-family: var(--fuente-codigo);
-    font-size: var(--texto-xs);
-    font-weight: var(--peso-negrita);
+    font-family: var(--fuente-principal);
+    font-size: var(--texto-sm);
+    font-weight: var(--peso-semi-negrita);
     color: var(--texto-secundario);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
 }
 
 .tarjeta_icono {
@@ -91,33 +83,16 @@
 .monto_decimal {
     font-size: var(--titulo-md);
     font-weight: var(--peso-normal);
-    color: var(--texto-deshabilitado);
-    opacity: 0.65; /* Efecto visual de desvanecimiento como pediste */
+    color: var(--texto-secundario);
 }
 
 /* ==========================================================================
    ACCESIBILIDAD — reduced-motion / high-contrast / print
    ========================================================================== */
 
-@media (prefers-reduced-motion: reduce) {
-  .tarjeta_normal_contenedor {
-    transition: none !important;
-  }
-  .tarjeta_normal_contenedor:hover {
-    transform: none !important;
-    box-shadow: var(--sombra-sm);
-  }
-}
-
 @media (prefers-contrast: more) {
   .tarjeta_normal_contenedor {
     border-width: 2px;
-  }
-  .tarjeta_normal_contenedor:hover {
-    border-width: 2px;
-    box-shadow: none;
-    outline: 3px solid var(--color-primario);
-    outline-offset: 2px;
   }
 }
 
@@ -126,9 +101,5 @@
     box-shadow: none;
     border: 1px solid var(--borde);
     break-inside: avoid;
-  }
-  .tarjeta_normal_contenedor:hover {
-    transform: none;
-    box-shadow: none;
   }
 }

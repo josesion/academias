@@ -24,8 +24,8 @@
 .tarjetero_titulo {
   margin: 0;
   font-family: var(--fuente-titulos);
-  font-size: var(--titulo-lg);
-  font-weight: var(--peso-normal);
+  font-size: var(--titulo-sm);
+  font-weight: var(--peso-semi-negrita);
   line-height: var(--linea-titulo);
   color: var(--texto-principal);
 }
@@ -86,9 +86,7 @@
   background: var(--fondo-secundario);
   border: 1px solid var(--borde);
   border-radius: var(--radio-md);
-  box-shadow: var(--sombra-sm);
-  transition: border-color 180ms var(--ease-ui), box-shadow 180ms var(--ease-ui),
-    transform 180ms var(--ease-ui);
+  transition: border-color 160ms var(--ease-ui);
 
   /* Entrada fade + slide horizontal para el carrusel */
   animation: tarjeta_carrusel_entrar 520ms var(--ease-ui) backwards;
@@ -193,7 +191,7 @@
   overflow: hidden;
   overflow-wrap: anywhere;
   font-family: var(--fuente-titulos);
-  font-size: var(--titulo-md);
+  font-size: var(--texto-lg);
   font-weight: var(--peso-semi-negrita);
   line-height: var(--linea-titulo);
   color: var(--texto-principal);
@@ -341,93 +339,10 @@
   text-align: center;
   max-width: 400px;
   margin-inline: auto;
-  box-shadow: var(--sombra-md);
   overflow: hidden;
-  animation: tarjetero_vacio_entrar 700ms var(--ease-ui) backwards;
 }
 
-/* El contenido va por encima del borde animado y del orbe de luz */
-.tarjetero_vacio_card > * {
-  position: relative;
-  z-index: 1;
-}
-
-/* Borde superior con gradiente de acento */
-.tarjetero_vacio_card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--color-secundario), var(--color-primario), var(--color-secundario));
-  background-size: 200% 100%;
-  animation: tarjetero_vacio_borde_fluir 4s linear infinite;
-}
-
-/* Orbe de luz que deriva lentamente en la esquina superior derecha */
-.tarjetero_vacio_card::after {
-  content: "";
-  position: absolute;
-  top: -90px;
-  right: -90px;
-  z-index: 0;
-  width: 240px;
-  height: 240px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--color-secundario) 24%, transparent) 0%,
-    transparent 70%
-  );
-  pointer-events: none;
-  animation: tarjetero_vacio_orbe 9s ease-in-out infinite alternate;
-}
-
-@keyframes tarjetero_vacio_entrar {
-  from {
-    opacity: 0;
-    transform: translateY(28px) scale(0.96);
-    filter: blur(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0);
-  }
-}
-
-@keyframes tarjetero_vacio_borde_fluir {
-  0% { background-position: 0% 50%; }
-  100% { background-position: 200% 50%; }
-}
-
-@keyframes tarjetero_vacio_orbe {
-  from { transform: translate(0, 0) scale(1); }
-  to { transform: translate(-60px, 70px) scale(1.25); }
-}
-
-/* Contenido escalonado */
-.tarjetero_vacio_icono_wrap,
-.tarjetero_vacio_titulo,
-.tarjetero_vacio_subtitulo,
-.tarjetero_vacio_boton {
-  animation: tarjetero_vacio_item 600ms var(--ease-ui) backwards;
-}
-
-.tarjetero_vacio_icono_wrap { animation-delay: 180ms; }
-.tarjetero_vacio_titulo { animation-delay: 300ms; }
-.tarjetero_vacio_subtitulo { animation-delay: 400ms; }
-.tarjetero_vacio_boton { animation-delay: 520ms; }
-
-@keyframes tarjetero_vacio_item {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-}
-
-/* Icono con ondas */
+/* Icono del estado vacío */
 .tarjetero_vacio_icono_wrap {
   position: relative;
   display: grid;
@@ -438,27 +353,7 @@
 }
 
 .tarjetero_vacio_onda {
-  position: absolute;
-  inset: 16px;
-  border: 1.5px solid color-mix(in srgb, var(--color-secundario) 50%, transparent);
-  border-radius: 50%;
-  opacity: 0;
-  pointer-events: none;
-  animation: tarjetero_vacio_onda 3s ease-out infinite;
-}
-
-.tarjetero_vacio_onda--2 { animation-delay: 1s; }
-.tarjetero_vacio_onda--3 { animation-delay: 2s; }
-
-@keyframes tarjetero_vacio_onda {
-  0% {
-    opacity: 0.7;
-    transform: scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.55);
-  }
+  display: none;
 }
 
 .tarjetero_vacio_icono {
@@ -466,22 +361,16 @@
   place-items: center;
   width: 60px;
   height: 60px;
-  border: 1px solid color-mix(in srgb, var(--color-secundario) 28%, transparent);
+  border: 1px solid var(--borde);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--color-secundario) 12%, var(--fondo-secundario));
-  color: var(--color-secundario);
-  animation: tarjetero_vacio_flotar 4s ease-in-out infinite;
-}
-
-@keyframes tarjetero_vacio_flotar {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
+  background: color-mix(in srgb, var(--color-primario) 8%, var(--fondo-secundario));
+  color: var(--color-primario);
 }
 
 .tarjetero_vacio_titulo {
   margin: 0;
   font-family: var(--fuente-titulos);
-  font-size: var(--titulo-md);
+  font-size: var(--titulo-sm);
   font-weight: var(--peso-negrita);
   color: var(--texto-principal);
   line-height: var(--linea-titulo);
@@ -490,51 +379,29 @@
 .tarjetero_vacio_subtitulo {
   margin: 0;
   font-family: var(--fuente-principal);
-  font-size: var(--texto-sm);
+  font-size: var(--texto-md);
   line-height: var(--linea-texto);
   color: var(--texto-secundario);
 }
 
 /* Botón con destello periódico y flecha */
 .tarjetero_vacio_boton {
-  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  overflow: hidden;
-  padding: 12px 24px;
-  border: none;
-  border-radius: var(--radio-md);
-  background: var(--color-secundario);
+  min-height: var(--altura-control);
+  padding: 8px 16px;
+  border: 1px solid var(--color-primario);
+  border-radius: var(--radio-sm);
+  background: var(--color-primario);
   font-family: var(--fuente-principal);
   font-size: var(--texto-sm);
   font-weight: var(--peso-medio);
-  color: var(--fondo-secundario);
+  color: var(--texto-inverso);
   cursor: pointer;
-  box-shadow: var(--sombra-sm);
-  transition: background-color 200ms var(--ease-ui), transform 160ms var(--ease-ui),
-    box-shadow 200ms var(--ease-ui);
-}
-
-.tarjetero_vacio_boton::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    110deg,
-    transparent 30%,
-    color-mix(in srgb, var(--fondo-secundario) 40%, transparent) 50%,
-    transparent 70%
-  );
-  transform: translateX(-120%);
-  pointer-events: none;
-  animation: tarjetero_vacio_destello 3.8s var(--ease-ui) 1.6s infinite;
-}
-
-@keyframes tarjetero_vacio_destello {
-  0% { transform: translateX(-120%); }
-  45%, 100% { transform: translateX(120%); }
+  transition: background-color 160ms var(--ease-ui), border-color 160ms var(--ease-ui),
+    transform 120ms var(--ease-ui);
 }
 
 .tarjetero_vacio_flecha {
@@ -551,12 +418,15 @@
   transform: scale(0.97);
 }
 
-/* Con movimiento reducido: sin adornos animados (orbe, ondas, destello) */
+/* Movimiento reducido */
 @media (prefers-reduced-motion: reduce) {
-  .tarjetero_vacio_card::after,
   .tarjetero_vacio_onda,
-  .tarjetero_vacio_boton::after {
-    display: none;
+  .tarjetero_vacio_flecha {
+    transition: none;
+  }
+
+  .tarjetero_vacio_boton:hover .tarjetero_vacio_flecha {
+    transform: none;
   }
 }
 
@@ -567,8 +437,6 @@
 @media (hover: hover) and (pointer: fine) {
   .tarjeta_publica:hover {
     border-color: var(--borde-hover);
-    box-shadow: var(--sombra-md);
-    transform: translateY(-2px);
   }
 
   .tarjeta_publica_enlace:hover {
@@ -581,8 +449,8 @@
   }
 
   .tarjetero_vacio_boton:hover {
-    background: var(--color-primario);
-    box-shadow: var(--sombra-md);
+    background: color-mix(in srgb, var(--color-primario) 88%, black);
+    border-color: color-mix(in srgb, var(--color-primario) 88%, black);
   }
 
   .tarjetero_vacio_boton:hover .tarjetero_vacio_flecha {
@@ -602,8 +470,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   margin: 0;
   border: 1px solid var(--borde);
   border-radius: 50%;
@@ -646,6 +514,8 @@
 }
 
 .tarjetero_flecha:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
   outline: var(--focus-ring);
   outline-offset: var(--focus-offset);
 }
@@ -678,6 +548,10 @@
   animation: tarjetero_progreso_anim 6s linear forwards;
 }
 
+.tarjetero_carrusel--pausado .tarjetero_progreso_barra {
+  animation-play-state: paused;
+}
+
 @keyframes tarjetero_progreso_anim {
   to {
     transform: scaleX(1);
@@ -690,28 +564,91 @@
 
 .tarjetero_dots {
   display: flex;
+  flex: 0 0 100%;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: 0;
+  max-width: 100%;
+  width: 100%;
   margin-top: 16px;
   padding: 0;
   list-style: none;
 }
 
+.tarjetero_controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.tarjetero_controles .tarjetero_dots {
+  margin-top: 0;
+}
+
+.tarjetero_control_reproduccion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-sm);
+  background: var(--fondo-secundario);
+  color: var(--texto-principal);
+  font-family: var(--fuente-principal);
+  font-size: var(--texto-sm);
+  cursor: pointer;
+  transition: background-color 160ms var(--ease-ui),
+    border-color 160ms var(--ease-ui), transform 160ms var(--ease-ui);
+}
+
+.tarjetero_control_reproduccion:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.tarjetero_control_reproduccion:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tarjetero_control_reproduccion:hover {
+    border-color: var(--borde-hover);
+    background: var(--fondo-superficie);
+  }
+}
+
 .tarjetero_dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
+  display: inline-flex;
+  flex: 0 0 44px;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: var(--borde-hover);
+  background: transparent;
   cursor: pointer;
-  transition: width 300ms var(--ease-ui), background-color 160ms var(--ease-ui),
-    transform 160ms var(--ease-ui);
   pointer-events: auto;
 }
 
-.tarjetero_dot--activo {
+.tarjetero_dot::before {
+  content: "";
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--borde-hover);
+  transition: width 300ms var(--ease-ui), background-color 160ms var(--ease-ui),
+    transform 160ms var(--ease-ui);
+}
+
+.tarjetero_dot--activo::before {
   width: 20px;
   border-radius: 4px;
   background: var(--color-secundario);
@@ -722,7 +659,7 @@
   outline-offset: var(--focus-offset);
 }
 
-.tarjetero_dot:active {
+.tarjetero_dot:active::before {
   transform: scale(0.9);
 }
 

@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T20:50:00",
+  "title": "Design System: ELPHIS",
+  "extensions": {
+    "colorMeta": {
+      "mineral-ground": { "role": "neutral", "displayName": "Suelo mineral", "canonical": "#EEF2F4", "tonalRamp": ["oklch(15% 0.002 228.8)", "oklch(25% 0.004 228.8)", "oklch(35% 0.004 228.8)", "oklch(45% 0.004 228.8)", "oklch(55% 0.004 228.8)", "oklch(65% 0.004 228.8)", "oklch(75% 0.004 228.8)", "oklch(95% 0.002 228.8)"] },
+      "paper-surface": { "role": "neutral", "displayName": "Papel claro", "canonical": "#FFFFFF", "tonalRamp": ["oklch(15% 0.000 89.9)", "oklch(25% 0.000 89.9)", "oklch(35% 0.000 89.9)", "oklch(45% 0.000 89.9)", "oklch(55% 0.000 89.9)", "oklch(65% 0.000 89.9)", "oklch(75% 0.000 89.9)", "oklch(95% 0.000 89.9)"] },
+      "quiet-surface": { "role": "neutral", "displayName": "Superficie tenue", "canonical": "#F7F9FA", "tonalRamp": ["oklch(15% 0.001 228.8)", "oklch(25% 0.002 228.8)", "oklch(35% 0.002 228.8)", "oklch(45% 0.002 228.8)", "oklch(55% 0.002 228.8)", "oklch(65% 0.002 228.8)", "oklch(75% 0.002 228.8)", "oklch(95% 0.001 228.8)"] },
+      "soft-hover": { "role": "neutral", "displayName": "Hover suave", "canonical": "#E5EDF2", "tonalRamp": ["oklch(15% 0.004 234.8)", "oklch(25% 0.008 234.8)", "oklch(35% 0.008 234.8)", "oklch(45% 0.008 234.8)", "oklch(55% 0.008 234.8)", "oklch(65% 0.008 234.8)", "oklch(75% 0.008 234.8)", "oklch(95% 0.004 234.8)"] },
+      "deep-ink": { "role": "neutral", "displayName": "Tinta profunda", "canonical": "#173047", "tonalRamp": ["oklch(15% 0.018 248.1)", "oklch(25% 0.038 248.1)", "oklch(35% 0.038 248.1)", "oklch(45% 0.038 248.1)", "oklch(55% 0.038 248.1)", "oklch(65% 0.038 248.1)", "oklch(75% 0.038 248.1)", "oklch(95% 0.018 248.1)"] },
+      "secondary-ink": { "role": "neutral", "displayName": "Tinta secundaria", "canonical": "#4D6477", "tonalRamp": ["oklch(15% 0.014 243.7)", "oklch(25% 0.030 243.7)", "oklch(35% 0.030 243.7)", "oklch(45% 0.030 243.7)", "oklch(55% 0.030 243.7)", "oklch(65% 0.030 243.7)", "oklch(75% 0.030 243.7)", "oklch(95% 0.014 243.7)"] },
+      "subdued-ink": { "role": "neutral", "displayName": "Tinta atenuada", "canonical": "#586F82", "tonalRamp": ["oklch(15% 0.014 243.5)", "oklch(25% 0.029 243.5)", "oklch(35% 0.029 243.5)", "oklch(45% 0.029 243.5)", "oklch(55% 0.029 243.5)", "oklch(65% 0.029 243.5)", "oklch(75% 0.029 243.5)", "oklch(95% 0.014 243.5)"] },
+      "primary-blue": { "role": "primary", "displayName": "Tinta azul profunda", "canonical": "#123F63", "tonalRamp": ["oklch(15% 0.028 246.9)", "oklch(25% 0.057 246.9)", "oklch(35% 0.057 246.9)", "oklch(45% 0.057 246.9)", "oklch(55% 0.057 246.9)", "oklch(65% 0.057 246.9)", "oklch(75% 0.057 246.9)", "oklch(95% 0.025 246.9)"] },
+      "clear-blue": { "role": "secondary", "displayName": "Azul de señal", "canonical": "#08789A", "tonalRamp": ["oklch(15% 0.029 226.7)", "oklch(25% 0.048 226.7)", "oklch(35% 0.065 226.7)", "oklch(45% 0.073 226.7)", "oklch(55% 0.073 226.7)", "oklch(65% 0.073 226.7)", "oklch(75% 0.073 226.7)", "oklch(95% 0.029 226.7)"] },
+      "status-success": { "role": "success", "displayName": "Verde de éxito", "canonical": "#246543", "tonalRamp": ["oklch(15% 0.030 157.2)", "oklch(25% 0.056 157.2)", "oklch(35% 0.063 157.2)", "oklch(45% 0.063 157.2)", "oklch(55% 0.063 157.2)", "oklch(65% 0.063 157.2)", "oklch(75% 0.063 157.2)", "oklch(95% 0.030 157.2)"] },
+      "status-warning": { "role": "warning", "displayName": "Ámbar de advertencia", "canonical": "#805000", "tonalRamp": ["oklch(15% 0.032 70.2)", "oklch(25% 0.054 70.2)", "oklch(35% 0.074 70.2)", "oklch(45% 0.074 70.2)", "oklch(55% 0.074 70.2)", "oklch(65% 0.074 70.2)", "oklch(75% 0.074 70.2)", "oklch(95% 0.036 70.2)"] },
+      "status-error": { "role": "error", "displayName": "Rojo de error", "canonical": "#AD2434", "tonalRamp": ["oklch(15% 0.060 20.6)", "oklch(25% 0.100 20.6)", "oklch(35% 0.124 20.6)", "oklch(45% 0.124 20.6)", "oklch(55% 0.124 20.6)", "oklch(65% 0.124 20.6)", "oklch(75% 0.124 20.6)", "oklch(95% 0.023 20.6)"] },
+      "gym-mineral-ground": { "role": "neutral", "displayName": "Suelo mineral Gym", "canonical": "#EFF3EF", "tonalRamp": ["oklch(15% 0.002 145.5)", "oklch(25% 0.005 145.5)", "oklch(35% 0.005 145.5)", "oklch(45% 0.005 145.5)", "oklch(55% 0.005 145.5)", "oklch(65% 0.005 145.5)", "oklch(75% 0.005 145.5)", "oklch(95% 0.002 145.5)"] },
+      "gym-surface": { "role": "neutral", "displayName": "Superficie Gym", "canonical": "#F6F9F5", "tonalRamp": ["oklch(15% 0.002 137.8)", "oklch(25% 0.004 137.8)", "oklch(35% 0.004 137.8)", "oklch(45% 0.004 137.8)", "oklch(55% 0.004 137.8)", "oklch(65% 0.004 137.8)", "oklch(75% 0.004 137.8)", "oklch(95% 0.002 137.8)"] },
+      "gym-soft-hover": { "role": "neutral", "displayName": "Hover Gym", "canonical": "#E5EEE4", "tonalRamp": ["oklch(15% 0.006 142.6)", "oklch(25% 0.012 142.6)", "oklch(35% 0.012 142.6)", "oklch(45% 0.012 142.6)", "oklch(55% 0.012 142.6)", "oklch(65% 0.012 142.6)", "oklch(75% 0.012 142.6)", "oklch(95% 0.006 142.6)"] },
+      "gym-ink": { "role": "neutral", "displayName": "Tinta Gym", "canonical": "#20382E", "tonalRamp": ["oklch(15% 0.012 166.0)", "oklch(25% 0.025 166.0)", "oklch(35% 0.025 166.0)", "oklch(45% 0.025 166.0)", "oklch(55% 0.025 166.0)", "oklch(65% 0.025 166.0)", "oklch(75% 0.025 166.0)", "oklch(95% 0.012 166.0)"] },
+      "gym-secondary-ink": { "role": "neutral", "displayName": "Tinta secundaria Gym", "canonical": "#4D6357", "tonalRamp": ["oklch(15% 0.011 161.0)", "oklch(25% 0.024 161.0)", "oklch(35% 0.024 161.0)", "oklch(45% 0.024 161.0)", "oklch(55% 0.024 161.0)", "oklch(65% 0.024 161.0)", "oklch(75% 0.024 161.0)", "oklch(95% 0.011 161.0)"] },
+      "gym-subdued-ink": { "role": "neutral", "displayName": "Tinta atenuada Gym", "canonical": "#566C60", "tonalRamp": ["oklch(15% 0.011 161.2)", "oklch(25% 0.023 161.2)", "oklch(35% 0.023 161.2)", "oklch(45% 0.023 161.2)", "oklch(55% 0.023 161.2)", "oklch(65% 0.023 161.2)", "oklch(75% 0.023 161.2)", "oklch(95% 0.011 161.2)"] },
+      "gym-primary-green": { "role": "primary", "displayName": "Verde Gym", "canonical": "#285C43", "tonalRamp": ["oklch(15% 0.025 160.4)", "oklch(25% 0.051 160.4)", "oklch(35% 0.051 160.4)", "oklch(45% 0.051 160.4)", "oklch(55% 0.051 160.4)", "oklch(65% 0.051 160.4)", "oklch(75% 0.051 160.4)", "oklch(95% 0.025 160.4)"] },
+      "gym-secondary-green": { "role": "secondary", "displayName": "Verde secundario Gym", "canonical": "#3F7139", "tonalRamp": ["oklch(15% 0.035 141.7)", "oklch(25% 0.073 141.7)", "oklch(35% 0.073 141.7)", "oklch(45% 0.073 141.7)", "oklch(55% 0.073 141.7)", "oklch(65% 0.073 141.7)", "oklch(75% 0.073 141.7)", "oklch(95% 0.035 141.7)"] },
+      "gym-active-lime": { "role": "accent", "displayName": "Lima de selección Gym", "canonical": "#C6F24E", "tonalRamp": ["oklch(15% 0.036 123.3)", "oklch(25% 0.059 123.3)", "oklch(35% 0.081 123.3)", "oklch(45% 0.100 123.3)", "oklch(55% 0.124 123.3)", "oklch(65% 0.138 123.3)", "oklch(75% 0.138 123.3)", "oklch(95% 0.067 123.3)"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Título de página", "purpose": "Encabezados principales en Plus Jakarta Sans." },
+      "headline": { "displayName": "Encabezado", "purpose": "Títulos de sección en Plus Jakarta Sans." },
+      "body": { "displayName": "Texto de interfaz", "purpose": "Lectura y controles en Inter con respaldo del sistema." },
+      "label": { "displayName": "Rótulo de interfaz", "purpose": "Etiquetas de formularios e interfaz en Inter." },
+      "measure": { "displayName": "Dato monoespaciado", "purpose": "Identificadores, horas y valores de medición en JetBrains Mono." },
+      "gym-headline": { "displayName": "Encabezados Gym", "purpose": "Arial Narrow solo reemplaza los títulos cuando Gym está activo." }
+    },
+    "shadows": [
+      { "name": "sombra-sm", "value": "0 1px 2px rgba(23, 48, 71, 0.08), 0 5px 16px rgba(23, 48, 71, 0.06)", "purpose": "Separación sutil en navegación y superficies flotantes." },
+      { "name": "sombra-md", "value": "0 8px 24px rgba(23, 48, 71, 0.12)", "purpose": "Elevación media de menús y capas desplegadas." },
+      { "name": "sombra-lg", "value": "0 18px 40px rgba(23, 48, 71, 0.16)", "purpose": "Separación puntual de superposiciones." },
+      { "name": "sombra-sm-gym", "value": "0 1px 2px rgba(32, 56, 46, 0.08), 0 5px 16px rgba(32, 56, 46, 0.06)", "purpose": "Separación sutil del tema Gym." },
+      { "name": "sombra-md-gym", "value": "0 8px 24px rgba(32, 56, 46, 0.12)", "purpose": "Elevación media del tema Gym." },
+      { "name": "sombra-lg-gym", "value": "0 18px 40px rgba(32, 56, 46, 0.16)", "purpose": "Separación puntual de capas del tema Gym." }
+    ],
+    "motion": [
+      { "name": "ease-ui", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "Respuesta breve de controles y transiciones de estado." },
+      { "name": "transition-standard", "value": "160ms", "purpose": "Cambios de color, borde, sombra, transformación y opacidad en la interfaz." },
+      { "name": "overlay-enter", "value": "180ms ease-out", "purpose": "Entrada de overlays y estados que aparecen por acción." },
+      { "name": "reduced-motion", "value": "prefers-reduced-motion: reduce", "purpose": "Detiene movimiento no esencial y conserva cambios de estado legibles." }
+    ],
+    "breakpoints": [
+      { "name": "navigation-compact", "value": "1180px" },
+      { "name": "login-split", "value": "900px" },
+      { "name": "mobile", "value": "600px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Acción principal azul, con altura táctil y foco visible.",
+      "html": "<button type=\"button\" class=\"ds-button-primary\">Iniciar Sesión</button>",
+      "css": ".ds-button-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--altura-control); padding: 10px 16px; color: var(--texto-inverso); background: var(--color-primario); border: 1px solid var(--color-primario); border-radius: var(--radio-sm); font-family: var(--fuente-principal); font-size: var(--texto-sm); font-weight: var(--peso-semi-negrita); cursor: pointer; transition: background-color 160ms var(--ease-ui), border-color 160ms var(--ease-ui), transform 120ms var(--ease-ui); } .ds-button-primary:hover { background: color-mix(in srgb, var(--color-primario) 88%, black); } .ds-button-primary:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); } .ds-button-primary:active { transform: scale(0.98); }"
+    },
+    {
+      "name": "Botón neutro",
+      "kind": "button",
+      "refersTo": "button-neutral",
+      "description": "Acción secundaria clara que acompaña al CTA principal.",
+      "html": "<button type=\"button\" class=\"ds-button-neutral\">Cancelar</button>",
+      "css": ".ds-button-neutral { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--altura-control); padding: 10px 16px; color: var(--texto-principal); background: var(--fondo-secundario); border: 1px solid var(--borde); border-radius: var(--radio-sm); font-family: var(--fuente-principal); font-size: var(--texto-sm); font-weight: var(--peso-semi-negrita); cursor: pointer; transition: background-color 160ms var(--ease-ui), border-color 160ms var(--ease-ui), color 160ms var(--ease-ui); } .ds-button-neutral:hover { background: var(--fondo-hover); border-color: var(--borde-hover); } .ds-button-neutral:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }"
+    },
+    {
+      "name": "Botón de éxito",
+      "kind": "button",
+      "refersTo": "button-success",
+      "description": "Confirmación visual para acciones que terminan en éxito real.",
+      "html": "<button type=\"button\" class=\"ds-button-success\">Aceptar</button>",
+      "css": ".ds-button-success { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--altura-control); padding: 10px 16px; color: var(--texto-inverso); background: var(--color-exito); border: 1px solid var(--color-exito); border-radius: var(--radio-sm); font-family: var(--fuente-principal); font-size: var(--texto-sm); font-weight: var(--peso-semi-negrita); cursor: pointer; transition: background-color 160ms var(--ease-ui), border-color 160ms var(--ease-ui); } .ds-button-success:hover { background: color-mix(in srgb, var(--color-exito) 88%, black); } .ds-button-success:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }"
+    },
+    {
+      "name": "Campo de texto",
+      "kind": "input",
+      "refersTo": "input-default",
+      "description": "Campo claro con etiqueta legible, borde discreto y foco visible.",
+      "html": "<label class=\"ds-field\"><span>Usuario</span><input class=\"ds-input\" type=\"text\" placeholder=\"Ingrese su usuario\" /></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; color: var(--texto-secundario); font-family: var(--fuente-principal); font-size: var(--texto-sm); font-weight: var(--peso-semi-negrita); } .ds-input { width: 100%; min-height: var(--altura-control); padding: 10px 12px; color: var(--texto-principal); background: var(--fondo-superficie); border: 1px solid var(--borde); border-radius: var(--radio-sm); font-family: var(--fuente-principal); font-size: var(--texto-sm); } .ds-input::placeholder { color: var(--texto-deshabilitado); } .ds-input:focus-visible { border-color: var(--color-primario); outline: var(--focus-ring); outline-offset: var(--focus-offset); }"
+    },
+    {
+      "name": "Tarjeta",
+      "kind": "card",
+      "refersTo": "card-default",
+      "description": "Superficie clara con borde completo; el tinte expresa el estado cuando hace falta.",
+      "html": "<article class=\"ds-card\"><h3>Listado de alumnos</h3></article>",
+      "css": ".ds-card { display: flex; flex-direction: column; gap: 12px; width: 100%; padding: 18px; color: var(--texto-principal); background: var(--fondo-secundario); border: 1px solid var(--borde); border-radius: var(--radio-md); font-family: var(--fuente-principal); } .ds-card h3 { margin: 0; font-family: var(--fuente-titulos); font-size: var(--titulo-sm); } .ds-card p { margin: 0; color: var(--texto-secundario); font-size: var(--texto-sm); }"
+    },
+    {
+      "name": "Navegación superior",
+      "kind": "nav",
+      "refersTo": "navigation-default",
+      "description": "Cabecera clara con marca, navegación legible y ruta activa.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Navegación principal\"><strong class=\"ds-nav__brand\">ELPHIS</strong><a class=\"ds-nav__item ds-nav__item--active\" href=\"/\">Inicio</a><a class=\"ds-nav__item\" href=\"/login\">Login</a></nav>",
+      "css": ".ds-nav { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 24px; color: var(--texto-principal); background: var(--fondo-secundario); border-bottom: 1px solid var(--borde); font-family: var(--fuente-principal); } .ds-nav__brand { color: var(--texto-principal); font-family: var(--fuente-titulos); font-size: var(--titulo-sm); font-weight: var(--peso-negrita); } .ds-nav__item { display: inline-flex; align-items: center; min-height: var(--altura-control); padding: 8px 12px; border-radius: var(--radio-sm); color: var(--texto-secundario); font-size: var(--texto-sm); text-decoration: none; } .ds-nav__item:hover, .ds-nav__item--active { color: var(--texto-principal); background: var(--fondo-hover); } .ds-nav__item:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }"
+    },
+    {
+      "name": "Pista de asistencia",
+      "kind": "custom",
+      "refersTo": "attendance-track",
+      "description": "Señal temporal para clase activa y próxima cuando hay datos disponibles.",
+      "html": "<section class=\"ds-attendance\" aria-label=\"Clases\"><span class=\"ds-attendance__current\">En curso</span><span class=\"ds-attendance__next\">Próxima</span></section>",
+      "css": ".ds-attendance { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .ds-attendance__current, .ds-attendance__next { display: flex; align-items: center; min-height: 44px; padding: 12px; border: 1px solid var(--borde); border-radius: var(--radio-md); color: var(--texto-principal); font-family: var(--fuente-principal); font-size: var(--texto-sm); font-weight: var(--peso-semi-negrita); } .ds-attendance__current { background: var(--fondo-exito-suave); border-color: color-mix(in srgb, var(--color-exito) 30%, var(--borde)); color: var(--color-exito); } .ds-attendance__next { background: var(--fondo-superficie); } @media (max-width: 600px) { .ds-attendance { grid-template-columns: minmax(0, 1fr); } }"
+    },
+    {
+      "name": "Pausa del carrusel",
+      "kind": "button",
+      "refersTo": "button-neutral",
+      "description": "Control accesible para pausar o reanudar el contenido complementario del login.",
+      "html": "<button type=\"button\" class=\"ds-carousel-pause\"><svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 16 16\"><path d=\"M5 3.5v9M11 3.5v9\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg><span>Pausar</span></button>",
+      "css": ".ds-carousel-pause { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--borde); border-radius: var(--radio-sm); color: var(--texto-principal); background: var(--fondo-secundario); font: inherit; cursor: pointer; } .ds-carousel-pause:hover { background: var(--fondo-hover); border-color: var(--borde-hover); } .ds-carousel-pause:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Pista compartida",
+    "overview": "ELPHIS orienta la operación cotidiana con superficies minerales claras, tinta azul profunda y señales cromáticas legibles. El sistema conserva la marca y diferencia la variante Gym de las academias de baile.\n\nLa asistencia aporta el gesto temporal En curso → Próxima solo donde existen datos de clase activa y siguiente. La portada presenta el producto con contenido verificado, las áreas operativas priorizan lectura y acción, y el manual mantiene una columna documental calmada.",
+    "keyCharacteristics": [
+      "Superficies minerales claras y tinta azul profunda.",
+      "Estados semánticos visibles sin color decorativo.",
+      "Academias y Gym conservan identidades cromáticas diferenciadas.",
+      "Asistencia como hilo temporal cuando la información está disponible."
+    ],
+    "rules": [
+      {
+        "name": "The Semantic Signal Rule",
+        "body": "Reservá los colores de éxito, advertencia y error para estados reales; las etiquetas y el texto siempre nombran la situación.",
+        "section": "colors"
+      },
+      {
+        "name": "The Measure Rule",
+        "body": "La tipografía monoespaciada identifica datos que se leen como código, hora o medida; no reemplaza las etiquetas ni el texto de lectura.",
+        "section": "typography"
+      },
+      {
+        "name": "The Shared Track Rule",
+        "body": "Mostrá En curso → Próxima únicamente donde la información existente identifica ambos momentos.",
+        "section": "layout"
+      },
+      {
+        "name": "The Surface-First Rule",
+        "body": "Diferenciá primero por superficie y borde; usá sombra solo cuando la elevación espacial ayude a entender una capa.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do**: Usá los colores semánticos para comunicar estados reales y acompañalos de texto.",
+      "**Do**: Conservá la marca ELPHIS y la variante Gym en todas las superficies donde corresponda.",
+      "**Do**: Respetá foco visible, reducción de movimiento y objetivos táctiles mínimos de 44px.",
+      "**Do**: Adaptá cada composición a presentación, operación o lectura, sin repetir una plantilla única."
+    ],
+    "donts": [
+      "**Don't**: Inventar imágenes, afirmaciones, datos, horarios o funciones para completar una pantalla.",
+      "**Don't**: Convertir el azul, el verde o la lima en decoración sin relación con una acción o estado.",
+      "**Don't**: Usar sombras, franjas laterales, desenfoques o animación repetida como sustitutos de jerarquía.",
+      "**Don't**: Cambiar rutas, permisos, APIs, validación o comportamiento de formularios al aplicar el sistema visual."
+    ]
+  }
+}

@@ -116,12 +116,13 @@
     gap: 4px;
     padding: 3px 8px;
     border: 1.5px solid currentColor;
-    border-radius: 3px;
-    font-family: var(--fuente-codigo);
-    font-size: 0.6rem;
+    min-height: 28px;
+    border-radius: var(--radio-sm);
+    font-family: var(--fuente-principal);
+    font-size: var(--texto-xs);
     font-weight: var(--peso-negrita);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    letter-spacing: normal;
+    text-transform: none;
 }
 
 .sello_verde { color: var(--color-exito); }
@@ -166,9 +167,7 @@
 
         background: var(--fondo-secundario);
         border: 1px solid var(--borde);
-        border-left: 4px solid transparent;
-        border-radius: var(--radio-lg);
-        box-shadow: var(--sombra-sm);
+        border-radius: var(--radio-md);
 
         font-family: var(--fuente-principal);
         cursor: pointer;
@@ -176,15 +175,18 @@
     }
 
     .tarjeta_inscripcion_mobile.vencida {
-        border-left-color: var(--color-error);
+        background: var(--fondo-error-suave);
+        border-color: color-mix(in srgb, var(--color-error) 30%, var(--borde));
     }
 
     .tarjeta_inscripcion_mobile.por_vencer {
-        border-left-color: var(--color-advertencia);
+        background: color-mix(in srgb, var(--color-advertencia) 7%, var(--fondo-secundario));
+        border-color: color-mix(in srgb, var(--color-advertencia) 30%, var(--borde));
     }
 
     .tarjeta_inscripcion_mobile.activa {
-        border-left-color: var(--color-exito);
+        background: var(--fondo-exito-suave);
+        border-color: color-mix(in srgb, var(--color-exito) 30%, var(--borde));
     }
 
     @media (hover: hover) and (pointer: fine) {
@@ -223,7 +225,7 @@
 
     .alumno_nombre {
         font-family: var(--fuente-principal);
-        font-size: 1.25rem;
+        font-size: var(--titulo-sm);
         font-weight: var(--peso-negrita);
         color: var(--texto-principal);
     }
@@ -247,7 +249,7 @@
         font-size: var(--texto-sm);
         font-weight: var(--peso-semi-negrita);
         color: var(--texto-secundario);
-        text-transform: uppercase;
+        text-transform: none;
     }
 
     .consumo_contenedor {
@@ -266,16 +268,16 @@
         display: flex;
         align-items: center;
         gap: 4px;
-        color: var(--texto-deshabilitado);
-        font-family: var(--fuente-codigo);
-        font-size: 0.55rem;
-        text-transform: uppercase;
+        color: var(--texto-secundario);
+        font-family: var(--fuente-principal);
+        font-size: var(--texto-xs);
+        text-transform: none;
     }
 
     .consumo_numeros {
         color: var(--texto-secundario);
         font-family: var(--fuente-codigo);
-        font-size: 0.6rem;
+        font-size: var(--texto-xs);
     }
 
     .barra_fondo {
@@ -288,7 +290,7 @@
 
     .barra_progreso {
         height: 100%;
-        background: linear-gradient(90deg, var(--color-primario), var(--color-secundario));
+        background: var(--color-primario);
         border-radius: var(--radio-sm);
     }
 
@@ -313,22 +315,21 @@
         border-radius: var(--radio-sm);
         background: var(--fondo-superficie);
         border: 1px solid var(--borde);
-        color: var(--texto-deshabilitado);
-        font-size: 0.5rem;
-        text-transform: uppercase.
+        color: var(--texto-secundario);
+        font-size: var(--texto-xs);
+        text-transform: none;
     }
 
     .vigencia_fecha {
         font-family: var(--fuente-codigo);
         color: var(--texto-secundario);
-        font-size: 0.6rem.
+        font-size: var(--texto-xs);
     }
 }
 
-/* Mobile: 768px */
 @media (max-width: 768px) {
     .tarjeta_inscripcion_mobile {
-        margin: 0 auto 8px auto;
+        margin: 0 auto 8px;
         padding: 18px;
     }
 
@@ -337,32 +338,31 @@
     }
 
     .plan_nombre {
+        font-size: var(--texto-sm);
+    }
+
+    .consumo_titulo,
+    .consumo_numeros,
+    .vigencia_fecha {
         font-size: var(--texto-xs);
     }
 
-    .consumo_numeros {
-        font-size: 0.55rem.
+    .pago_monto {
+        font-size: var(--texto-sm);
     }
 
     .pago_metodo {
-        font-size: 0.48rem.
-    }
-
-    .vigencia_fecha {
-        font-size: 0.55rem.
+        padding: 3px 6px;
+        font-size: var(--texto-xs);
+        text-transform: none;
     }
 }
 
-/* Mobile small: 640px */
-@media (max-width: 640px) {
+@media (max-width: 480px) {
     .tarjeta_inscripcion_mobile {
-        margin: 0 auto 6px auto;
-        padding: 16px;
-        border-radius: var(--radio-md);
-    }
-
-    .tarjeta_header_superior {
-        margin-bottom: 10px;
+        max-width: 100%;
+        margin: 0 auto 8px;
+        padding: 14px;
     }
 
     .tarjeta_body_principal {
@@ -370,107 +370,22 @@
     }
 
     .alumno_nombre {
-        font-size: 1.05rem;
-    }
-
-    .alumno_dni {
-        font-size: 0.6rem;
+        font-size: var(--titulo-sm);
     }
 
     .plan_y_consumo {
-        gap: 4px;
-        padding: 6px 0;
-    }
-
-    .consumo_titulo {
-        font-size: 0.5rem.
-    }
-
-    .consumo_numeros {
-        font-size: 0.5rem.
+        gap: 6px;
+        padding: 8px 0;
     }
 
     .barra_fondo {
-        height: 4px.
+        height: 4px;
     }
 
     .tarjeta_detalles_inferiores {
-        font-size: 0.55rem.
-    }
-
-    .pago_monto {
-        gap: 4px.
-    }
-
-    .pago_metodo {
-        padding: 1px 3px.
-        font-size: 0.45rem.
-    }
-
-    .vigencia_fecha {
-        font-size: 0.5rem.
-    }
-}
-
-/* Small mobile: 480px */
-@media (max-width: 480px) {
-    .tarjeta_inscripcion_mobile {
-        margin: 0 auto 4px auto;
-        padding: 14px;
-        border-radius: var(--radio-md);
-        max-width: 100%;
-    }
-
-    .tarjeta_header_superior {
-        margin-bottom: 8px;
-    }
-
-    .tarjeta_body_principal {
-        gap: 6px.
-    }
-
-    .alumno_nombre {
-        font-size: var(--texto-lg).
-    }
-
-    .alumno_dni {
-        font-size: 0.55rem.
-    }
-
-    .plan_nombre {
-        font-size: 0.55rem.
-    }
-
-    .consumo_titulo {
-        font-size: 0.48rem.
-        gap: 2px.
-    }
-
-    .consumo_numeros {
-        font-size: 0.48rem.
-    }
-
-    .barra_fondo {
-        height: 3px.
-    }
-
-    .tarjeta_detalles_inferiores {
-        font-size: 0.5rem.
-        flex-direction: column.
-        align-items: flex-start.
-        gap: 2px.
-    }
-
-    .pago_monto {
-        gap: 3px.
-    }
-
-    .pago_metodo {
-        padding: 0 2px.
-        font-size: 0.42rem.
-    }
-
-    .vigencia_fecha {
-        font-size: 0.48rem.
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 6px;
+        font-size: var(--texto-sm);
     }
 }

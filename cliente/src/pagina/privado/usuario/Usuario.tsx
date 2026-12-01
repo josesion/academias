@@ -15,6 +15,7 @@ import { metricasUsuarioSeting } from "../../../hookNegocios/metricasUsuarios";
 import { useAbmDatosEscuela } from "../../../hookNegocios/abmDatosEscuela";
 import { useEstadoCajaDashboard } from "../../../hooks/dashboard/useEstadoCajaDashboard";
 
+/** Muestra el panel principal del gestor con sus resúmenes y listados actuales. */
 export const UsuarioPage = () => {
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -102,8 +103,6 @@ export const UsuarioPage = () => {
             </div>
 
             <div className="usuario_encabezado_titulos">
-              <span className="usuario_encabezado_etiqueta">Principal</span>
-
               {rol?.usuario && rol?.razon_social && (
                 <p className="usuario_saludo">
                   Hola, {rol.usuario} — Bienvenido a {rol.razon_social} •{" "}

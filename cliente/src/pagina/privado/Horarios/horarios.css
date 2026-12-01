@@ -25,11 +25,19 @@
 }
 
 .horarios_encabezado {
-  padding: 16px 24px;
+  padding: 24px;
   border-bottom: 1px solid var(--borde);
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.horarios_encabezado h1 {
+  color: var(--texto-principal);
+  font-family: var(--fuente-titulos);
+  font-size: var(--titulo-lg);
+  font-weight: var(--peso-negrita);
+  line-height: var(--linea-titulo);
 }
 
 /* Indicador de sala activa junto al selector */
@@ -39,11 +47,11 @@
   gap: 6px;
   margin-top: 12px;
   padding: 4px 12px;
-  background: color-mix(in srgb, var(--color-primario) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-primario) 30%, transparent);
+  background: var(--fondo-exito-suave);
+  border: 1px solid color-mix(in srgb, var(--color-exito) 30%, var(--borde));
   border-radius: var(--radio-sm);
-  font-size: 0.875rem;
-  color: var(--color-primario);
+  font-size: var(--texto-sm);
+  color: var(--color-exito);
   font-weight: var(--peso-negrita);
   width: fit-content;
 }
@@ -52,7 +60,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--color-primario);
+  background: var(--color-exito);
   flex-shrink: 0;
 }
 
@@ -130,6 +138,9 @@
 }
 
 @media (max-width: 600px) {
+  .horarios_encabezado {
+    padding: 20px 16px;
+  }
   .horarios_selector_panel {
     padding: 20px;
   }

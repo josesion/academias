@@ -10,6 +10,7 @@
 .inicio{
     width:100%;
     min-height:100vh;
+    min-height:100dvh;
     background:var(--fondo-principal);
     color:var(--texto-principal);
     font-family:var(--fuente-principal);
@@ -29,42 +30,7 @@
     justify-content:center;
     padding:100px 7% 80px;
     overflow:hidden;
-    background:
-        radial-gradient(
-            circle at 75% 35%,
-            color-mix(in srgb, var(--color-secundario) 16%, transparent),
-            transparent 35%
-        ),
-        var(--fondo-principal);
-}
-
-
-/* ============================================================
-   BRILLOS DEL HERO
-   ============================================================ */
-
-.hero_glow{
-    position:absolute;
-    border-radius:50%;
-    pointer-events:none;
-    filter:blur(80px);
-    opacity:.35;
-}
-
-.hero_glow_1{
-    width:280px;
-    height:280px;
-    top:80px;
-    left:-100px;
-    background:color-mix(in srgb, var(--color-secundario) 22%, transparent);
-}
-
-.hero_glow_2{
-    width:240px;
-    height:240px;
-    right:5%;
-    bottom:-100px;
-    background:color-mix(in srgb, var(--color-secundario) 16%, transparent);
+    background:var(--fondo-principal);
 }
 
 
@@ -88,15 +54,15 @@
 .hero_badge{
     display:inline-flex;
     align-items:center;
-    padding:7px 13px;
-    margin-bottom:22px;
+    padding:6px 10px;
+    margin:20px 0 0;
     border:1px solid var(--borde);
-    border-radius:999px;
+    border-radius:var(--radio-sm);
     background:var(--fondo-secundario);
     color:var(--texto-secundario);
-    font-size:.72rem;
+    font-size:var(--texto-sm);
     font-weight:var(--peso-medio);
-    letter-spacing:.04em;
+    letter-spacing:normal;
 }
 
 
@@ -190,8 +156,7 @@
 }
 
 .boton_principal:hover{
-    transform:translateY(-2px);
-    box-shadow:0 8px 25px color-mix(in srgb, var(--color-primario) 25%, transparent);
+    background:color-mix(in srgb, var(--color-primario) 88%, black);
 }
 
 
@@ -233,7 +198,6 @@
     border:1px solid var(--borde);
     border-radius:var(--radio-lg);
     background:var(--fondo-secundario);
-    box-shadow:var(--sombra-lg);
     overflow:hidden;
 }
 
@@ -317,11 +281,12 @@
 
 .titulo_seccion > span{
     display:block;
-    margin-bottom:12px;
-    color:var(--color-primario);
-    font-size:var(--texto-xs);
-    font-weight:var(--peso-negrita);
-    letter-spacing:.12em;
+    margin-top:12px;
+    color:var(--texto-secundario);
+    font-size:var(--texto-sm);
+    font-weight:var(--peso-medio);
+    letter-spacing:normal;
+    text-transform:none;
 }
 
 .titulo_seccion h2{
@@ -336,7 +301,7 @@
 .titulo_seccion p{
     margin:15px 0 0;
     color:var(--texto-secundario);
-    font-size:.9rem;
+    font-size:var(--texto-md);
     line-height:1.6;
 }
 
@@ -367,6 +332,7 @@
     align-items:flex-start;
     gap:14px;
     width:100%;
+    min-height:var(--altura-control);
     padding:14px 16px;
     text-align:left;
     border:1px solid transparent;
@@ -378,7 +344,6 @@
     transition:
         background-color .25s var(--ease-ui),
         border-color .25s var(--ease-ui),
-        box-shadow .25s var(--ease-ui),
         color .25s var(--ease-ui);
 }
 
@@ -390,7 +355,6 @@
 .funcion_item.activa{
     background:var(--fondo-secundario);
     border-color:var(--borde-hover);
-    box-shadow:var(--sombra-sm);
     color:var(--texto-principal);
 }
 
@@ -433,7 +397,7 @@
     min-height:0;
     overflow:hidden;
     color:var(--texto-secundario);
-    font-size:.8rem;
+    font-size:var(--texto-sm);
     line-height:1.6;
 }
 
@@ -495,28 +459,26 @@
 .beneficios_grid{
     display:grid;
     grid-template-columns:1fr;
-    gap:10px;
+    gap:0;
 }
 
 .beneficio{
     display:flex;
-    align-items:center;
-    min-height:54px;
-    padding:12px 18px;
-    border:1px solid var(--borde);
-    border-radius:var(--radio-sm);
-    background:var(--fondo-principal);
-    color:var(--texto-secundario);
-    font-size:.82rem;
+    align-items:flex-start;
+    gap:12px;
+    min-height:44px;
+    padding:14px 0;
+    border-bottom:1px solid var(--borde);
+    background:transparent;
+    color:var(--texto-principal);
+    font-size:var(--texto-md);
     line-height:var(--linea-texto);
-    transition:var(--transicion);
 }
 
-.beneficio:hover{
-    background:var(--fondo-superficie);
-    border-color:var(--borde-hover);
-    color:var(--texto-principal);
-    transform:translateX(3px);
+.beneficio_icono{
+    flex:none;
+    margin-top:4px;
+    color:var(--color-exito);
 }
 
 
@@ -570,7 +532,7 @@
     margin:0 auto;
     padding:30px 0;
     color:var(--texto-secundario);
-    font-size:.9rem;
+    font-size:var(--texto-md);
     line-height:1.6;
     text-align:center;
 }
@@ -588,18 +550,12 @@
     border:1px solid var(--borde);
     border-radius:var(--radio-md);
     background:var(--fondo-secundario);
-    box-shadow:var(--sombra-sm);
     overflow:hidden;
-    transition:
-        transform .3s var(--ease-ui),
-        border-color .3s var(--ease-ui),
-        box-shadow .3s var(--ease-ui);
+    transition:border-color 160ms var(--ease-ui);
 }
 
 .plan_card:hover{
-    transform:translateY(-4px);
     border-color:var(--borde-hover);
-    box-shadow:var(--sombra-md);
 }
 
 
@@ -608,30 +564,12 @@
    ============================================================ */
 
 .plan_card.destacado{
-    border-color:color-mix(in srgb, var(--color-primario) 35%, transparent);
-    background:
-        linear-gradient(
-            160deg,
-            color-mix(in srgb, var(--color-secundario) 9%, transparent),
-            transparent 55%
-        ),
-        var(--fondo-secundario);
-    box-shadow:var(--sombra-md);
+    border-color:color-mix(in srgb, var(--color-primario) 45%, var(--borde));
+    background:color-mix(in srgb, var(--color-primario) 4%, var(--fondo-secundario));
 }
 
 .plan_card.destacado:hover{
     border-color:var(--color-primario);
-    box-shadow:var(--sombra-lg);
-}
-
-.plan_card.destacado::before{
-    content:"";
-    position:absolute;
-    top:0;
-    left:0;
-    right:0;
-    height:2px;
-    background:var(--color-primario);
 }
 
 .plan_etiqueta{
@@ -639,13 +577,13 @@
     top:18px;
     right:18px;
     padding:4px 10px;
-    border-radius:999px;
+    border-radius:var(--radio-sm);
     background:var(--color-primario);
-    color:var(--fondo-secundario);
-    font-size:.58rem;
+    color:var(--texto-inverso);
+    font-size:var(--texto-xs);
     font-weight:var(--peso-negrita);
-    letter-spacing:.08em;
-    text-transform:uppercase;
+    letter-spacing:normal;
+    text-transform:none;
 }
 
 
@@ -663,20 +601,20 @@
 .plan_tipo{
     display:inline-flex;
     padding:5px 10px;
-    border-radius:999px;
+    border-radius:var(--radio-sm);
     background:var(--fondo-superficie);
     border:1px solid var(--borde);
     color:var(--texto-secundario);
-    font-size:.62rem;
+    font-size:var(--texto-xs);
     font-weight:var(--peso-negrita);
-    letter-spacing:.08em;
-    text-transform:uppercase;
+    letter-spacing:normal;
+    text-transform:none;
 }
 
 .plan_card h3{
     margin:0;
     font-family:var(--fuente-titulos);
-    font-size:1.45rem;
+    font-size:var(--titulo-sm);
     line-height:var(--linea-titulo);
     font-weight:var(--peso-negrita);
     color:var(--texto-principal);
@@ -731,7 +669,7 @@
     gap:10px;
     padding:11px 0;
     border-bottom:1px dashed var(--borde);
-    font-size:.82rem;
+    font-size:var(--texto-sm);
     line-height:var(--linea-texto);
 }
 
@@ -779,7 +717,7 @@
     border:1px solid var(--borde-hover);
     color:var(--texto-principal);
     font-family:var(--fuente-principal);
-    font-size:.82rem;
+    font-size:var(--texto-sm);
     font-weight:var(--peso-negrita);
     cursor:pointer;
     transition:
@@ -824,13 +762,7 @@
     padding:100px 7%;
     text-align:center;
     border-top:1px solid var(--borde);
-    background:
-        radial-gradient(
-            circle at center,
-            color-mix(in srgb, var(--color-secundario) 12%, transparent),
-            transparent 55%
-        ),
-        var(--fondo-principal);
+    background:var(--fondo-principal);
     overflow:hidden;
 }
 
@@ -848,7 +780,7 @@
     max-width:600px;
     margin:18px 0 28px;
     color:var(--texto-secundario);
-    font-size:.9rem;
+    font-size:var(--texto-md);
     line-height:1.7;
 }
 
@@ -880,12 +812,12 @@
 .footer p{
     margin:0 0 18px;
     color:var(--texto-secundario);
-    font-size:.75rem;
+    font-size:var(--texto-sm);
 }
 
 .footer small{
     color:var(--texto-deshabilitado);
-    font-size:.65rem;
+    font-size:var(--texto-xs);
 }
 
 
@@ -1053,7 +985,7 @@
     }
 
     .hero_badge{
-        font-size:.60rem;
+        font-size:var(--texto-sm);
         padding:6px 10px;
     }
 
@@ -1062,7 +994,7 @@
     }
 
     .hero_descripcion{
-        font-size:.85rem;
+        font-size:var(--texto-md);
         line-height:1.65;
     }
 
@@ -1132,7 +1064,7 @@
     }
 
     .cta p{
-        font-size:.82rem;
+        font-size:var(--texto-md);
     }
 
 }
