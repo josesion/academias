@@ -10,9 +10,9 @@
 
 .inicio{
 
-    --curva-corte:cubic-bezier(.77,0,.175,1);
+    --curva-corte:cubic-bezier(.16,1,.3,1);
     --curva-suave:cubic-bezier(.22,.61,.36,1);
-    --duracion-corte:.9s;
+    --duracion-corte:.5s;
 
     position:relative;
 
@@ -192,116 +192,18 @@
 
 
 /* ============================================================
-   TITULARES: cada línea sube desde una máscara
+   TITULARES: división de líneas
    ============================================================ */
 
 .linea{
 
     display:block;
 
-    padding-bottom:.12em;
-    margin-bottom:-.12em;
-
-    overflow:hidden;
-
 }
 
 .linea_texto{
 
     display:block;
-
-}
-
-
-/* ============================================================
-   ANIMACIONES DE ENTRADA
-   Se disparan cada vez que la pantalla pasa a ser la activa.
-   Usan "backwards" para no pisar los hover (transform) después.
-   ============================================================ */
-
-@keyframes entrar{
-
-    from{
-
-        opacity:0;
-        transform:translateY(28px);
-
-    }
-
-}
-
-@keyframes entrar_izq{
-
-    from{
-
-        opacity:0;
-        transform:translateX(-32px);
-
-    }
-
-}
-
-@keyframes entrar_der{
-
-    from{
-
-        opacity:0;
-        transform:translateX(32px);
-
-    }
-
-}
-
-@keyframes entrar_lateral{
-
-    from{
-
-        opacity:0;
-        transform:translateX(56px);
-
-    }
-
-}
-
-@keyframes subir_linea{
-
-    from{
-
-        transform:translateY(108%);
-
-    }
-
-}
-
-.pantalla_activa .anim{
-
-    animation:entrar .8s var(--curva-suave) backwards;
-    animation-delay:calc(.45s + var(--i,0) * 80ms);
-
-}
-
-.pantalla_activa .anim_izq{
-
-    animation-name:entrar_izq;
-
-}
-
-.pantalla_activa .anim_der{
-
-    animation-name:entrar_der;
-
-}
-
-.pantalla_activa .anim_lateral{
-
-    animation-name:entrar_lateral;
-
-}
-
-.pantalla_activa .linea_texto{
-
-    animation:subir_linea .95s var(--curva-suave) backwards;
-    animation-delay:calc(.4s + var(--i,0) * 90ms);
 
 }
 
@@ -354,7 +256,7 @@
 
     0%{
 
-        top:100%;
+        transform:translateY(var(--inicio-alto,100vh));
         opacity:0;
 
     }
@@ -373,7 +275,7 @@
 
     100%{
 
-        top:0%;
+        transform:translateY(0);
         opacity:0;
 
     }
@@ -384,7 +286,7 @@
 
     0%{
 
-        top:0%;
+        transform:translateY(0);
         opacity:0;
 
     }
@@ -403,7 +305,7 @@
 
     100%{
 
-        top:100%;
+        transform:translateY(var(--inicio-alto,100vh));
         opacity:0;
 
     }
@@ -436,15 +338,19 @@
 
     pointer-events:none;
 
-    transition:opacity .5s ease;
-
-    animation:aparecer .8s ease 2s backwards;
+    transition:opacity 220ms var(--curva-suave);
 
 }
 
 .pista_oculta{
 
     opacity:0;
+
+}
+
+.pista_oculta .pista_linea::after{
+
+    animation-play-state:paused;
 
 }
 
@@ -467,14 +373,16 @@
 
     position:absolute;
     left:0;
-    top:-40%;
+    top:0;
 
     width:100%;
     height:40%;
 
     background:var(--color-primario);
 
-    animation:pista 1.8s ease-in-out infinite;
+    transform:translateY(-100%);
+
+    animation:pista .3s var(--curva-suave) .12s 1 both;
 
 }
 
@@ -482,22 +390,11 @@
 
     to{
 
-        top:100%;
+        transform:translateY(350%);
 
     }
 
 }
-
-@keyframes aparecer{
-
-    from{
-
-        opacity:0;
-
-    }
-
-}
-
 
 /* ============================================================
    NAVEGACIÓN POR SECCIONES
@@ -696,20 +593,6 @@
    ============================================================ */
 
 @media(prefers-reduced-motion:reduce){
-
-    .pantalla,
-    .pantalla_contenido{
-
-        transition:none !important;
-
-    }
-
-    .pantalla_activa .anim,
-    .pantalla_activa .linea_texto{
-
-        animation:none !important;
-
-    }
 
     .inicio_corte,
     .inicio_pista{

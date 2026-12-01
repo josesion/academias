@@ -63,6 +63,8 @@
     align-items: center;
     gap: 14px;
     padding: 14px 16px;
+    min-width: 0;
+    box-sizing: border-box;
     background: var(--fondo-superficie);
     border: 1px solid var(--borde);
     border-radius: var(--radio-md);
@@ -98,26 +100,37 @@
 .metodo_contenido {
     display: flex;
     flex-direction: column;
-    width: 100%;
+    flex: 1;
+    width: auto;
+    min-width: 0;
     gap: 6px;
 }
 
 .metodo_fila_principal {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    min-width: 0;
 }
 
 .metodo_nombre {
+    flex: 0 1 auto;
+    min-width: 0;
     font-size: var(--texto-sm);
     font-weight: var(--peso-negrita);
     color: var(--texto-principal);
+    overflow-wrap: anywhere;
 }
 
 /* --- Monto Total con Decimales Estilizados --- */
 .metodo_monto_total {
     display: flex;
     align-items: baseline;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
     gap: 2px;
     font-family: var(--fuente-titulos);
     color: var(--texto-principal);
@@ -130,9 +143,11 @@
 }
 
 .metodo_monto_total .monto_entero {
+    min-width: 0;
     font-size: 1.4rem;
     font-weight: var(--peso-negrita);
     letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
 }
 
 .metodo_monto_total .monto_decimal {
@@ -145,6 +160,8 @@
 .metodo_desglose {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
+    min-width: 0;
     gap: 16px;
     padding-top: 4px;
     border-top: 1px dashed var(--borde);
@@ -153,6 +170,8 @@
 .desglose_dato {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
+    min-width: 0;
     gap: 6px;
     font-size: var(--texto-xs);
 }
@@ -168,6 +187,7 @@
 .dato_valor {
     font-weight: var(--peso-negrita);
     color: var(--texto-principal);
+    overflow-wrap: anywhere;
 }
 
 .dato_valor.positivo {

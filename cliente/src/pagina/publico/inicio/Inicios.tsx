@@ -18,7 +18,6 @@ import {
   useEffect,
   useRef,
   useState,
-  type CSSProperties,
   type ReactNode,
   type MouseEvent as EventoMouse,
   type TouchEvent as EventoToque,
@@ -75,9 +74,14 @@ const SECCIONES = [
   { id: "comenzar", etiqueta: "Comenzar" },
 ];
 
-// Mientras dura este tiempo se ignora el input tras cambiar de pantalla.
-// Debe ser parecido a --duracion-corte del CSS (0.9s).
-const BLOQUEO_MS = 950;
+// Mientras dura el corte visual se evita iniciar otra transición.
+const BLOQUEO_MS = 500;
+
+/** Evita bloquear la navegación cuando el usuario prefiere menos movimiento. */
+const obtenerBloqueoMovimiento = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? 0
+    : BLOQUEO_MS;
 
 // Si entre dos eventos de rueda pasa menos que esto, es el mismo gesto
 // (inercia del trackpad) y no cuenta como un nuevo cambio de pantalla.
@@ -135,13 +139,6 @@ const BENEFICIOS = [
    AUXILIARES
    ========================================================================== */
 
-// Orden de entrada de cada elemento dentro de su pantalla (escalonado)
-const d = (n: number) => ({ "--i": n }) as CSSProperties;
-
-// Escalonado de las cards de planes. El tope evita que, con 4 planes, la
-// última tarde ~1.5s en entrar (`--i` sin tope daba 0.45s + 5×80ms).
-const dPlan = (i: number) => d(2 + Math.min(i, 3));
-
 const indiceDesdeHash = () => {
   if (typeof window === "undefined") return 0;
   const i = SECCIONES.findIndex((s) => s.id === window.location.hash.slice(1));
@@ -161,18 +158,12 @@ const TituloSeccion = ({
   <div className="titulo_seccion">
     <h2>
       <span className="linea">
-        <span className="linea_texto" style={d(1)}>
-          {titulo}
-        </span>
+        <span className="linea_texto">{titulo}</span>
       </span>
     </h2>
-    <span className="anim" style={d(2)}>
-      {etiqueta}
-    </span>
+    <span>{etiqueta}</span>
     {descripcion && (
-      <p className="anim" style={d(3)}>
-        {descripcion}
-      </p>
+      <p>{descripcion}</p>
     )}
   </div>
 );
@@ -293,8 +284,9 @@ export const Inicio = () => {
         return;
       }
       const ahora = performance.now();
-      if (ahora < bloqueadoHasta.current) return;
-      bloqueadoHasta.current = ahora + BLOQUEO_MS;
+      const bloqueo = obtenerBloqueoMovimiento();
+      if (bloqueo > 0 && ahora < bloqueadoHasta.current) return;
+      bloqueadoHasta.current = ahora + bloqueo;
 
       setCorte((c) => ({
         n: c.n + 1,
@@ -334,7 +326,7 @@ export const Inicio = () => {
       panelesRef.current.forEach((panel, i) => {
         if (panel && i !== indice) panel.scrollTop = 0;
       });
-    }, BLOQUEO_MS);
+    }, obtenerBloqueoMovimiento());
     return () => window.clearTimeout(t);
   }, [indice]);
 
@@ -559,7 +551,7 @@ export const Inicio = () => {
             />
 
             <div className="funciones_visor">
-              <div className="funciones_lista anim" style={d(3)}>
+              <div className="funciones_lista">
                 {FUNCIONES.map((f, i) => (
                   <button
                     key={f.titulo}
@@ -583,7 +575,7 @@ export const Inicio = () => {
               </div>
 
               {/* 👇 CAPTURAS DE FUNCIONES: se cambian en FUNCIONES → `imagen` */}
-              <div className="funciones_visor_marco anim" style={d(4)}>
+              <div className="funciones_visor_marco">
                 <MarcoApp>
                   {FUNCIONES.map((f, i) => (
                     <img
@@ -627,12 +619,9 @@ export const Inicio = () => {
               </div>
 
               <div className="beneficios_grid">
-                {BENEFICIOS.map((texto, i) => (
+                {BENEFICIOS.map((texto) => (
                   <div
-                    className={`beneficio anim ${
-                      i % 2 === 0 ? "anim_izq" : "anim_der"
-                    }`}
-                    style={d(2 + Math.floor(i / 2))}
+                    className="beneficio"
                     key={texto}
                   >
                     <FaCheck className="beneficio_icono" aria-hidden="true" />
@@ -665,20 +654,19 @@ export const Inicio = () => {
             />
 
             {carga || error ? (
-              <p className="planes_mensaje anim" style={d(2)}>
+              <p className="planes_mensaje">
                 {error ?? "Cargando planes…"}
               </p>
             ) : (
               <div className="planes_grid">
-                {planes.map((plan, i) => {
+                {planes.map((plan) => {
                   const destacado = plan.id_plan === idMasCaro;
                   const idTitulo = `plan_titulo_${plan.id_plan}`;
 
                   return (
                     <article
                       key={plan.id_plan}
-                      className={`plan_card anim${destacado ? " destacado" : ""}`}
-                      style={dPlan(i)}
+                      className={`plan_card${destacado ? " destacado" : ""}`}
                       aria-labelledby={idTitulo}
                     >
                       {destacado && (
@@ -742,27 +730,26 @@ export const Inicio = () => {
           <div className="cta">
             <h2>
               <span className="linea">
-                <span className="linea_texto" style={d(0)}>
+                <span className="linea_texto">
                   Comenzá a digitalizar tu academia o gym.
                 </span>
               </span>
             </h2>
 
-            <p className="anim" style={d(1)}>
+            <p>
               Empezá con 30 días de acceso al Plan Intermedio.
             </p>
 
             <button
               type="button"
-              className="boton_principal anim"
-              style={d(2)}
+              className="boton_principal"
               onClick={() => setMostrarRegistro(true)}
             >
               Probar gratis 30 días
             </button>
           </div>
 
-          <footer className="footer anim" style={d(4)}>
+          <footer className="footer">
             <h3>ELPHIS</h3>
 
             <p>Sistema integral para academias, gym y profesores.</p>

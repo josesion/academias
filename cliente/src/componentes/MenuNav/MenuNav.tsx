@@ -48,10 +48,19 @@ export const MenuNav = () => {
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (navRef.current && !navRef.current.contains(event.target as Node)) {
-        setSeccionAbierta(null);
-        setMenuMobileAbierto(false);
+      const target = event.target;
+      const dentroDelPanelDeCuenta =
+        target instanceof Element && target.closest(".menu_usuario_panel");
+
+      if (
+        navRef.current?.contains(target as Node) ||
+        dentroDelPanelDeCuenta
+      ) {
+        return;
       }
+
+      setSeccionAbierta(null);
+      setMenuMobileAbierto(false);
     };
 
     document.addEventListener("mousedown", handleClickOutside);

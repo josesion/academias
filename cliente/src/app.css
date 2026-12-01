@@ -1,25 +1,26 @@
 :root {
     color-scheme: dark;
 
-    --fondo-principal: #111827;
-    --fondo-secundario: #1F2937;
-    --fondo-superficie: #374151;
-    --fondo-hover: rgba(255, 255, 255, 0.06);
+    /* Gama sobria: Grafito Pizarra + Azul Acero Serio (cero colorinche) */
+    --fondo-principal: #0F1115;
+    --fondo-secundario: #161920;
+    --fondo-superficie: #222630;
+    --fondo-hover: rgba(255, 255, 255, 0.05);
 
-    --texto-principal: #F3F4F6;
-    --texto-secundario: rgba(243, 244, 246, 0.72);
-    --texto-deshabilitado: rgba(243, 244, 246, 0.48);
+    --texto-principal: #EDEFF2;
+    --texto-secundario: rgba(237, 239, 242, 0.72);
+    --texto-deshabilitado: rgba(237, 239, 242, 0.44);
     --texto-inverso: #FFFFFF;
 
-    --color-primario: #6B7280;
-    --color-secundario: #9CA3AF;
-    --color-rubro-acento: #9CA3AF;
-    --color-exito: #5A7A6A;
-    --color-advertencia: #A89460;
-    --color-error: #9A6060;
+    --color-primario: #4F6D8A;
+    --color-secundario: #8AA6C1;
+    --color-rubro-acento: #6B8CAE;
+    --color-exito: #4F7D6A;
+    --color-advertencia: #9E824C;
+    --color-error: #9E5454;
 
     --borde: rgba(255, 255, 255, 0.08);
-    --borde-hover: rgba(255, 255, 255, 0.18);
+    --borde-hover: rgba(138, 166, 193, 0.25);
     --fondo-nav: var(--fondo-secundario);
     --texto-nav: var(--texto-principal);
     --texto-nav-secundario: var(--texto-secundario);
@@ -64,12 +65,12 @@
         border-color 160ms var(--ease-ui), box-shadow 160ms var(--ease-ui),
         transform 160ms var(--ease-ui), opacity 160ms var(--ease-ui);
 
-    --fondo-error: #2A1F1F;
+    --fondo-error: #26191B;
     --color-error-neon: var(--color-error);
     --borde-error: color-mix(in srgb, var(--color-error) 28%, transparent);
     --borde-error-fuerte: var(--color-error);
-    --texto-error: #C4A0A0;
-    --sombra-error: rgba(154, 96, 96, 0.2);
+    --texto-error: #C99494;
+    --sombra-error: rgba(158, 84, 84, 0.2);
 
     --overlay-modal: rgba(0, 0, 0, 0.72);
     --overlay-modal-light: rgba(0, 0, 0, 0.56);
@@ -92,9 +93,9 @@
     --card-border: 1px solid var(--borde);
     --card-radius: var(--radio-md);
     --card-bg: var(--fondo-secundario);
-    --card-shadow: none;
+    --card-shadow: var(--sombra-sm);
     --card-hover-border: var(--borde-hover);
-    --card-hover-shadow: none;
+    --card-hover-shadow: var(--sombra-md);
 
     --skip-link-z: 1100;
     --skip-link-bg: var(--fondo-secundario);
@@ -120,7 +121,7 @@ body {
 }
 
 ::selection {
-    background: var(--color-secundario);
+    background: var(--color-primario);
     color: var(--texto-inverso);
 }
 
@@ -233,7 +234,7 @@ body {
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-width: thin;
-    scrollbar-color: rgba(18, 63, 99, 0.2) transparent;
+    scrollbar-color: color-mix(in srgb, var(--color-primario) 30%, transparent) transparent;
 }
 
 /* Chrome */
@@ -247,16 +248,16 @@ body {
 
 .contenido_derecha::-webkit-scrollbar-thumb {
     border-radius: 999px;
-    background: rgba(18, 63, 99, 0.18);
+    background: color-mix(in srgb, var(--color-primario) 28%, transparent);
 }
 
 .contenido_derecha::-webkit-scrollbar-thumb:hover {
-    background: rgba(18, 63, 99, 0.34);
+    background: color-mix(in srgb, var(--color-primario) 48%, transparent);
 }
 
 
 /* =======================================================
-   FONDO ANIMADO (Gris neutro oscuro — sin color)
+   FONDO ANIMADO
 ======================================================= */
 
 .fondo-animado {
@@ -372,15 +373,15 @@ body {
 
 .btn-principal {
     background-color: var(--color-primario);
-    color: #FFFFFF;
+    color: var(--texto-inverso);
     border-color: var(--color-primario);
     padding: var(--btn-padding);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.30);
 }
 
 .btn-principal:hover {
-    background-color: color-mix(in srgb, var(--color-primario) 88%, black);
-    border-color: color-mix(in srgb, var(--color-primario) 88%, black);
+    background-color: color-mix(in srgb, var(--color-primario) 86%, white);
+    border-color: color-mix(in srgb, var(--color-primario) 86%, white);
     box-shadow: var(--sombra-md);
 }
 
@@ -478,7 +479,11 @@ body {
     *::before,
     *::after {
         animation: none !important;
-        transition: none !important;
+        transition-property: color, background-color, border-color, opacity !important;
+        transition-duration: 100ms !important;
+        transition-timing-function: linear !important;
+        transition-delay: 0ms !important;
+        scroll-behavior: auto !important;
     }
 
     .carga-global_spinner,
@@ -598,47 +603,48 @@ body {
 
 
 /* ============================================================================
-   TEMA GYM — variante verde mineral y lima de alto contraste
+   TEMA GYM — Gama Carbón + Bronce / Topo Sobrio (sin verde, sin colorinche)
    ============================================================================ */
 
 :root[data-rubro="gym"] {
     color-scheme: dark;
 
-    --fondo-principal: #151D18;
-    --fondo-secundario: #202B23;
-    --fondo-superficie: #303D33;
-    --fondo-hover: rgba(255, 255, 255, 0.07);
+    --fondo-principal: #111112;
+    --fondo-secundario: #19191B;
+    --fondo-superficie: #262629;
+    --fondo-hover: rgba(255, 255, 255, 0.06);
 
-    --texto-principal: #E8EEE9;
-    --texto-secundario: rgba(232, 238, 233, 0.72);
-    --texto-deshabilitado: rgba(232, 238, 233, 0.48);
+    --texto-principal: #EFEFEF;
+    --texto-secundario: rgba(239, 239, 239, 0.72);
+    --texto-deshabilitado: rgba(239, 239, 239, 0.44);
+    --texto-inverso: #FFFFFF;
 
-    --color-primario: #55735D;
-    --color-secundario: #9DAF83;
-    --color-rubro-acento: #A8B88A;
-    --color-exito: #66836F;
-    --color-advertencia: #A89460;
-    --color-error: #9A6060;
+    --color-primario: #7A6A58;
+    --color-secundario: #B5A490;
+    --color-rubro-acento: #968470;
+    --color-exito: #4F7D6A;
+    --color-advertencia: #9E824C;
+    --color-error: #9E5454;
 
-    --borde: rgba(232, 238, 233, 0.1);
-    --borde-hover: rgba(232, 238, 233, 0.2);
+    --borde: rgba(255, 255, 255, 0.08);
+    --borde-hover: rgba(181, 164, 144, 0.25);
     --fondo-nav: var(--fondo-secundario);
     --texto-nav: var(--texto-principal);
     --texto-nav-secundario: var(--texto-secundario);
     --fondo-nav-hover: var(--fondo-hover);
-    --fondo-nav-activo: #49624E;
+    --fondo-nav-activo: #695B4B;
     --texto-nav-activo: #F3F4F6;
 
     --sombra-sm: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 4px 12px rgba(0, 0, 0, 0.5);
     --sombra-md: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 14px 32px -4px rgba(0, 0, 0, 0.6);
     --sombra-lg: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 48px -8px rgba(0, 0, 0, 0.7);
 
-    --fondo-error: #2A1F1F;
-    --texto-error: #C4A0A0;
+    --fondo-error: #26191B;
+    --texto-error: #C99494;
     --borde-error: color-mix(in srgb, var(--color-error) 28%, transparent);
     --borde-error-fuerte: var(--color-error);
     --color-error-neon: var(--color-error);
-    --sombra-error: rgba(154, 96, 96, 0.2);
+    --sombra-error: rgba(158, 84, 84, 0.2);
 
     --overlay-modal: rgba(0, 0, 0, 0.72);
     --overlay-modal-light: rgba(0, 0, 0, 0.56);
@@ -666,13 +672,13 @@ html[data-rubro="gym"] h2 {
 }
 
 html[data-rubro="gym"] .contenido_derecha {
-    scrollbar-color: rgba(40, 92, 67, 0.24) transparent;
+    scrollbar-color: color-mix(in srgb, var(--color-primario) 30%, transparent) transparent;
 }
 
 html[data-rubro="gym"] .contenido_derecha::-webkit-scrollbar-thumb {
-    background: rgba(40, 92, 67, 0.2);
+    background: color-mix(in srgb, var(--color-primario) 28%, transparent);
 }
 
 html[data-rubro="gym"] .contenido_derecha::-webkit-scrollbar-thumb:hover {
-    background: rgba(40, 92, 67, 0.36);
+    background: color-mix(in srgb, var(--color-primario) 48%, transparent);
 }

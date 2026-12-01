@@ -216,6 +216,11 @@
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 16px;
   width: 100%;
+  min-width: 0;
+}
+
+.caja_resumen_cards > * {
+  min-width: 0;
 }
 
 /* ==========================================================================
@@ -224,7 +229,7 @@
 
 .caja_historial_wrapper {
   display: grid;
-  grid-template-columns: 1fr 320px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
   grid-template-areas:
     "header  header"
     "listado sidebar";
@@ -232,6 +237,7 @@
   gap: 16px 24px;
 
   width: 100%;
+  min-width: 0;
 }
 
 .historial_header {
@@ -327,7 +333,7 @@
 
 @media (max-width: 960px) {
   .caja_historial_wrapper {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       "header"
       "listado"
@@ -393,9 +399,9 @@
     text-align: center;
   }
 
-  /* 2 columnas en móvil para que no quede en 1 */
+  /* Una columna en móvil para dar espacio a los importes */
   .caja_resumen_cards {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
 }

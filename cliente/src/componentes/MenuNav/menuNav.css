@@ -443,7 +443,7 @@
 
     .menu_nav_lista{
 
-        display:none;
+        display:flex;
 
         flex-direction:column;
 
@@ -475,11 +475,34 @@
 
         box-shadow:var(--sombra-md);
 
+        opacity:0;
+
+        visibility:hidden;
+
+        pointer-events:none;
+
+        transform:translateY(-8px);
+
+        transition:
+            opacity 180ms var(--ease-ui),
+            transform 180ms var(--ease-ui),
+            visibility 0s linear 180ms;
+
     }
 
     .menu_nav_lista.abierto{
 
         display:flex;
+
+        opacity:1;
+
+        visibility:visible;
+
+        pointer-events:auto;
+
+        transform:translateY(0);
+
+        transition-delay:0s;
 
     }
 

@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { ImExit } from "react-icons/im";
 import { VscAccount } from "react-icons/vsc";
 import { FiUser } from "react-icons/fi";
@@ -19,9 +20,10 @@ interface PropsMenuUsuario {
 /**
  * Panel de "Mi Cuenta": avatar del usuario, acceso a perfil y cerrar sesión.
  *
- * Es un panel flotante, no un modal: no tiene trampa de foco ni Escape (para
- * eso está `useModalAccesible`), solo se cierra con el backdrop o al elegir una
- * opción.
+ * Se monta en `document.body` para que su tamaño y posicionamiento no dependan
+ * de la lista ni del scroll del menú de navegación. Es un panel flotante, no
+ * un modal: no tiene trampa de foco ni Escape (para eso está `useModalAccesible`),
+ * solo se cierra con el backdrop o al elegir una opción.
  *
  * @param usuario - Nombre del usuario conectado.
  * @param onCerrar - Cierra el panel (click en el backdrop).
@@ -36,7 +38,7 @@ export const MenuUsuario = ({
   onPerfil,
   id,
 }: PropsMenuUsuario) => {
-  return (
+  return createPortal(
     <>
       {/* El backdrop es decorativo: no aporta nada al lector de voz y si
           fuera enfocable crearia un segundo boton "invisible" en el tabulador. */}
@@ -48,6 +50,7 @@ export const MenuUsuario = ({
         role="dialog"
         aria-modal="true"
         aria-label="Menú de usuario"
+        onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="menu_usuario_header">
           <div className="menu_usuario_avatar" aria-hidden="true">
@@ -65,6 +68,7 @@ export const MenuUsuario = ({
 
         {onPerfil && (
           <button
+            type="button"
             className="menu_usuario_opcion"
             onClick={() => {
               onPerfil();
@@ -78,12 +82,17 @@ export const MenuUsuario = ({
 
         <div className="menu_usuario_divider" aria-hidden="true" />
 
-        <button className="menu_usuario_logout" onClick={onLogout}>
+        <button
+          type="button"
+          className="menu_usuario_logout"
+          onClick={onLogout}
+        >
           <ImExit size={18} aria-hidden="true" />
 
           <span>Cerrar sesión</span>
         </button>
       </div>
-    </>
+    </>,
+    document.body,
   );
 };
