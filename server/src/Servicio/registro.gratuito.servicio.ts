@@ -44,6 +44,12 @@ const disponibilidadUsuario = async (params: { usuario: string }): Promise<Tipad
         data: { disponible: true, usuario },
         code: "USUARIO_DISPONIBLE"
     };
+
+    return {
+        error: true,
+        message: "Error en el servidor , intentar nuevamente.",
+        code: "ERROR_SERVIDOR"
+    };
 };
 
 /**

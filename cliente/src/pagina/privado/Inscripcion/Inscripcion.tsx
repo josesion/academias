@@ -3,6 +3,11 @@ import { InscripcionForm } from "../../../componentes/Inscripciones/FormInscripc
 import { useIncripcionesUsuarios } from "../../../hookNegocios/Inscripciones";
 import "./inscripcion.css";
 
+/**
+ * Renderiza la página de inscripción y sus acciones de pago.
+ *
+ * @returns {JSX.Element} Formulario principal de inscripción.
+ */
 export const InscripcionPage = () => {
   // Hooks de inscripciones
   const {

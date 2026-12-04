@@ -24,6 +24,12 @@ const altaPlantilla = async (data: PlantillaAltaInputs): Promise<TipadoData<{ id
     }
 
     return { error: true, message: "Transaccion fallida", code: "TRANSACCION_FALLIDA" };
+
+    return {
+        error: true,
+        message: "Error en el servidor , intentar nuevamente.",
+        code: "ERROR_SERVIDOR"
+    };
 };
 
 const bajaPlantilla = async (data: PlantillaBajaInputs): Promise<TipadoData<{}>> => {
@@ -41,6 +47,12 @@ const bajaPlantilla = async (data: PlantillaBajaInputs): Promise<TipadoData<{}>>
     }
 
     return { error: true, message: "Transaccion fallida", code: "TRANSACCION_FALLIDA" };
+
+    return {
+        error: true,
+        message: "Error en el servidor , intentar nuevamente.",
+        code: "ERROR_SERVIDOR"
+    };
 };
 
 const listarPlantillas = async (data: PlantillaListadoInputs): Promise<TipadoData<PlantillaResumen[]>> => {
@@ -100,6 +112,12 @@ const agregarAlumnosPlantilla = async (data: PlantillaAlumnosAgregarInputs): Pro
     }
 
     return { error: true, message: "Transaccion fallida", code: "TRANSACCION_FALLIDA" };
+
+    return {
+        error: true,
+        message: "Error en el servidor , intentar nuevamente.",
+        code: "ERROR_SERVIDOR"
+    };
 };
 
 const quitarAlumnoPlantilla = async (data: PlantillaAlumnoQuitarInputs): Promise<TipadoData<{}>> => {
@@ -117,6 +135,12 @@ const quitarAlumnoPlantilla = async (data: PlantillaAlumnoQuitarInputs): Promise
     }
 
     return { error: true, message: "Transaccion fallida", code: "TRANSACCION_FALLIDA" };
+
+    return {
+        error: true,
+        message: "Error en el servidor , intentar nuevamente.",
+        code: "ERROR_SERVIDOR"
+    };
 };
 
 export const method = {

@@ -127,10 +127,11 @@ Al corregir el archivo, su test pasa solo: **no hay que tocar los tests**.
 ## Estado actual
 
 ```
-Tests: 16 failed, 162 passed, 178 total
+Tests: 16 failed, 168 passed, 184 total
 ```
 
-Los rojos son desviaciones reales del código, no fallos de la suite:
+Los rojos son desviaciones reales del código, no fallos de la suite. Las 9 capas
+de `Servicio/` ya cumplen la regla del respaldo `ERROR_SERVIDOR` (02/12/2026):
 
 | Archivo | Problema |
 |---|---|

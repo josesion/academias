@@ -11,7 +11,7 @@
   display: flex;
   flex-direction: column;
   gap: 32px;
-  padding: 24px 16px;
+  padding: 24px 16px calc(var(--espacio-final-barra-clima-qr) + env(safe-area-inset-bottom, 0px));
 }
 
 /* Encabezado de página (oculto visualmente, accesible para lectores de pantalla) */
@@ -549,7 +549,7 @@
 /* --- RESPONSIVE ADJUSTMENTS --- */
 @media (max-width: 640px) {
   .principal-alumno-container {
-    padding: 16px 12px;
+    padding: 16px 12px calc(var(--espacio-final-barra-clima-qr) + env(safe-area-inset-bottom, 0px));
     gap: 24px;
   }
 

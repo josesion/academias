@@ -66,6 +66,12 @@ const inscripcionesDashboardServicio = async (
         message: "Error al obtener las inscripciones del dashboard",
         code: "ERROR_DASHBOARD_INSCRIPCIONES"
     };
+
+    return {
+        error: true,
+        message: "Error en el servidor , intentar nuevamente.",
+        code: "ERROR_SERVIDOR"
+    };
 };
 
 export const method = {

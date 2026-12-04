@@ -300,6 +300,12 @@ const fechaAsistencia = async( data : ClasesActualInputs)
     },
     code : "CURSANDO_PROXIMA_CLASES_OK"
   };
+
+  return {
+    error: true,
+    message: "Error en el servidor , intentar nuevamente.",
+    code: "ERROR_SERVIDOR"
+  };
 };
 
 
@@ -416,6 +422,12 @@ const infoAlumnoServicio = async ( data : InfoAlumnoInputs )
         error : true,
         message : "El alumno no tiene plan activo",
         code : "INFO_ALUMNO_NO_EXISTE"
+    };
+
+    return {
+        error: true,
+        message: "Error en el servidor , intentar nuevamente.",
+        code: "ERROR_SERVIDOR"
     };
 };
 

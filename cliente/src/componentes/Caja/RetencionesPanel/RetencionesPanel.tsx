@@ -29,8 +29,7 @@ interface PropsRetencionesPanel {
  * Panel lateral con las retenciones activas de la caja abierta (spec 050).
  *
  * Permite seleccionar una retención y resolverla: devolverla (total o
- * parcialmente) o justificarla como gasto real. Mientras exista al menos una
- * retención activa, la caja no se puede cerrar.
+ * parcialmente) o justificarla como gasto real.
  *
  * @param {PropsRetencionesPanel} props - Retenciones, selección, formulario y callbacks.
  * @returns {JSX.Element} Panel de retenciones activas.

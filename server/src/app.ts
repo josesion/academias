@@ -27,6 +27,7 @@ import tipoRutas from  "./rutas/tipo.ruta";
 import categoriasCajasRutas from "./rutas/categorias.cajas";
 import cuentasCajaRutas  from "./rutas/cuentas.escuelas";
 
+
 import cajasRutas from "./rutas/caja.rutas"
 
 import inscripciones from "./rutas/inscripciones";
@@ -63,12 +64,9 @@ import escuelasPublicasRuta from "./rutas/escuelas.publicas.ruta";
 
 const app : Express = express();
 
-// Sin ETag: el de Express (weak) hace que el navegador cachee los GET y
-// revalide con `If-None-Match`, y el server le conteste 304 SIN CUERPO. El
-// `apiFetch` del cliente ve `!response.ok` y lo trata como error, así que las
-// métricas y los listados se vaciaban al azar con un "Error HTTP 304". Sin
-// ETag no hay revalidación y el `logs_eventos` registra el status real (200).
-app.disable("etag");
+
+
+
 
 // Y sin caché, para que el browser no reintente nunca contra el servidor.
 // Se aplica a TODO (incluido el 204 de "sin eventos"), que no tiene ETag igual.
@@ -153,6 +151,7 @@ app.use(asistencias);
 app.use(plantillas);
 app.use(categoriasCajasRutas);
 app.use(cuentasCajaRutas);
+
 
 app.use(cajasRutas);
 

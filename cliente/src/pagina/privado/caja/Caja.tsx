@@ -54,7 +54,6 @@ export const CajaArqueo = () => {
     handleCerrarTransferencia,
     handleTransferenciaChange,
     handleRegistrarTransferencia,
-    handleAbrirRetencion,
     handleCerrarRetencion,
     handleRetencionChange,
     handleRegistrarRetencion,

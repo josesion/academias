@@ -175,6 +175,49 @@ export const inscripcionConPagoAlta = async (
 
   
             const resultado = await iudEntidadTransaction(async (conn) => {
+                const [cajas]: [Array<{ id_caja: number }>, unknown] = await conn.execute(
+                    `SELECT id_caja
+                       FROM cajas
+                      WHERE id_caja = ?
+                        AND id_escuela = ?
+                        AND estado = 'abierta'
+                      FOR UPDATE;`,
+                    [dataCaja.id_caja, dataInsc.id_escuela],
+                );
+
+                if (cajas.length === 0) {
+                    return { code: "CAJA_NO_ABIERTA" as const };
+                }
+
+                const [alumnos]: [Array<{ dni_alumno: number | string }>, unknown] = await conn.execute(
+                    `SELECT dni_alumno
+                       FROM alumnos_en_escuela
+                      WHERE id_escuela = ?
+                        AND dni_alumno = ?
+                        AND estado = 'activos'
+                      FOR UPDATE;`,
+                    [dataInsc.id_escuela, dataInsc.dni_alumno],
+                );
+
+                if (alumnos.length === 0) {
+                    return { code: "ALUMNO_NO_VINCULADO" as const };
+                }
+
+                const [inscripcionesActivas]: [Array<{ id_inscripcion: number }>, unknown] = await conn.execute(
+                    `SELECT id_inscripcion
+                       FROM inscripciones
+                      WHERE id_escuela = ?
+                        AND dni_alumno = ?
+                        AND estado = 'activos'
+                        AND (fecha_fin IS NULL OR fecha_fin >= CURDATE())
+                      LIMIT 1
+                      FOR UPDATE;`,
+                    [dataInsc.id_escuela, dataInsc.dni_alumno],
+                );
+
+                if (inscripcionesActivas.length > 0) {
+                    return { code: "ALUMNO_INSCRIPCION_ACTIVA" as const };
+                }
 
                 const  [resInsc] =await conn.execute(sqlInsc, valoresInsc);
               
@@ -193,17 +236,47 @@ export const inscripcionConPagoAlta = async (
 
               await  conn.execute( sqlCaja, valoresCaja);
                 
-                return { id_inscripcion : idGenerado , dni_alumno : dataInsc.dni_alumno}
+                return {
+                    code: "INSCRIPCION_CAJA_OK" as const,
+                    id_inscripcion: idGenerado,
+                    dni_alumno: dataInsc.dni_alumno,
+                };
             });
          
 
             // 4. Manejo de respuesta final
-            if (resultado.code === "TRANSACCION_OK") {
+            if (resultado.code === "TRANSACCION_OK" && resultado.data?.code === "INSCRIPCION_CAJA_OK") {
                 return {
                     error: false,
                     message: "Inscripcion correcta",
-                    data: resultado.data,
+                    data: {
+                        id_inscripcion: resultado.data.id_inscripcion,
+                        dni_alumno: resultado.data.dni_alumno,
+                    },
                     code: "TRANSACCION_OK"
+                };
+            }
+
+            const codigoResultado = resultado.data?.code;
+            if (codigoResultado === "ALUMNO_INSCRIPCION_ACTIVA") {
+                return {
+                    error: true,
+                    message: "El alumno ya tiene una inscripción activa",
+                    code: "INSCRIPCION_ACTIVA",
+                };
+            }
+            if (codigoResultado === "ALUMNO_NO_VINCULADO") {
+                return {
+                    error: true,
+                    message: "El alumno ya no está vinculado a esta academia",
+                    code: "ALUMNO_NO_VINCULADO",
+                };
+            }
+            if (codigoResultado === "CAJA_NO_ABIERTA") {
+                return {
+                    error: true,
+                    message: "La caja se cerró antes de registrar la inscripción",
+                    code: "CAJA_NO_ABIERTA",
                 };
             }
 

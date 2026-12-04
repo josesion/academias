@@ -10,6 +10,7 @@ const { saldoMetodoPago } = dataInscripcion;
 // ──────────────────────────────────────────────────────────────
 import { tryCatchDatos } from "../utils/tryCatchBD";
 import { registroHistorial } from "../utils/postHistorial";
+import logger from "../utils/logger";
 // ──────────────────────────────────────────────────────────────
 // Sección de  typados
 // ──────────────────────────────────────────────────────────────
@@ -179,6 +180,11 @@ const detalleCaja = async ( data : DetalleCajaInputs)
         code : "ERROR_ABRIR_CAJA_DETALLE"
     };    
 
+    return {
+        error: true,
+        message: "Error en el servidor , intentar nuevamente.",
+        code: "ERROR_SERVIDOR"
+    };
 };
 
 /**
@@ -224,21 +230,31 @@ const cierreCajaServicio = async ( data : CierresCajaInputs )
     });
 
     if ( vericarCajaResult.code === "CAJA_ABIERTA_EXISTE" ){
-
-        // Verificar que no haya retenciones activas antes de cerrar
-        const retencionesResult = await dataCaja.listaRetencionesActivas({
-            id_caja: cierreCajaData.id_caja
-        });
-
-        if (retencionesResult.data && retencionesResult.data.length > 0) {
+        const cierreCajaResult = await dataCaja.cierreCaja(cierreCajaData);
+    
+        if (cierreCajaResult.code !== "CIERRE_CAJA_MODIFICAR") {
+            const detalleError = {
+                id_caja: cierreCajaData.id_caja,
+                id_escuela: cierreCajaData.id_escuela,
+                id_usuario: cierreCajaData.id_usuario,
+                error: cierreCajaResult.error,
+                code: cierreCajaResult.code,
+                message: cierreCajaResult.message,
+            };
+            logger.error(`[CIERRE_CAJA_RESULTADO_INESPERADO] ${JSON.stringify(detalleError)}`, {
+                origen: "caja",
+                ruta: "/api/cierre_caja",
+                id_escuela: cierreCajaData.id_escuela,
+                id_usuario: cierreCajaData.id_usuario,
+                codigo: cierreCajaResult.code,
+                motivo: cierreCajaResult.message,
+            });
             return {
                 error: true,
-                message: "No se puede cerrar la caja con retenciones activas. Resuelve las retenciones pendientes primero.",
-                code: "RETENCIONES_ACTIVAS"
+                message: "No se pudo cerrar la caja",
+                code: cierreCajaResult.code || "ERROR_SERVIDOR",
             };
         }
-
-        const cierreCajaResult = await dataCaja.cierreCaja(cierreCajaData);
         
         const dataHistorial  : HistorialInputs = {
             id_escuela :  cierreCajaData.id_escuela ,
@@ -254,14 +270,12 @@ const cierreCajaServicio = async ( data : CierresCajaInputs )
             
         await registroHistorial( dataHistorial);  
 
-        if ( cierreCajaResult.code === "CIERRE_CAJA_MODIFICAR") {
-                return {
-                    error : false,
-                    message : "Caja cerrada exitosamente",
-                    data : cierreCajaResult.data,
-                    code : "CIERRE_CAJA_OK"
-                };    
-        };  
+        return {
+            error : false,
+            message : "Caja cerrada exitosamente",
+            data : cierreCajaResult.data,
+            code : "CIERRE_CAJA_OK"
+        };
              
     }else{
         return {
@@ -831,6 +845,12 @@ const transferenciaCajaServicio = async ( data : TransferenciaCajaInputs )
         message : errorMapeado.message,
         code : errorMapeado.code
     };
+
+    return {
+        error: true,
+        message: "Error en el servidor , intentar nuevamente.",
+        code: "ERROR_SERVIDOR"
+    };
 };
 
 /**
@@ -886,6 +906,12 @@ const registrarRetencionServicio = async ( data : RetencionCajaInputs )
         message : errorMapeado.message,
         code : errorMapeado.code
     };
+
+    return {
+        error: true,
+        message: "Error en el servidor , intentar nuevamente.",
+        code: "ERROR_SERVIDOR"
+    };
 };
 
 /**
@@ -922,6 +948,12 @@ const listaRetencionesActivasServicio = async ( data : RetencionesActivasInputs 
         message : "Retenciones activas listadas correctamente",
         data : resultado.data ?? [],
         code : "RETENCIONES_ACTIVAS_OK"
+    };
+
+    return {
+        error: true,
+        message: "Error en el servidor , intentar nuevamente.",
+        code: "ERROR_SERVIDOR"
     };
 };
 
@@ -1041,6 +1073,12 @@ const devolverRetencionServicio = async ( data : DevolverRetencionInputs )
         message : errorMapeado.message,
         code : errorMapeado.code
     };
+
+    return {
+        error: true,
+        message: "Error en el servidor , intentar nuevamente.",
+        code: "ERROR_SERVIDOR"
+    };
 };
 
 /**
@@ -1129,6 +1167,12 @@ const justificarRetencionServicio = async ( data : JustificarRetencionInputs )
         error : true,
         message : errorMapeado.message,
         code : errorMapeado.code
+    };
+
+    return {
+        error: true,
+        message: "Error en el servidor , intentar nuevamente.",
+        code: "ERROR_SERVIDOR"
     };
 };
 

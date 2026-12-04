@@ -39,8 +39,6 @@ export const MAPA_CERRAR_CAJA : Record< string , { status : CodigoEstadoHTTP, ms
 
   "NO_HAY_CAJA_ABIERTA" : { status : CodigoEstadoHTTP.CONFLICTO , msg : "No existe ninguna caja abierta"},
 
-  "RETENCIONES_ACTIVAS" : { status : CodigoEstadoHTTP.CONFLICTO , msg : "No se puede cerrar la caja con retenciones activas. Resuelve las retenciones pendientes primero."},
-
   ERROR_SERVIDOR
 
 };

@@ -241,6 +241,12 @@ const asistenciaClases = async ( data : MetricaInputs )
         data : clasesConAsistencia,
         code : "ASISTENCIA_OK"
     };
+
+    return {
+        error: true,
+        message: "Error en el servidor , intentar nuevamente.",
+        code: "ERROR_SERVIDOR"
+    };
 };
 
 

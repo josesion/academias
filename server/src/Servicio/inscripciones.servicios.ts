@@ -226,6 +226,12 @@ const listadoInscripciones = async ( data : FiltroHistorialInputs )
         message : "Error al buscar el listado de inscripcion",
         code  : "ERROR_LISTADO_INSCRIPCIONES"
     };    
+
+    return {
+        error: true,
+        message: "Error en el servidor , intentar nuevamente.",
+        code: "ERROR_SERVIDOR"
+    };
 };
 
 

@@ -67,6 +67,7 @@ export const cerrarCaja = async ( data : TipadoCaja.CierreCajaData)
 
     const ruta = `${PAGINA}api/cierre_caja`;
 
+    console.log("[CIERRE CAJA] Enviando POST a:", ruta);
     return await apiFetch( ruta , {
         method : "POST",
         body : {

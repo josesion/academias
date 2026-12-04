@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "dev": "nodemon build/index.js",
+    "dev": "nodemon --watch src --ext ts --exec \"npm run build && node build/index.js\"",
     "tsc": "tsc",
     "build": "tsc",
     "test": "set NODE_ENV=test && jest --detectOpenHandles",

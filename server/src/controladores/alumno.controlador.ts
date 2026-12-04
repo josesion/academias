@@ -241,7 +241,7 @@ const listarAlumno = async( req: Request  , res : Response) =>{
         offset : Number(offset),
         pagina : Number(pagina)
     };
-
+  
     await handleControladores<ListaAlumnoInputs, DataAlumnosListado[]>(
         res, dataListado, servicioAlumno.listaAlumnos , MAPA_LISTAR_ALUMNOS
     );

@@ -7,6 +7,35 @@ import { TipadoData } from "../tipados/tipado.data";
 import { EstadoCajaInput,  InputConvinados, LibroDiarioInput} from "../squemas/listaCajas";
 
 
+/** Resuelve el usuario de una operación de caja, usando auditoría si falta el ID guardado. */
+const usuarioCajaSql = (
+    aliasCaja: string,
+    aliasUsuario: string,
+    acciones: string[]
+): string => `COALESCE(
+    NULLIF(TRIM(CONCAT(IFNULL(${aliasUsuario}.nombre,''), ' ', IFNULL(${aliasUsuario}.apellido,''))), ''),
+    NULLIF(${aliasUsuario}.usuario, ''),
+    (
+        SELECT COALESCE(
+            NULLIF(TRIM(CONCAT(IFNULL(uh.nombre,''), ' ', IFNULL(uh.apellido,''))), ''),
+            NULLIF(uh.usuario, '')
+        )
+        FROM historial h
+        INNER JOIN usuarios uh ON h.id_usuario = uh.id_usuario
+        WHERE h.id_escuela = ${aliasCaja}.id_escuela
+          AND h.modulo = 'CAJA'
+          AND h.accion IN (${acciones.map((accion) => `'${accion}'`).join(", ")})
+          AND h.id_registro = ${aliasCaja}.id_caja
+        ORDER BY h.fecha ASC, h.id_historial ASC
+        LIMIT 1
+    ),
+    'Sin usuario'
+)`;
+
+const USUARIO_APERTURA_SQL = usuarioCajaSql("c", "ua", ["ABRIR"]);
+const USUARIO_CIERRE_SQL = usuarioCajaSql("c", "uc", ["CERRAR", "CIERRE"]);
+
+
 export interface DataEstadoResult{
       id_caja : number, 
       cajero : string,
@@ -132,9 +161,8 @@ interface ResultDataListadoCajas {
  * por rango de fechas, usuario responsable del cierre y estado de diferencia (exacta o con diferencia).
  *
  * Cada fila incluye **quién abrió y quién cerró** la caja (`usuario_apertura` y
- * `usuario_cierre`), resueltos en SQL como `nombre + apellido`, con fallback al
- * correo (`usuarios.usuario`) y, si no hay nada, a `"Sin usuario"` (spec 042 ·
- * Ampliación 2 · A3).
+ * `usuario_cierre`), priorizando los IDs guardados y usando el historial de
+ * auditoría como respaldo para registros antiguos sin esos IDs.
  *
  * @async
  * @function detalleCajasCerradas
@@ -179,8 +207,8 @@ const detalleCajasCerradas = async ( data : InputConvinados )
                                 c.monto_final_real,
                                 c.diferencia_total,
                                 c.observaciones_cierre,
-                                COALESCE(NULLIF(TRIM(CONCAT(IFNULL(ua.nombre,''), ' ', IFNULL(ua.apellido,''))), ''), ua.usuario, 'Sin usuario') AS usuario_apertura,
-                                COALESCE(NULLIF(TRIM(CONCAT(IFNULL(uc.nombre,''), ' ', IFNULL(uc.apellido,''))), ''), uc.usuario, 'Sin usuario') AS usuario_cierre,
+                                ${USUARIO_APERTURA_SQL} AS usuario_apertura,
+                                ${USUARIO_CIERRE_SQL} AS usuario_cierre,
                                 COUNT(*) OVER() AS total_registros
                             FROM cajas c
                             LEFT JOIN usuarios ua ON c.id_usuario_apertura = ua.id_usuario
@@ -650,9 +678,9 @@ const normalizarDetalleArqueo = ( valorCrudo : unknown ) : ArqueoDetalleItem[] =
  * `monto_sistema` y `monto_final_real`).
  *
  * Además expone **quién abrió y quién cerró** la caja (`usuario_apertura` y
- * `usuario_cierre`, spec 042 · Ampliación 2 · A3). Se resuelven en SQL como
- * `nombre + apellido`, con fallback al correo (`usuarios.usuario`) y, si no
- * hay nada, a `"Sin usuario"`. Están disponibles **siempre que la caja
+ * `usuario_cierre`, spec 042 · Ampliación 2 · A3). Se resuelven desde los IDs
+ * guardados en `cajas`, con respaldo del historial de auditoría para registros
+ * antiguos sin esos IDs y fallback a `"Sin usuario"`. Están disponibles **siempre que la caja
  * exista**, aunque `arqueo_detalle` sea `NULL` (caja abierta o cerrada sin
  * arqueo): en ese caso `detalle` viene `[]` pero los usuarios siguen ahí.
  *
@@ -679,8 +707,8 @@ const arqueoDetalleCaja = async ( data : LibroDiarioInput )
                             COALESCE(c.diferencia_total, 0) AS diferencia_total,
                             COALESCE(c.monto_sistema, 0) AS monto_sistema,
                             COALESCE(c.monto_final_real, 0) AS monto_final_real,
-                            COALESCE(NULLIF(TRIM(CONCAT(IFNULL(ua.nombre,''), ' ', IFNULL(ua.apellido,''))), ''), ua.usuario, 'Sin usuario') AS usuario_apertura,
-                            COALESCE(NULLIF(TRIM(CONCAT(IFNULL(uc.nombre,''), ' ', IFNULL(uc.apellido,''))), ''), uc.usuario, 'Sin usuario') AS usuario_cierre
+                            ${USUARIO_APERTURA_SQL} AS usuario_apertura,
+                            ${USUARIO_CIERRE_SQL} AS usuario_cierre
                         FROM cajas c
                         LEFT JOIN usuarios ua ON c.id_usuario_apertura = ua.id_usuario
                         LEFT JOIN usuarios uc ON c.id_usuario_cierre = uc.id_usuario

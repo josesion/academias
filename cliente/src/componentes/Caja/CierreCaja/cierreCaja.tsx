@@ -159,7 +159,11 @@ export const CierreCaja = (data: PropsCierreCaja) => {
           clase="aceptar"
           logo="Add"
           texto="Cerrar Caja"
-          onClick={data.onCerrar}
+          type="button"
+          onClick={(event) => {
+            console.log("[CIERRE CAJA] Clic en confirmar cierre");
+            data.onCerrar?.(event);
+          }}
         />
 
         <Boton

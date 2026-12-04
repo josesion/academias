@@ -591,6 +591,12 @@ const modAlumno = async (data: ModificarAlumnoInputs)
         message: "Se modifico correctamente",
         code: "ALUMNO_MODIFICAR_OK"
     };
+
+    return {
+        error: true,
+        message: "Error en el servidor , intentar nuevamente.",
+        code: "ERROR_SERVIDOR"
+    };
 };
 
 

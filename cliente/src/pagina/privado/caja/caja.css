@@ -193,6 +193,26 @@
   gap: 10px;
 }
 
+.caja_aviso_pago_digital {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radio-sm);
+  font-size: var(--texto-xs);
+}
+
+.caja_aviso_pago_digital--abierta {
+  color: var(--color-exito);
+  background: var(--fondo-exito-suave);
+  border: 1px solid color-mix(in srgb, var(--color-exito) 30%, var(--borde));
+}
+
+.caja_aviso_pago_digital--cerrada {
+  color: var(--texto-secundario);
+  background: var(--fondo-hover);
+  border: 1px solid var(--borde);
+}
+
 /* Spec 050 — aviso de retenciones activas que bloquean el cierre */
 .aviso_retenciones_activas {
   flex-basis: 100%;

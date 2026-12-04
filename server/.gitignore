@@ -10,6 +10,7 @@ tests/*
 tests/estructura/*
 !tests/estructura/*.ts
 !tests/estructura/*.md
+!tests/metodo.pago.webhook.test.ts
 
 # Archivos de uso interno de agentes / info del sistema / con credenciales
 AGENTS.md

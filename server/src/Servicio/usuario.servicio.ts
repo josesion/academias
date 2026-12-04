@@ -381,6 +381,12 @@ const obtenerEscuelaPerfil = async (
         },
         code: "ESCUELA_PERFIL_FETCHED"
     };
+
+    return {
+        error: true,
+        message: "Error en el servidor , intentar nuevamente.",
+        code: "ERROR_SERVIDOR"
+    };
 };
 
 /**

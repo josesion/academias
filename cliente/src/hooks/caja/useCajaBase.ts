@@ -4,20 +4,31 @@ import { initialStateMetricas, metricasReducer } from "../../reducers/metricasRe
 // utils -------------------------------------------------------------
 import { idCajaFuntion } from "../../utils/idCaja";
 import { cajaReducer, initialState } from "../../reducers/cajaReducers";
+import type { ApiResponse } from "../../utils/apiFetch";
 
-import type { JsonDataCierre, DataCierreCaja } from "../../tipadosTs/caja.typado";
+import type {
+  AperturaCajaInputs,
+  AperturaCajaRespuesta,
+  CierreCajaRespuesta,
+  DataCierreCaja,
+  DetalleApertura,
+  JsonDataCierre,
+} from "../../tipadosTs/caja.typado";
 
-type ServicioCrud = (data: any, signal?: AbortSignal) => Promise<any>;
-
+type ServiciosCaja = {
+  abrirCaja: (data: AperturaCajaInputs) => Promise<ApiResponse<AperturaCajaRespuesta>>;
+  cerrarCaja: (data: DataCierreCaja) => Promise<ApiResponse<CierreCajaRespuesta>>;
+  obtenerIdCaja: () => Promise<ApiResponse<{ id_caja: number }>>;
+};
 
 interface CajaBaseConfig {
 
   usuario: string;
 
   servicios: {
-    abrirCaja: ServicioCrud;
-    cerrarCaja: ServicioCrud;
-    obtenerIdCaja: ServicioCrud;
+    abrirCaja: ServiciosCaja["abrirCaja"];
+    cerrarCaja: ServiciosCaja["cerrarCaja"];
+    obtenerIdCaja: ServiciosCaja["obtenerIdCaja"];
   };
 }
 
@@ -37,7 +48,7 @@ export const useCajaBase = (config: CajaBaseConfig) => {
 const cachearMontoIniciales = (id_cuenta: number, nombre: string, valor: string) => {
 
   const montoFinal = valor === "" ? "" : Number(valor);
-  const idCuenta = id_cuenta;
+  if (!Number.isInteger(id_cuenta)) return;
 
   if (valor !== "" && isNaN(Number(valor))) return;
 
@@ -66,15 +77,15 @@ const handleAbrirCaja = async () => {
     dispatch({ type: "CARGA_MOVIEMENTO_APERTURA", payload: true });
 
     // Si es q un monto es "" lo limpiamos o lo colocamos en  0
-    const detalleLimpiado = state.aperturaDetalle?.map((item) => {
+    const detalleLimpiado: DetalleApertura[] = state.aperturaDetalle?.map((item) => {
       const montoRaw = item.monto as unknown;
       return {
         ...item,
         monto: montoRaw === "" ? 0 : Number(montoRaw)
       };
-    });
+    }) ?? [];
 
-    const data = {
+    const data: AperturaCajaInputs = {
       estado: "abierta",
       detalle: detalleLimpiado // a modificar mas a delante
     };
@@ -82,7 +93,7 @@ const handleAbrirCaja = async () => {
     const servicioApiFetch = config.servicios.abrirCaja;
     const aperturaCajaResult = await servicioApiFetch(data);
 
-    if (aperturaCajaResult.code === "CAJA_ABIERTA_OK") {
+    if (aperturaCajaResult.error === false && aperturaCajaResult.code === "CAJA_ABIERTA_OK") {
       // Refresca el panel principal para recalcular métricas y tarjetas afectadas
       peticionComunicacion({
         nombreCanal: "canal_actualizar_metricas_principal",
@@ -119,11 +130,11 @@ const handleAbrirCaja = async () => {
     } else {
       dispatch({
         type: "SET_ERROR",
-        payload: aperturaCajaResult.errorsDetails?.[0].message || "Error al abrir caja"
+        payload: aperturaCajaResult.message || "Error al abrir caja"
       });
     }
 
-  } catch (error) {
+  } catch {
     dispatch({
       type: "SET_ERROR",
       payload: "Error servidor, al abrir caja"
@@ -236,13 +247,18 @@ const handleCerrarCaja = async () => {
     };
   };
 
+  if (!dataCierreCaja) {
+    dispatch({ type: "SET_ERROR", payload: "No se pudo preparar el cierre de caja." });
+    return;
+  }
+
   try {
     dispatch({ type: "CARGA_MOVIEMENTO_CIERRE", payload: true });
 
     const servicioApiFetch = config.servicios.cerrarCaja;
     const cierreCajaResult = await servicioApiFetch(dataCierreCaja);
 
-    if (cierreCajaResult.code === "CIERRE_CAJA_OK") {
+    if (cierreCajaResult.error === false && cierreCajaResult.code === "CIERRE_CAJA_OK") {
 
       // Refresca el panel principal para recalcular métricas y tarjetas afectadas
       peticionComunicacion({
@@ -290,11 +306,11 @@ const handleCerrarCaja = async () => {
     if (cierreCajaResult.code === "NO_HAY_CAJA_ABIERTA") {
       return dispatch({ type: "SET_ERROR", payload: "No existe caja abierta" });
     }
-    if (cierreCajaResult.code === "RETENCIONES_ACTIVAS") {
-      return dispatch({ type: "SET_ERROR", payload: "No se puede cerrar con retenciones activas. Resuélvelas primero." });
+    if (cierreCajaResult.error) {
+      dispatch({ type: "SET_ERROR", payload: cierreCajaResult.message || "No se pudo cerrar la caja." });
     }
 
-  } catch (error) {
+  } catch {
     dispatch({ type: "SET_ERROR", payload: "Error en el servidor" });
   } finally {
     dispatch({ type: "CARGA_MOVIEMENTO_CIERRE", payload: false });
