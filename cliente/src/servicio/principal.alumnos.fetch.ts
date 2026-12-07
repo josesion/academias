@@ -9,6 +9,8 @@ import { type HorarioClaseData } from "../componentes/SeccionAlumnos/Horarios/Ho
 
 export interface EscuelaAlumnoRow {
   id_escuela: number;
+  /** Rubro de la escuela para seleccionar la portada predeterminada. */
+  rubro: string | null;
   razon_social: string;
   direccion: string;
   celular: string; 

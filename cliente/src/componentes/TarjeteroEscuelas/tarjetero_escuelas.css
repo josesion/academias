@@ -136,17 +136,33 @@
 }
 
 .tarjeta_publica_fallback {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
   height: 100%;
+  overflow: hidden;
   font-family: var(--fuente-titulos);
   font-size: 1.3rem;
   font-weight: var(--peso-medio);
   letter-spacing: 0.06em;
-  color: var(--texto-secundario);
+  color: var(--texto-principal);
   background: var(--fondo-superficie);
+}
+
+.tarjeta_publica_fallback_imagen {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tarjeta_publica_fallback_iniciales {
+  position: relative;
+  z-index: 1;
+  text-shadow: 0 1px 3px var(--fondo-principal);
 }
 
 /* Datos */

@@ -133,10 +133,8 @@ const construirUrlWhatsApp = (celular: string | null): string | undefined => {
  *
  * Además de los datos de siempre (razón social, propietario, DNI, dirección y
  * celular) muestra, según la inscripción activa del alumno (spec 037):
- * - El **logo** de la academia (`url_imagen`) en lugar del avatar de
- *   iniciales. Si la academia no tiene logo o la imagen falla al cargar, se
- *   hace fallback al avatar de iniciales de la **razón social** (mismas
- *   iniciales que muestra la pantalla de detalle: `obtenerIniciales`).
+ * - El **logo** de la academia (`url_imagen`) cuando está disponible. Si falta
+ *   o falla, usa la ilustración del rubro con las iniciales de la razón social.
  * - Un **chip de estado** con 5 variantes: `Nuevo`, `Suspendido`, `Vencido`,
  *   `Por vencer` y `Vigente`.
  * - El **bloque de plan** (vencimiento, porcentaje de clases y barra de
@@ -160,6 +158,12 @@ export const TarjetaEscuela = ({
   }, [escuela.url_imagen]);
 
   const iniciales = obtenerIniciales(escuela.razon_social);
+  const urlLogoRespaldo =
+    escuela.rubro === "baile"
+      ? "/diseno/logo_baile.jpg"
+      : escuela.rubro === "gym"
+        ? "/diseno/logo_gym.jpg"
+        : null;
 
   const estado = estadoPlan(escuela);
   const porcentaje = porcentajePlan(escuela);
@@ -224,6 +228,7 @@ export const TarjetaEscuela = ({
         <div className="tarjeta_escuela_contenido">
           <PortadaEscuela
             url={escuela.url_portada}
+            rubro={escuela.rubro}
             className="tarjeta_escuela_portada"
             loading="lazy"
             decoding="async"
@@ -238,7 +243,20 @@ export const TarjetaEscuela = ({
               />
             ) : (
               <div className="tarjeta_escuela_avatar" aria-hidden="true">
-                {iniciales}
+                {urlLogoRespaldo && (
+                  <img
+                    className="tarjeta_escuela_avatar_imagen"
+                    src={urlLogoRespaldo}
+                    alt=""
+                    width={80}
+                    height={80}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )}
+                <span className="tarjeta_escuela_avatar_iniciales">
+                  {iniciales}
+                </span>
               </div>
             )}
             <div className="tarjeta_escuela_header_texto">

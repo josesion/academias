@@ -53,9 +53,9 @@ interface TarjetaEscuelaPublicaProps {
 /**
  * Tarjeta individual del tarjetero público de escuelas (spec 054).
  *
- * Cabecera compacta: logo de 64 px (o las iniciales de la razón social cuando
- * no hay `urlImagen` o la imagen falla) a la izquierda, y a la derecha el
- * rubro y el nombre. Debajo, un título de bienvenida según el rubro, la
+ * Cabecera compacta: logo de 64 px o ilustración del rubro con iniciales
+ * cuando no hay `urlImagen` o la imagen falla, y a la derecha el rubro y el
+ * nombre. Debajo, un título de bienvenida según el rubro, la
  * descripción de la escuela (si existe), y finalmente los enlaces simples
  * de WhatsApp y dirección.
  *
@@ -70,11 +70,18 @@ const TarjetaEscuelaPublica = ({ escuela }: TarjetaEscuelaPublicaProps) => {
   const badge = RUBRO_BADGE[escuela.rubro];
   const bienvenida = BIENVENIDA_POR_RUBRO[escuela.rubro];
   const mostrarImagen = Boolean(escuela.urlImagen) && !errorImagen;
+  const urlLogoRespaldo =
+    escuela.rubro === "baile"
+      ? "/diseno/logo_baile.jpg"
+      : escuela.rubro === "gym"
+        ? "/diseno/logo_gym.jpg"
+        : null;
 
   return (
     <div className="tarjeta_publica">
       <PortadaEscuela
         url={escuela.urlPortada}
+        rubro={escuela.rubro}
         className="tarjeta_publica_portada"
         loading="lazy"
         decoding="async"
@@ -95,7 +102,20 @@ const TarjetaEscuelaPublica = ({ escuela }: TarjetaEscuelaPublicaProps) => {
             />
           ) : (
             <div className="tarjeta_publica_fallback" aria-hidden="true">
-              {obtenerIniciales(escuela.razon_social)}
+              {urlLogoRespaldo && (
+                <img
+                  className="tarjeta_publica_fallback_imagen"
+                  src={urlLogoRespaldo}
+                  alt=""
+                  width={64}
+                  height={64}
+                  loading="lazy"
+                  decoding="async"
+                />
+              )}
+              <span className="tarjeta_publica_fallback_iniciales">
+                {obtenerIniciales(escuela.razon_social)}
+              </span>
             </div>
           )}
         </div>

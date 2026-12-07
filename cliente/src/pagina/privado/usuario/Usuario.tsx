@@ -79,9 +79,9 @@ export const UsuarioPage = () => {
 
       <PortadaEscuela
         url={datosEscuela?.urlPortada}
+        rubro={rol?.rubro}
         className="usuario_portada"
         loading="eager"
-        mostrarFallback={false}
       />
 
       {/* Encabezado: logo, títulos y acciones rápidas */}

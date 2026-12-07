@@ -446,8 +446,20 @@ function segmentos(valor: string): string[] {
  * @returns `true` si el nombre pertenece a la entidad.
  */
 function nombreCoincide(valor: string, clave: string): boolean {
-  const variantes = new Set([clave, `${clave}s`, `${clave}es`]);
-  return segmentos(valor).some((segmento) => variantes.has(segmento));
+  const compacta = clave.replace(/[^a-zA-Z0-9]/g, "");
+  const variantes = new Set([
+    clave,
+    `${clave}s`,
+    `${clave}es`,
+    compacta,
+    `${compacta}s`,
+    `${compacta}es`,
+  ]);
+
+  if (segmentos(valor).some((segmento) => variantes.has(segmento))) return true;
+
+  const compacto = valor.replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+  return variantes.has(compacto);
 }
 
 /**
