@@ -159,9 +159,7 @@ const modCuentaEscuelaServicio = async ( dataMod : ModificarCuentaEscuelaUnputs)
 
     const validarDatos : ModificarCuentaEscuelaUnputs= ModificarCuentaEscuelaSchema.parse(dataMod);
 
-    if ( validarDatos.nuevo_nombre_cuenta === "efectivo" ||
-         validarDatos.nuevo_nombre_cuenta === "mercado pago"
-     ) {
+    if ( validarDatos.nuevo_nombre_cuenta === "efectivo" ) {
         return {
             error : true,
             message : `No se puede modificar el nombre de la cuenta a ${validarDatos.nuevo_nombre_cuenta}, sin permisos.`,

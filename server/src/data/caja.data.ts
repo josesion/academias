@@ -64,7 +64,7 @@ const verificarCajaAbierta = async( data : VerificarCajaInputs)
  * @param {number} data.id_escuela - ID de la escuela a la que pertenece la caja.
  * @param {number} data.id_usuario - ID del usuario que realiza la apertura.
  * @param {number} data.monto_inicial - Cantidad de dinero con la que inicia la caja.
- * @param {number} data.id_cuenta_apertura - ID de la cuenta donde se encuentra el monto inicial (Efectivo, Mercado Pago, etc.).
+ * @param {number} data.id_cuenta_apertura - ID de la cuenta donde se encuentra el monto inicial (efectivo, cuenta virtual, etc.).
  * * @returns {Promise<TipadoData<AbrirCajaInputs>>} Resultado de la operación de inserción.
  * @throws {Error} Si ocurre un fallo en la base de datos o violación de integridad.
  */
@@ -103,7 +103,7 @@ const abrirCaja = async( data : AbrirCajaInputs)
  * @param {DetalleCajaInputs} data - Objeto con la información del movimiento.
  * @param {number} data.id_caja - ID de la caja activa donde se registra el movimiento.
  * @param {number} data.id_categoria - ID de la categoría (ej: Cuotas, Gastos, sueldos).
- * @param {number} data.id_cuenta - ID de la cuenta (ej: Caja Efectivo, Banco, Mercado Pago).
+ * @param {number} data.id_cuenta - ID de la cuenta (ej: Caja Efectivo o Banco).
  * @param {number} data.id_usuario - ID del usuario que registra el movimiento.
  * @param {number} data.monto - Valor decimal del movimiento.
  * @param {string} data.descripcion - Comentario o nota libre sobre el movimiento.

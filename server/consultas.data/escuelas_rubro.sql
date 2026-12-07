@@ -60,8 +60,7 @@ BEGIN
 
 		INSERT INTO cuentas_escuela (id_escuela, nombre_cuenta, tipo_cuenta, estado) 
 			VALUES 
-			(NEW.id_escuela, 'efectivo', 'fisico', 'activos'),
-			(NEW.id_escuela, 'mercado pago', 'virtual', 'activos');
+			(NEW.id_escuela, 'efectivo', 'fisico', 'activos');
 
 		-- Tipos de clase segun el rubro de la escuela (spec 047).
 		IF NEW.rubro = 'gym' THEN

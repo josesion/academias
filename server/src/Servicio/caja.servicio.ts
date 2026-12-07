@@ -176,14 +176,8 @@ const detalleCaja = async ( data : DetalleCajaInputs)
     
     return {
         error : true,
-        message : "No se pudo completar la creacion del detalle caja",
-        code : "ERROR_ABRIR_CAJA_DETALLE"
-    };    
-
-    return {
-        error: true,
-        message: "Error en el servidor , intentar nuevamente.",
-        code: "ERROR_SERVIDOR"
+        message : "Error en el servidor , intentar nuevamente.",
+        code : "ERROR_SERVIDOR"
     };
 };
 
@@ -229,10 +223,18 @@ const cierreCajaServicio = async ( data : CierresCajaInputs )
         estado     : "abierta",
     });
 
-    if ( vericarCajaResult.code === "CAJA_ABIERTA_EXISTE" ){
+    if ( vericarCajaResult.code === "CAJA_ABIERTA_NO_EXISTE" ) {
+        return {
+            error : true,
+            message : "No existe ninguna caja abierta",
+            code : "NO_HAY_CAJA_ABIERTA"
+        };
+    }
+
+    if ( vericarCajaResult.code === "CAJA_ABIERTA_EXISTE" ) {
         const cierreCajaResult = await dataCaja.cierreCaja(cierreCajaData);
-    
-        if (cierreCajaResult.code !== "CIERRE_CAJA_MODIFICAR") {
+
+        if (cierreCajaResult.code !== "CIERRE_CAJA_MODIFICAR" || !cierreCajaResult.data) {
             const detalleError = {
                 id_caja: cierreCajaData.id_caja,
                 id_escuela: cierreCajaData.id_escuela,
@@ -249,45 +251,33 @@ const cierreCajaServicio = async ( data : CierresCajaInputs )
                 codigo: cierreCajaResult.code,
                 motivo: cierreCajaResult.message,
             });
+        } else {
+            const dataHistorial  : HistorialInputs = {
+                id_escuela :  cierreCajaData.id_escuela ,
+                id_usuario :  cierreCajaData.id_usuario,
+                modulo : "CAJA",
+                accion : "CERRAR",
+                id_registro: Number(cierreCajaResult.data.id_caja),
+                descripcion: `Se cerro caja con $${cierreCajaData.monto_final_real}y una diferencia de $${cierreCajaData.diferencia_total}, monto Sistema : $${cierreCajaData.monto_sistema} `,
+                datos: {
+                    id_caja : cierreCajaResult.data.id_caja
+                }
+            };
+
+            await registroHistorial( dataHistorial);
+
             return {
-                error: true,
-                message: "No se pudo cerrar la caja",
-                code: cierreCajaResult.code || "ERROR_SERVIDOR",
+                error : false,
+                message : "Caja cerrada exitosamente",
+                data : cierreCajaResult.data,
+                code : "CIERRE_CAJA_OK"
             };
         }
-        
-        const dataHistorial  : HistorialInputs = {
-            id_escuela :  cierreCajaData.id_escuela ,
-            id_usuario :  cierreCajaData.id_usuario,
-            modulo : "CAJA",
-            accion : "CERRAR",
-            id_registro: Number(cierreCajaResult.data?.id_caja),
-            descripcion: `Se cerro caja con $${cierreCajaData.monto_final_real}y una diferencia de $${cierreCajaData.diferencia_total}, monto Sistema : $${cierreCajaData.monto_sistema} `,
-            datos: {
-                id_caja : cierreCajaResult.data?.id_caja
-            } 
-        }; 
-            
-        await registroHistorial( dataHistorial);  
-
-        return {
-            error : false,
-            message : "Caja cerrada exitosamente",
-            data : cierreCajaResult.data,
-            code : "CIERRE_CAJA_OK"
-        };
-             
-    }else{
-        return {
-            error : true,
-            message : "No existe ninguna caja abierta",
-            code : "NO_HAY_CAJA_ABIERTA"
-        };
-    };
+    }
 
     return {
         error : true,
-        message : "ERROR, No se logro cerrar caja ",
+        message : "Error en el servidor , intentar nuevamente.",
         code : "ERROR_SERVIDOR"
     };    
 };
@@ -331,7 +321,7 @@ const idCajaAbiertaServicio = async ( data : IdCajaAbiertaInputs )
     
     return {
         error : true,
-        message : "ERROR, No se logro obtener el id de caja",
+        message : "Error en el servidor , intentar nuevamente.",
         code : "ERROR_SERVIDOR"
     };         
 };
@@ -391,7 +381,7 @@ const listaMetricasCaja  = async ( data : PanelMetricasInputs)
 
     return {
         error : true ,
-        message : "Error, no se pudieron obtener las metricas",
+        message : "Error en el servidor , intentar nuevamente.",
         code : "ERROR_SERVIDOR"            
     };
 
@@ -431,7 +421,7 @@ const movimientosCaja = async ( data : ListaMovimientosCajaInputs)
 
     return {
         error : true,
-        message : "ERROR, No se logro obtener los movimientos de caja ",
+        message : "Error en el servidor , intentar nuevamente.",
         code : "ERROR_SERVIDOR"
     };  
 };
@@ -474,7 +464,7 @@ const listaCategiriaCajaTipos = async ( data : ListaCategoriaCajaTipoInputs)
 
     return {
         error : true,
-        message : "ERROR al obtener el listado de categorias",
+        message : "Error en el servidor , intentar nuevamente.",
         code : "ERROR_SERVIDOR"
     };  
 };
@@ -529,7 +519,7 @@ const listaTipoCuentas = async ( parametros : ListaTipoCuentasInputs)
 
     return {
         error : true,
-        message : "Error, no se pudo obtener el listado de tipo de cuentas",
+        message : "Error en el servidor , intentar nuevamente.",
         code : "ERROR_SERVIDOR"
     };
 
@@ -585,7 +575,7 @@ const serviciosCuentaSesion = async( data : CuentasSesionInputs )
     
     return {
         error : true, 
-        message : "Error en el servidor, Caja Cuentas sesion.",
+        message : "Error en el servidor , intentar nuevamente.",
         code : "ERROR_SERVIDOR"
     };
 };
@@ -645,7 +635,7 @@ const metricasPrincipal = async ( parametros : MetricasPrincipalInputs)
 
     return {
         error : true,
-        message : "Error, no se pudo obtener el resultado de las metricas de caja",
+        message : "Error en el servidor , intentar nuevamente.",
         code : "ERROR_SERVIDOR"
     };
    
@@ -699,9 +689,10 @@ const aperturaCajaTransaccion = async ( parametros : AperturaCajaInput )
        }
     };
     
-    const aperturaRestult = await dataCaja.aperturaCajaTransaccion( aperturaValidada);
+    if ( vericarResult.code === "CAJA_ABIERTA_NO_EXISTE") {
+        const aperturaRestult = await dataCaja.aperturaCajaTransaccion( aperturaValidada);
  
-    if ( aperturaRestult.code === 'TRANSACCION_OK'){
+        if ( aperturaRestult.code === 'TRANSACCION_OK' && aperturaRestult.data){
 
             const dataHistorial  : HistorialInputs = {
                 id_escuela :  aperturaValidada.id_escuela ,
@@ -719,17 +710,18 @@ const aperturaCajaTransaccion = async ( parametros : AperturaCajaInput )
             
             await registroHistorial( dataHistorial);   
 
-        return{
-            error : false, 
-            message : "Se abrio Correctamente la caja",
-            data :  aperturaRestult.data,
-            code : "CAJA_ABIERTA_OK" 
+            return{
+                error : false,
+                message : "Se abrio Correctamente la caja",
+                data :  aperturaRestult.data,
+                code : "CAJA_ABIERTA_OK"
+            };
         };
-    };
+    }
      
     return {
         error : true,
-        message : "No se pudo completar la apertura de caja",
+        message : "Error en el servidor , intentar nuevamente.",
         code : "ERROR_SERVIDOR"  
     };
 };
@@ -809,6 +801,15 @@ const transferenciaCajaServicio = async ( data : TransferenciaCajaInputs )
 
     const resultado = await dataCaja.transferenciaEntreCuentasTransaccion( transferencia );
 
+    const errorMapeado = mapearErrorCaja( resultado.message, "TRANSFERENCIA_ERROR" );
+    if ( resultado.code !== "TRANSFERENCIA_OK" && errorMapeado.code !== "TRANSFERENCIA_ERROR" ) {
+        return {
+            error : true,
+            message : errorMapeado.message,
+            code : errorMapeado.code
+        };
+    }
+
     if ( resultado.code === "TRANSFERENCIA_OK" && resultado.data ) {
 
         const dataHistorial : HistorialInputs = {
@@ -838,14 +839,6 @@ const transferenciaCajaServicio = async ( data : TransferenciaCajaInputs )
         };
     }
 
-    const errorMapeado = mapearErrorCaja( resultado.message, "TRANSFERENCIA_ERROR" );
-
-    return {
-        error : true,
-        message : errorMapeado.message,
-        code : errorMapeado.code
-    };
-
     return {
         error: true,
         message: "Error en el servidor , intentar nuevamente.",
@@ -871,6 +864,15 @@ const registrarRetencionServicio = async ( data : RetencionCajaInputs )
     const retencion : RetencionCajaInputs = RetencionCajaSchema.parse( data );
 
     const resultado = await dataCaja.registrarRetencionTransaccion( retencion );
+
+    const errorMapeado = mapearErrorCaja( resultado.message, "RETENCION_ERROR" );
+    if ( resultado.code !== "RETENCION_OK" && errorMapeado.code !== "RETENCION_ERROR" ) {
+        return {
+            error : true,
+            message : errorMapeado.message,
+            code : errorMapeado.code
+        };
+    }
 
     if ( resultado.code === "RETENCION_OK" && resultado.data ) {
 
@@ -898,14 +900,6 @@ const registrarRetencionServicio = async ( data : RetencionCajaInputs )
             code : "RETENCION_OK"
         };
     }
-
-    const errorMapeado = mapearErrorCaja( resultado.message, "RETENCION_ERROR" );
-
-    return {
-        error : true,
-        message : errorMapeado.message,
-        code : errorMapeado.code
-    };
 
     return {
         error: true,
@@ -941,14 +935,27 @@ const listaRetencionesActivasServicio = async ( data : RetencionesActivasInputs 
         };
     }
 
-    const resultado = await dataCaja.listaRetencionesActivas( filtro );
+    if ( cajaEscuela.code === "ID_CAJA_EXISTE" ) {
+        const resultado = await dataCaja.listaRetencionesActivas( filtro );
 
-    return {
-        error : false,
-        message : "Retenciones activas listadas correctamente",
-        data : resultado.data ?? [],
-        code : "RETENCIONES_ACTIVAS_OK"
-    };
+        if ( resultado.code === "NO_ACTIVE_RETENCIONES_ACTIVAS" ) {
+            return {
+                error : false,
+                message : "Retenciones activas listadas correctamente",
+                data : [],
+                code : "RETENCIONES_ACTIVAS_OK"
+            };
+        }
+
+        if ( resultado.code === "RETENCIONES_ACTIVAS_LISTED" && resultado.data ) {
+            return {
+                error : false,
+                message : "Retenciones activas listadas correctamente",
+                data : resultado.data,
+                code : "RETENCIONES_ACTIVAS_OK"
+            };
+        }
+    }
 
     return {
         error: true,
@@ -1036,6 +1043,15 @@ const devolverRetencionServicio = async ( data : DevolverRetencionInputs )
         descripcion_original : retencion.data.descripcion
     });
 
+    const errorMapeado = mapearErrorCaja( resultado.message, "RETENCION_RESOLVER_ERROR" );
+    if ( resultado.code !== "RETENCION_RESUELTA" && errorMapeado.code !== "RETENCION_RESOLVER_ERROR" ) {
+        return {
+            error : true,
+            message : errorMapeado.message,
+            code : errorMapeado.code
+        };
+    }
+
     if ( resultado.code === "RETENCION_RESUELTA" && resultado.data ) {
 
         const dataHistorial : HistorialInputs = {
@@ -1065,14 +1081,6 @@ const devolverRetencionServicio = async ( data : DevolverRetencionInputs )
             code : "RETENCION_DEVUELTA"
         };
     }
-
-    const errorMapeado = mapearErrorCaja( resultado.message, "RETENCION_RESOLVER_ERROR" );
-
-    return {
-        error : true,
-        message : errorMapeado.message,
-        code : errorMapeado.code
-    };
 
     return {
         error: true,
@@ -1135,6 +1143,15 @@ const justificarRetencionServicio = async ( data : JustificarRetencionInputs )
         descripcion_original : retencion.data.descripcion
     });
 
+    const errorMapeado = mapearErrorCaja( resultado.message, "RETENCION_RESOLVER_ERROR" );
+    if ( resultado.code !== "RETENCION_RESUELTA" && errorMapeado.code !== "RETENCION_RESOLVER_ERROR" ) {
+        return {
+            error : true,
+            message : errorMapeado.message,
+            code : errorMapeado.code
+        };
+    }
+
     if ( resultado.code === "RETENCION_RESUELTA" && resultado.data ) {
 
         const dataHistorial : HistorialInputs = {
@@ -1160,14 +1177,6 @@ const justificarRetencionServicio = async ( data : JustificarRetencionInputs )
             code : "RETENCION_JUSTIFICADA"
         };
     }
-
-    const errorMapeado = mapearErrorCaja( resultado.message, "RETENCION_RESOLVER_ERROR" );
-
-    return {
-        error : true,
-        message : errorMapeado.message,
-        code : errorMapeado.code
-    };
 
     return {
         error: true,

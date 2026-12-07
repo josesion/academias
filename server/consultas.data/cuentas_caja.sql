@@ -19,5 +19,4 @@ CREATE TABLE IF NOT EXISTS cuentas_escuela (
 
 INSERT INTO cuentas_escuela (id_escuela, nombre_cuenta, tipo_cuenta, estado) 
 VALUES 
-(107, 'Efectivo', 'fisico', 'activos'),
-(107, 'Mercado Pago', 'virtual', 'activos');
+(107, 'Efectivo', 'fisico', 'activos');

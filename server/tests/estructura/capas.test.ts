@@ -724,6 +724,132 @@ function tieneRespaldoErrorServidor(cuerpo: ts.Block): boolean {
     return encontrado;
 }
 
+/** Indica si una sentencia termina todos sus caminos con `return` o `throw`. */
+function terminaConRespuesta(sentencia: ts.Statement | undefined): boolean {
+    if (!sentencia) {
+        return false;
+    }
+
+    if (ts.isReturnStatement(sentencia) || ts.isThrowStatement(sentencia)) {
+        return true;
+    }
+
+    if (ts.isBlock(sentencia)) {
+        return terminaConRespuesta(sentencia.statements[sentencia.statements.length - 1]);
+    }
+
+    if (ts.isIfStatement(sentencia)) {
+        return Boolean(
+            sentencia.elseStatement &&
+            terminaConRespuesta(sentencia.thenStatement) &&
+            terminaConRespuesta(sentencia.elseStatement),
+        );
+    }
+
+    return false;
+}
+
+/** Indica si la función termina con el respaldo canónico y este puede alcanzarse. */
+function tieneRespaldoFinalAlcanzable(cuerpo: ts.Block): boolean {
+    const ultimaSentencia = cuerpo.statements[cuerpo.statements.length - 1];
+
+    if (
+        !ultimaSentencia ||
+        !ts.isReturnStatement(ultimaSentencia) ||
+        !ultimaSentencia.expression ||
+        !ts.isObjectLiteralExpression(ultimaSentencia.expression)
+    ) {
+        return false;
+    }
+
+    const propiedades = ultimaSentencia.expression.properties;
+    const valorPropiedad = (nombre: string): ts.Expression | undefined => {
+        const propiedad = propiedades.find(
+            (elemento) =>
+                ts.isPropertyAssignment(elemento) &&
+                elemento.name.getText() === nombre,
+        );
+
+        return propiedad && ts.isPropertyAssignment(propiedad)
+            ? propiedad.initializer
+            : undefined;
+    };
+
+    const error = valorPropiedad("error");
+    const mensaje = valorPropiedad("message");
+    const codigo = valorPropiedad("code");
+    const respaldoCanonico =
+        error?.getText() === "true" &&
+        mensaje &&
+        ts.isStringLiteral(mensaje) &&
+        mensaje.text === "Error en el servidor , intentar nuevamente." &&
+        codigo &&
+        ts.isStringLiteral(codigo) &&
+        codigo.text === "ERROR_SERVIDOR";
+
+    const sentenciasAnteriores = cuerpo.statements.slice(0, -1);
+    const respuestaAnteriorIncondicional = sentenciasAnteriores.some(terminaConRespuesta);
+
+    return Boolean(respaldoCanonico && !respuestaAnteriorIncondicional);
+}
+
+/** Regla específica de caja: el respaldo canónico debe ser el último retorno alcanzable. */
+const REGLA_RESPALDO_FINAL_CAJA: Regla = {
+    validar: (archivo) => {
+        if (path.basename(archivo).toLowerCase() !== "caja.servicio.ts") {
+            return [];
+        }
+
+        const codigo = leerSrc(archivo);
+        const sourceFile = ts.createSourceFile(
+            archivo,
+            codigo,
+            ts.ScriptTarget.Latest,
+            true,
+        );
+        const declaradas = declaracionesDelArchivo(sourceFile);
+        const method = declaradas.get("method");
+
+        if (!method || !ts.isObjectLiteralExpression(method)) {
+            return [];
+        }
+
+        const lineas = codigo.split(/\r?\n/);
+        const problemas: Problema[] = [];
+
+        for (const propiedad of method.properties) {
+            if (!ts.isPropertyAssignment(propiedad)) {
+                continue;
+            }
+
+            const cuerpo = cuerpoDeFuncion(propiedad.initializer, declaradas);
+            if (!cuerpo || tieneRespaldoFinalAlcanzable(cuerpo)) {
+                continue;
+            }
+
+            const nombre = propiedad.name.getText(sourceFile);
+            const declaracion = ts.isIdentifier(propiedad.initializer)
+                ? declaradas.get(propiedad.initializer.text)
+                : undefined;
+            const { line } = sourceFile.getLineAndCharacterOfPosition(
+                (declaracion ?? propiedad.initializer).getStart(sourceFile),
+            );
+
+            problemas.push({
+                linea: line + 1,
+                titulo: `La función \`${nombre}\` no termina con un respaldo canónico alcanzable.`,
+                motivo:
+                    "El error genérico debe ser el último retorno posible: no puede haber un retorno incondicional anterior ni un objeto con otro mensaje o código.",
+                solucion:
+                    'Dejá los errores de negocio al principio, el éxito después y al final: `return { error: true, message: "Error en el servidor , intentar nuevamente.", code: "ERROR_SERVIDOR" };`.',
+                codigo: (lineas[line] ?? "").trim(),
+            });
+        }
+
+        return problemas;
+    },
+};
+
 /**
  * Regla: toda función que expone `method` en un servicio termina con el
  * respaldo `ERROR_SERVIDOR`.
@@ -836,6 +962,7 @@ const REGLAS_SERVICIO: Regla[] = [
             "Movés la consulta a `data/` y llamala desde el servicio.",
     }),
     REGLA_RESPALDO_ERROR_SERVIDOR,
+    REGLA_RESPALDO_FINAL_CAJA,
 ];
 
 const REGLAS_DATA: Regla[] = [

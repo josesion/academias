@@ -28,6 +28,7 @@ import categoriasCajasRutas from "./rutas/categorias.cajas";
 import cuentasCajaRutas  from "./rutas/cuentas.escuelas";
 
 
+
 import cajasRutas from "./rutas/caja.rutas"
 
 import inscripciones from "./rutas/inscripciones";
@@ -151,7 +152,6 @@ app.use(asistencias);
 app.use(plantillas);
 app.use(categoriasCajasRutas);
 app.use(cuentasCajaRutas);
-
 
 app.use(cajasRutas);
 

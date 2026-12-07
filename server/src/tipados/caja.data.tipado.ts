@@ -12,7 +12,7 @@ export interface DetalleCajaMovimiento {
     tipo_movimiento: 'ingreso' | 'egreso'; // Refleja el tipo de movimiento de la categoría
     
     // Nuevos campos de la tabla cuentas_escuela
-    nombre_cuenta: string; // Ej: "Efectivo", "Mercado Pago"
+    nombre_cuenta: string; // Ej: "Efectivo", "cuenta virtual"
     tipo_cuenta: 'fisico' | 'virtual';
     
     // Campos formateados por MySQL

@@ -94,7 +94,7 @@ const cierreCaja = async( req : Request, res : Response) =>{
         observaciones_cierre : req.body.observaciones_cierre
     };
 
-    console.log("Datos recibidos para cierre de caja:", data); // Log de depuración
+
     await handleControladores<CierresCajaInputs,{ id_caja : number , estado : string,} >(
         res, data, cajaServicio.cierreCajaServicio,MAPA_CERRAR_CAJA 
     );
@@ -114,8 +114,6 @@ const cierreCaja = async( req : Request, res : Response) =>{
 const idCajaAbierta =async ( req : Request, res : Response) =>{
   
     const id_escuela : IdCajaAbiertaInputs  = { id_escuela : Number( req.usuario?.id_escuela)} ;
-
-    console.log("cajaabuier")
 
     await handleControladores< IdCajaAbiertaInputs,{id_caja : number} >(
         res, id_escuela, cajaServicio.idCajaAbiertaServicio,  MAPA_CAJA_ABIERTA 
@@ -209,7 +207,7 @@ const metricasCajaPrincipal = async ( req : Request, res : Response ) => {
  * @returns {Promise<void>} No retorna un valor directo, sino que envía la respuesta HTTP al cliente mediante el manejador.
  */
 const listarCategoriaCajaTipos = async ( req : Request, res : Response) => {
-    console.log("gols")
+
     const data : ListaCategoriaCajaTipoInputs = {
         id_escuela : Number(req.usuario?.id_escuela),
         tipo : req.params.tipo as "ingreso" | "egreso",

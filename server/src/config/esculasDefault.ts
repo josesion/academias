@@ -12,8 +12,7 @@ export const CONFIG_ESCUELA_DEFAULT = {
 
     // 2. Cuentas de la escuela (Críticas para la caja, prohibir eliminar si tienen saldo o movimientos)
     cuentas: [
-        { nombre_cuenta: "efectivo", tipo_cuenta: "fisico" },
-        { nombre_cuenta: "mercado pago", tipo_cuenta: "virtual" }
+        { nombre_cuenta: "efectivo", tipo_cuenta: "fisico" }
     ],
 
     // 3. Categorías de Caja del Sistema (¡PROHIBIDO eliminar o modificar nombres base!, categoria_sistema = 1)
