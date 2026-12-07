@@ -1,0 +1,69 @@
+import { method as metricasAlumnoData } from "../src/data/metricas.alumnos.data";
+import { select } from "../src/utils/baseDatos";
+
+jest.mock("../src/utils/baseDatos", () => ({
+    select: jest.fn(),
+}));
+
+const selectMock = select as jest.Mock;
+
+describe("horario de escuela por rubro", () => {
+    beforeEach(() => {
+        selectMock.mockReset();
+    });
+
+    it("consulta horarios_gym para escuelas Gym y adapta el resultado al contrato de alumnos", async () => {
+        const horarioGym = {
+            id: 12,
+            dia_semana: "lunes",
+            hora_inicio: "09:00:00",
+            hora_fin: "10:00:00",
+            tipo_clase: "Funcional",
+            nivel: "",
+            nombre_profesor: "Ana Pérez",
+            sala: "Sala principal",
+            estado: "activos",
+        };
+        selectMock
+            .mockResolvedValueOnce([{ rubro: "gym" }])
+            .mockResolvedValueOnce([horarioGym]);
+
+        const respuesta = await metricasAlumnoData.horarioEscuela(7);
+
+        expect(selectMock).toHaveBeenCalledTimes(2);
+        expect(selectMock.mock.calls[1][0]).toMatch(/FROM\s+horarios_gym/i);
+        expect(selectMock.mock.calls[1][0]).not.toMatch(/FROM\s+horarios_clases/i);
+        expect(selectMock.mock.calls[1][0]).toMatch(/hg\.estado\s*=\s*'activos'/i);
+        expect(selectMock.mock.calls[1][0]).toMatch(/hg\.vigente\s*=\s*TRUE/i);
+        expect(selectMock.mock.calls[1][0]).toMatch(/s\.estado\s*=\s*'activos'/i);
+        expect(selectMock.mock.calls[1][0]).toMatch(/s\.vigente\s*=\s*TRUE/i);
+        expect(respuesta.data).toEqual([horarioGym]);
+    });
+
+    it("conserva horarios_clases para escuelas que no son Gym", async () => {
+        const horarioBaile = {
+            id: 18,
+            dia_semana: "martes",
+            hora_inicio: "18:00:00",
+            hora_fin: "19:00:00",
+            tipo_clase: "Salsa",
+            nivel: "Inicial",
+            nombre_profesor: "Luis Díaz",
+            sala: "Salón A",
+            estado: "activos",
+        };
+        selectMock
+            .mockResolvedValueOnce([{ rubro: "baile" }])
+            .mockResolvedValueOnce([horarioBaile]);
+
+        const respuesta = await metricasAlumnoData.horarioEscuela(9);
+
+        expect(selectMock).toHaveBeenCalledTimes(2);
+        expect(selectMock.mock.calls[1][0]).toMatch(/FROM\s+horarios_clases/i);
+        expect(selectMock.mock.calls[1][0]).toMatch(/h\.estado\s*=\s*'activos'/i);
+        expect(selectMock.mock.calls[1][0]).toMatch(/h\.vigente\s*=\s*TRUE/i);
+        expect(selectMock.mock.calls[1][0]).toMatch(/s\.estado\s*=\s*'activos'/i);
+        expect(selectMock.mock.calls[1][0]).toMatch(/s\.vigente\s*=\s*TRUE/i);
+        expect(respuesta.data).toEqual([horarioBaile]);
+    });
+});

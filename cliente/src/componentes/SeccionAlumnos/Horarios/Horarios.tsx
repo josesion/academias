@@ -20,6 +20,7 @@ export interface HorarioClaseData {
   nivel: string;
   nombre_profesor: string;
   sala?: string;
+  sala_nombre?: string;
   estado: string;
 }
 
@@ -66,6 +67,10 @@ const DIAS_LABELS_CORTO: Record<string, string> = {
   domingo: "Dom",
 };
 
+/** Devuelve el nombre de sala con compatibilidad para ambos contratos de horarios. */
+const obtenerNombreSala = (horario: HorarioClaseData): string =>
+  horario.sala || horario.sala_nombre || "Sin sala";
+
 export const GrillaHorarios: React.FC<GrillaHorariosProps> = ({
   horarios,
   onCerrar,
@@ -80,8 +85,7 @@ export const GrillaHorarios: React.FC<GrillaHorariosProps> = ({
   const salasUnicas = useMemo(() => {
     const salas = new Set<string>();
     horarios.forEach((h) => {
-      const sala = h.sala ?? "Sin sala";
-      salas.add(sala);
+      salas.add(obtenerNombreSala(h));
     });
     return Array.from(salas).sort();
   }, [horarios]);
@@ -89,7 +93,7 @@ export const GrillaHorarios: React.FC<GrillaHorariosProps> = ({
   /** Horarios filtrados por la sala seleccionada */
   const horariosFiltrados = useMemo(() => {
     if (!salaSeleccionada) return horarios;
-    return horarios.filter((h) => (h.sala ?? "Sin sala") === salaSeleccionada);
+    return horarios.filter((h) => obtenerNombreSala(h) === salaSeleccionada);
   }, [horarios, salaSeleccionada]);
 
   const horariosPorDia = useMemo(() => {
@@ -132,7 +136,7 @@ export const GrillaHorarios: React.FC<GrillaHorariosProps> = ({
                 <p>
                   Conocé los días, disciplinas, niveles y profesores de la academia.
                 </p>
-                {salasUnicas.length > 1 && (
+                {salasUnicas.length > 0 && (
                   <div className="selector-sala-container">
                     <label htmlFor="selector-sala" className="selector-sala-label">
                       Filtrar por sala:
@@ -246,9 +250,9 @@ export const GrillaHorarios: React.FC<GrillaHorariosProps> = ({
                                       <User size={11} aria-hidden="true" />
                                       {clase.nombre_profesor}
                                     </span>
-                                    <span className="meta-badge sala" title={clase.sala ?? "Sin sala"}>
+                                    <span className="meta-badge sala" title={obtenerNombreSala(clase)}>
                                       <MapPin size={11} aria-hidden="true" />
-                                      {clase.sala ?? "Sin sala"}
+                                      {obtenerNombreSala(clase)}
                                     </span>
                                   </div>
                                 </div>
@@ -308,9 +312,9 @@ export const GrillaHorarios: React.FC<GrillaHorariosProps> = ({
                                     <User size={12} aria-hidden="true" />
                                     Prof. {clase.nombre_profesor}
                                   </span>
-                                  <span className="meta-badge sala" title={clase.sala ?? "Sin sala"}>
+                                  <span className="meta-badge sala" title={obtenerNombreSala(clase)}>
                                     <MapPin size={12} aria-hidden="true" />
-                                    {clase.sala ?? "Sin sala"}
+                                    {obtenerNombreSala(clase)}
                                   </span>
                                 </div>
                               </div>

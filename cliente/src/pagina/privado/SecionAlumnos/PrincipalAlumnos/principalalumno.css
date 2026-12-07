@@ -89,15 +89,33 @@
 }
 
 .saludo-contenido {
+  --saludo-imagen: url("/diseno/portada_baile.jpg");
   display: flex;
   flex-direction: column;
   flex: 1;
   gap: 12px;
-  padding: 20px;
-  background: var(--fondo-secundario);
+  justify-content: center;
+  min-height: 232px;
+  padding: 28px;
+  background-color: var(--fondo-secundario);
+  background-image:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--fondo-principal) 92%, transparent) 0%,
+      color-mix(in srgb, var(--fondo-principal) 78%, transparent) 52%,
+      color-mix(in srgb, var(--fondo-principal) 52%, transparent) 100%
+    ),
+    var(--saludo-imagen);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
   border: 1px solid var(--borde);
   border-radius: var(--radio-lg, 12px);
   color: var(--texto-principal);
+}
+
+html[data-rubro="gym"] .saludo-contenido {
+  --saludo-imagen: url("/diseno/portada_gym.jpg");
 }
 
 .saludo-texto {
@@ -218,7 +236,17 @@
 /* Responsive: en pantallas pequeñas, reducir padding */
 @media (max-width: 600px) {
   .saludo-contenido {
+    min-height: 208px;
     padding: 16px;
+    background-image:
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--fondo-principal) 96%, transparent) 0%,
+        color-mix(in srgb, var(--fondo-principal) 91%, transparent) 58%,
+        color-mix(in srgb, var(--fondo-principal) 84%, transparent) 100%
+      ),
+      var(--saludo-imagen);
+    background-position: center;
   }
   .saludo-titulo {
     font-size: 1.25rem;

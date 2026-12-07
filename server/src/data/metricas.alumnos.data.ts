@@ -459,6 +459,50 @@ export interface HorarioClaseData {
 
 const horarioEscuela =async ( id_escuela : number )
 :Promise<TipadoData<HorarioClaseData[]>> =>{
+    const resultadoRubro = await listarEntidadSinPaginacion<{ rubro: string }>({
+        slqListado: `SELECT LOWER(rubro) AS rubro
+                     FROM escuelas
+                     WHERE id_escuela = ?
+                     LIMIT 1;`,
+        valores: [id_escuela],
+        entidad: "RUBRO_ESCUELA",
+        estado: ""
+    });
+
+    if (resultadoRubro.data?.[0]?.rubro === "gym") {
+        const sqlGym = `SELECT
+                            hg.id,
+                            hg.dia_semana,
+                            hg.hora_inicio,
+                            hg.hora_fin,
+                            COALESCE(tc.tipo, '') AS tipo_clase,
+                            '' AS nivel,
+                            COALESCE(CONCAT(p.nombre, ' ', p.apellido), 'Sin profesor') AS nombre_profesor,
+                            COALESCE(s.nombre, 'Sin sala') AS sala,
+                            hg.estado
+                        FROM horarios_gym hg
+                        LEFT JOIN tipo_clase tc ON hg.id_tipo_clase = tc.id
+                        LEFT JOIN profesores p ON hg.dni_profesor = p.dni
+                        INNER JOIN salas s
+                            ON s.id = hg.id_sala
+                           AND s.id_escuela = hg.id_escuela
+                           AND s.estado = 'activos'
+                           AND s.vigente = TRUE
+                        WHERE hg.id_escuela = ?
+                          AND hg.estado = 'activos'
+                          AND hg.vigente = TRUE
+                        ORDER BY
+                            FIELD(hg.dia_semana, 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'),
+                            hg.hora_inicio ASC;`;
+
+        return await listarEntidadSinPaginacion<HorarioClaseData>({
+            slqListado: sqlGym,
+            valores: [id_escuela],
+            entidad: "HORARIO_ESCUELA",
+            estado: ""
+        });
+    }
+
       const sql : string = `SELECT 
                                 h.id,
                                 h.dia_semana,
@@ -478,16 +522,21 @@ const horarioEscuela =async ( id_escuela : number )
                                 ON h.dni_profesor = pe.dni_profesor AND h.id_escuela = pe.id_escuela
                             LEFT JOIN profesores p 
                                 ON pe.dni_profesor = p.dni -- (Ajusta 'p.dni' si tu tabla de profesores usa otra columna para el documento)
-                            LEFT JOIN salas s ON h.id_sala = s.id
+                            INNER JOIN salas s
+                                ON s.id = h.id_sala
+                               AND s.id_escuela = h.id_escuela
+                               AND s.estado = 'activos'
+                               AND s.vigente = TRUE
                             WHERE h.id_escuela = ?
                             AND h.estado = 'activos'
+                            AND h.vigente = TRUE
                             ORDER BY 
                                 FIELD(h.dia_semana, 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'),
                                 h.hora_inicio ASC;`;
 
     const valor : unknown[] = [ id_escuela ];
     
-    return await listarEntidadSinPaginacion({
+    return await listarEntidadSinPaginacion<HorarioClaseData>({
         slqListado : sql,
         valores    : valor,
         entidad    : "HORARIO_ESCUELA",
