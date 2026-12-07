@@ -36,6 +36,9 @@ specs
 .junie/
 skills-lock.json
 
+# Respaldos locales de assets pesados (no se publican)
+respaldos/
+
 # Salida del MCP de navegador (Playwright MCP): snapshots y capturas
 .playwright-mcp/
 

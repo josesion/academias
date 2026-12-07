@@ -228,6 +228,11 @@
     line-height:0;
 }
 
+/* <picture> no aporta caja propia: la imagen sigue siendo la que manda. */
+.marco_app_pantalla picture{
+    display:block;
+}
+
 .marco_app_img{
     display:block;
     width:100%;
@@ -426,6 +431,12 @@
 
 .visor_img.activa{
     opacity:1;
+}
+
+/* Las capturas van envueltas en <picture> para servir WebP con respaldo PNG.
+   `display:contents` deja que la imagen sea la celda del grid (como antes). */
+.funciones_visor_marco picture{
+    display:contents;
 }
 
 

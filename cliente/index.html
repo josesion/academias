@@ -7,24 +7,107 @@
          activar el modo "escritorio" al girar la pantalla. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5" />
 
-    <title>ELPHIS — Sistema integral para academias de baile y gym</title>
+    <!-- SEO de la home (spec 058). El gestor de React actualiza estos valores
+         al navegar, pero se dejan escritos acá para los bots sociales que no
+         ejecutan JavaScript y para la primera pintura. -->
+    <title>ELPHIS | Software para academias de baile y gym</title>
 
     <meta
       name="description"
-      content="ELPHIS reúne alumnos, horarios, caja, asistencias e inscripciones en un solo sistema para academias de baile, gym y profesores independientes."
+      content="Gestioná alumnos, horarios, caja, asistencias e inscripciones de tu academia de baile o gimnasio desde un solo lugar. Probá ELPHIS gratis 30 días."
+    />
+    <link rel="canonical" href="https://elphis.lat/" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ELPHIS" />
+    <meta property="og:locale" content="es_AR" />
+    <meta
+      property="og:title"
+      content="ELPHIS | Software para academias de baile y gym"
+    />
+    <meta
+      property="og:description"
+      content="Gestioná alumnos, horarios, caja, asistencias e inscripciones de tu academia de baile o gimnasio desde un solo lugar. Probá ELPHIS gratis 30 días."
+    />
+    <meta property="og:url" content="https://elphis.lat/" />
+    <meta property="og:image" content="https://elphis.lat/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="ELPHIS, software de gestión para academias de baile y gimnasios"
+    />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="ELPHIS | Software para academias de baile y gym"
+    />
+    <meta
+      name="twitter:description"
+      content="Gestioná alumnos, horarios, caja, asistencias e inscripciones de tu academia de baile o gimnasio desde un solo lugar. Probá ELPHIS gratis 30 días."
+    />
+    <meta name="twitter:image" content="https://elphis.lat/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="ELPHIS, software de gestión para academias de baile y gimnasios"
     />
 
     <!-- Color de la barra del navegador en móvil: el --fondo-principal de app.css -->
-    <meta name="theme-color" content="#f9f9f9" />
+    <meta name="theme-color" content="#0F1115" />
+
+    <!-- La captura del hero es el LCP de la home: se precarga la variante que
+         corresponde al ancho de pantalla (spec 058). -->
+    <link
+      rel="preload"
+      as="image"
+      href="/hero-960.webp"
+      imagesrcset="/hero-960.webp 960w, /hero-1600.webp 1600w"
+      imagesizes="(max-width: 980px) 92vw, 540px"
+      fetchpriority="high"
+    />
 
     <!-- Emblema de la marca recortado de src/componentes/Logo/logo.png (512×512 → 64×64) -->
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
 
     <!-- iOS no acepta SVG y no escala bien: por eso el PNG de 180×180 -->
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <!-- Organización y sitio: datos estables que no dependen de la API. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://elphis.lat/#organization",
+            "name": "ELPHIS",
+            "url": "https://elphis.lat/",
+            "logo": "https://elphis.lat/logo-512.png",
+            "description": "Software de gestión para academias de baile y gimnasios.",
+            "sameAs": ["https://www.instagram.com/siontech.software"],
+            "contactPoint": {
+              "@type": "ContactPoint",
+              "telephone": "+54-387-545-0396",
+              "contactType": "customer support",
+              "availableLanguage": ["es"]
+            }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://elphis.lat/#website",
+            "url": "https://elphis.lat/",
+            "name": "ELPHIS",
+            "inLanguage": "es-AR",
+            "publisher": { "@id": "https://elphis.lat/#organization" }
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-</body>
+  </body>
 </html>

@@ -1,4 +1,10 @@
-import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router-dom";
 // seccion de paginas
 import { Inicio } from "./pagina/publico/inicio/Inicios";
 //import { Admin } from "./pagina/privado/Admin/Admin";
@@ -86,6 +92,9 @@ const DataEscuelaWrapper = () => {
 import { PaginaEmpresas } from "./pagina/privado/Admin/PaginaEmpresas/PaginaEmpresas";
 import { PaginaAnuncios } from "./pagina/privado/Admin/PaginaAnuncios/PaginaAnuncios";
 
+// SEO técnico (spec 058): metadatos por ruta sin salir del cliente.
+import { GestorSeo } from "./componentes/generales/Seo/GestorSeo";
+
 // estilos css
 import "./app.css";
 
@@ -105,13 +114,20 @@ function App() {
           <NotificacionesProvider>
             <EscuchadorSesionExpirada />
             <EscuchadorInactividad />
+            <GestorSeo />
             <Routes>
             {/* 🔒 RUTAS CON MENÚ */}
             <Route element={<LayoutConMenu />}>
               {/* Rutas públicas (sin autenticación) */}
               <Route path="/" element={<Inicio />} />
               <Route path="/login" element={<Login />} />
-              <Route path="/assistant_login" element={<Login />} />
+              {/* Duplicado histórico de /login (spec 058): se consolida con
+                  una redirección para no competir por la misma consulta. En
+                  producción Vercel responde 301 antes de llegar acá. */}
+              <Route
+                path="/assistant_login"
+                element={<Navigate to="/login" replace />}
+              />
 
               {/* 🔒 BLOQUE USUARIO — dueño de escuela (rol "usuario") */}
               <Route element={<RutasPrivadas />}>

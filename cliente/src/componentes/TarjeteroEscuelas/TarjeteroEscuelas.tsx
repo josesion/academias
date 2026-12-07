@@ -87,6 +87,8 @@ const TarjetaEscuelaPublica = ({ escuela }: TarjetaEscuelaPublicaProps) => {
               src={escuela.urlImagen ?? ""}
               // Decorativa: la razón social ya está en el <h3> de la tarjeta.
               alt=""
+              width={64}
+              height={64}
               loading="lazy"
               decoding="async"
               onError={() => setErrorImagen(true)}

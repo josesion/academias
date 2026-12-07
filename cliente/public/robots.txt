@@ -1,0 +1,21 @@
+# ELPHIS — robots.txt (spec 058)
+User-agent: *
+Allow: /
+Allow: /assets/
+
+# Rutas privadas y de sesión
+Disallow: /user_
+Disallow: /caja_
+Disallow: /inscrip_
+Disallow: /horario_
+Disallow: /flayers
+Disallow: /list_inscrip
+Disallow: /listado_asistencias
+Disallow: /asistencia
+Disallow: /alumno_
+Disallow: /data_escuela
+Disallow: /ayuda
+Disallow: /assistant_manager_priv
+Disallow: /admin/
+
+Sitemap: https://elphis.lat/sitemap.xml

@@ -23,6 +23,7 @@ import {
   type TouchEvent as EventoToque,
 } from "react";
 import { useSearchParams } from "react-router-dom";
+import { JsonLdSoftware } from "../../../componentes/generales/Seo/JsonLdSoftware";
 
 /* ==========================================================================
    👇👇👇  IMÁGENES Y VIDEO: ACÁ PONÉS LOS TUYOS  👇👇👇
@@ -45,8 +46,14 @@ import { useSearchParams } from "react-router-dom";
    ========================================================================== */
 
 //  1) CAPTURA DEL HERO (pantalla principal, al lado del título)
+// WebP para los navegadores actuales y el PNG original como respaldo.
 const IMAGEN_HERO = {
   src: "/hero.png",
+  webp: "/hero-1600.webp",
+  srcSet: "/hero-960.webp 960w, /hero-1600.webp 1600w",
+  sizes: "(max-width: 980px) 92vw, 540px",
+  ancho: 1904,
+  alto: 905,
   alt: "Panel de ELPHIS con alumnos, clases y caja",
 };
 
@@ -54,7 +61,10 @@ const IMAGEN_HERO = {
 const VIDEO_DEMO = {
   src: "/presentacion.mp4",
   // Imagen que se ve mientras carga (y si el usuario tiene "reducir movimiento")
-  poster: "/hero.png",
+  poster: "/presentacion-poster.webp",
+  // Dimensiones reales del video comprimido (720×760).
+  ancho: 720,
+  alto: 760,
   titulo: "Demostración de ELPHIS en funcionamiento",
 };
 
@@ -87,42 +97,62 @@ const obtenerBloqueoMovimiento = () =>
 // (inercia del trackpad) y no cuenta como un nuevo cambio de pantalla.
 const PAUSA_GESTO_MS = 110;
 
+// Cada captura declara su versión WebP y el PNG de respaldo, con las
+// dimensiones reales para reservar el espacio y evitar saltos de layout.
 const FUNCIONES = [
   {
     Icono: FaUserGraduate,
     titulo: "Gestión de Alumnos",
     texto: "Registrá alumnos, inscripciones, vencimientos y clases restantes.",
     imagen: "/gestion-alumnos.png",
+    webp: "/gestion-alumnos.webp",
+    ancho: 1896,
+    alto: 915,
   },
   {
     Icono: FaCalendarDays,
     titulo: "Horarios Inteligentes",
     texto: "Organizá clases, profesores y salas desde un calendario moderno.",
     imagen: "/horarios-inteligente.png",
+    webp: "/horarios-inteligente.webp",
+    ancho: 1891,
+    alto: 899,
   },
   {
     Icono: FaCashRegister,
     titulo: "Caja Diaria",
     texto: "Control completo de ingresos, egresos y arqueos de caja.",
     imagen: "/caja-diaria.png",
+    webp: "/caja-diaria.webp",
+    ancho: 1904,
+    alto: 906,
   },
   {
     Icono: FaClipboardCheck,
     titulo: "Asistencias",
     texto: "Registro rápido de asistencia con estadísticas automáticas.",
     imagen: "/asistencia.png",
+    webp: "/asistencia.webp",
+    ancho: 1865,
+    alto: 858,
   },
   {
     Icono: FaChartLine,
     titulo: "Reportes",
     texto: "Visualizá el rendimiento de tu negocio en tiempo real.",
     imagen: "/reportes.png",
+    webp: "/reportes.webp",
+    ancho: 1905,
+    alto: 828,
   },
   {
     Icono: FaBell,
     titulo: "Notificaciones",
     texto: "Comunicaciones rápidas con alumnos y profesores.",
     imagen: "/notificaciones.png",
+    webp: "/notificaciones.webp",
+    ancho: 1898,
+    alto: 912,
   },
 ];
 
@@ -147,16 +177,18 @@ const indiceDesdeHash = () => {
 
 /** Presenta el título y el contexto existente de cada sección pública. */
 const TituloSeccion = ({
+  id,
   etiqueta,
   titulo,
   descripcion,
 }: {
+  id: string;
   etiqueta: string;
   titulo: string;
   descripcion?: string;
 }) => (
-  <div className="titulo_seccion">
-    <h2>
+  <header className="titulo_seccion">
+    <h2 id={id}>
       <span className="linea">
         <span className="linea_texto">{titulo}</span>
       </span>
@@ -165,7 +197,7 @@ const TituloSeccion = ({
     {descripcion && (
       <p>{descripcion}</p>
     )}
-  </div>
+  </header>
 );
 
 // Marco tipo ventana de navegador. Adentro va una imagen o un video.
@@ -206,11 +238,14 @@ const VideoDemo = ({ activo }: { activo: boolean }) => {
       className="marco_app_img"
       src={VIDEO_DEMO.src}
       poster={VIDEO_DEMO.poster}
+      width={VIDEO_DEMO.ancho}
+      height={VIDEO_DEMO.alto}
       aria-label={VIDEO_DEMO.titulo}
       muted
       loop
       playsInline
-      preload="metadata"
+      // No descarga el video hasta que la sección se activa y `play()` lo pide.
+      preload="none"
       controls={reducido}
     />
   );
@@ -448,14 +483,15 @@ export const Inicio = () => {
         id="inicio"
         ref={ponerRef(0)}
         className={clasePanel(0)}
+        aria-labelledby="titulo_inicio"
         aria-hidden={indice !== 0}
       >
         <div className="pantalla_contenido">
-          <div className="hero">
+          <header className="hero">
             <div className="hero_contenido">
-              <h1 className="hero_titulo">
+              <h1 id="titulo_inicio" className="hero_titulo">
                 <span className="linea">
-                  Gestioná tu espacio de clases
+                  Gestioná tu academia de baile o gimnasio
                 </span>
                 <span className="linea">
                   desde un solo lugar.
@@ -464,8 +500,8 @@ export const Inicio = () => {
 
               <p className="hero_descripcion">
                 ELPHIS reúne alumnos, profesores, horarios, caja, asistencias e
-                inscripciones para que administres tu espacio de clases desde
-                un solo lugar.
+                inscripciones para que administres tu academia de baile o
+                gimnasio desde un solo lugar.
               </p>
 
               <span className="hero_badge">
@@ -520,17 +556,26 @@ export const Inicio = () => {
             {/* 👇 CAPTURA DEL HERO: se cambia en IMAGEN_HERO (arriba del archivo) */}
             <div className="hero_dashboard">
               <MarcoApp>
-                <img
-                  className="marco_app_img"
-                  src={IMAGEN_HERO.src}
-                  alt={IMAGEN_HERO.alt}
-                  fetchPriority="high"
-                  decoding="async"
-                />
+                <picture>
+                  <source
+                    type="image/webp"
+                    srcSet={IMAGEN_HERO.srcSet}
+                    sizes={IMAGEN_HERO.sizes}
+                  />
+                  <img
+                    className="marco_app_img"
+                    src={IMAGEN_HERO.src}
+                    alt={IMAGEN_HERO.alt}
+                    width={IMAGEN_HERO.ancho}
+                    height={IMAGEN_HERO.alto}
+                    fetchPriority="high"
+                    decoding="async"
+                  />
+                </picture>
               </MarcoApp>
               <p className="hero_dashboard_nota">Vista de ejemplo del sistema</p>
             </div>
-          </div>
+          </header>
         </div>
       </section>
 
@@ -540,11 +585,13 @@ export const Inicio = () => {
         id="funciones"
         ref={ponerRef(1)}
         className={clasePanel(1)}
+        aria-labelledby="titulo_funciones"
         aria-hidden={indice !== 1}
       >
         <div className="pantalla_contenido">
           <div className="funciones">
             <TituloSeccion
+              id="titulo_funciones"
               etiqueta="TODO EN UN SOLO SISTEMA"
               titulo="Funciones principales"
               descripcion="Para academias de baile, gym y profesores."
@@ -578,15 +625,19 @@ export const Inicio = () => {
               <div className="funciones_visor_marco">
                 <MarcoApp>
                   {FUNCIONES.map((f, i) => (
-                    <img
-                      key={f.titulo}
-                      className={`marco_app_img visor_img${i === funcionActiva ? " activa" : ""}`}
-                      src={f.imagen}
-                      alt={i === funcionActiva ? `Pantalla de ${f.titulo}` : ""}
-                      aria-hidden={i !== funcionActiva}
-                      loading="lazy"
-                      decoding="async"
-                    />
+                    <picture key={f.titulo}>
+                      <source type="image/webp" srcSet={f.webp} />
+                      <img
+                        className={`marco_app_img visor_img${i === funcionActiva ? " activa" : ""}`}
+                        src={f.imagen}
+                        alt={i === funcionActiva ? `Pantalla de ${f.titulo}` : ""}
+                        aria-hidden={i !== funcionActiva}
+                        width={f.ancho}
+                        height={f.alto}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </picture>
                   ))}
                 </MarcoApp>
               </div>
@@ -601,11 +652,13 @@ export const Inicio = () => {
         id="beneficios"
         ref={ponerRef(2)}
         className={`${clasePanel(2)} pantalla_beneficios`}
+        aria-labelledby="titulo_beneficios"
         aria-hidden={indice !== 2}
       >
         <div className="pantalla_contenido">
           <div className="beneficios">
             <TituloSeccion
+              id="titulo_beneficios"
               etiqueta="¿POR QUÉ ELPHIS?"
               titulo="Trabajá menos y controlá más."
             />
@@ -640,11 +693,13 @@ export const Inicio = () => {
         id="planes"
         ref={ponerRef(3)}
         className={clasePanel(3)}
+        aria-labelledby="titulo_planes"
         aria-hidden={indice !== 3}
       >
         <div className="pantalla_contenido">
           <div className="planes">
             <TituloSeccion
+              id="titulo_planes"
               etiqueta="PLANES"
               titulo="Conocé los planes disponibles."
               descripcion={
@@ -724,11 +779,12 @@ export const Inicio = () => {
         id="comenzar"
         ref={ponerRef(4)}
         className={clasePanel(4)}
+        aria-labelledby="titulo_comenzar"
         aria-hidden={indice !== 4}
       >
         <div className="pantalla_contenido">
           <div className="cta">
-            <h2>
+            <h2 id="titulo_comenzar">
               <span className="linea">
                 <span className="linea_texto">
                   Comenzá a digitalizar tu academia o gym.
@@ -779,18 +835,22 @@ export const Inicio = () => {
 
       <nav className="inicio_nav" aria-label="Secciones">
         {SECCIONES.map((s, i) => (
-          <button
+          <a
             key={s.id}
-            type="button"
+            href={`#${s.id}`}
             className="inicio_nav_punto"
             aria-label={`Ir a ${s.etiqueta}`}
             aria-current={i === indice}
-            onClick={() => irA(i)}
+            onClick={(e) => {
+              e.preventDefault();
+              irA(i);
+            }}
           >
             <span className="inicio_nav_etiqueta">{s.etiqueta}</span>
-          </button>
+          </a>
         ))}
       </nav>
+      <JsonLdSoftware planes={planes} carga={carga} error={error} />
       <ModalRegistroGratuito
         abierto={mostrarRegistro}
         onCerrar={() => setMostrarRegistro(false)}

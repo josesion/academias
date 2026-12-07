@@ -1,5 +1,5 @@
 import "./logo.css";
-import logoImage from "./logohorizontal.png";
+import logoImage from "./logo-web.webp";
 
 type LogoProps = {
   size?: number; // Representará el ancho en este formato horizontal
@@ -17,13 +17,12 @@ export const Logo = ({ size = 250 }: LogoProps) => {
 
       <img
         src={logoImage}
-        alt="Logo Elphis"
+        alt="ELPHIS"
         className="logo_imagen"
-        // Relación de aspecto aproximada para el logo horizontal (ej: 4:1 -> 180x45)
+        // Relación real del logo horizontal: 1536×1024 (3:2).
         width={size}
-        height={Math.round(size / 4)}
+        height={Math.round(size / 1.5)}
         loading="eager" // Al ser navbar, carga inmediata
-        fetchPriority="high" // Máxima prioridad de red
       />
     </div>
   );
