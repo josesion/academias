@@ -305,8 +305,17 @@ export function reglaDocumentacionRutas(
     );
   }
 
+  const errores: RutaDocumentada[] = [];
+  const avisos: RutaDocumentada[] = [];
   for (const ruta of alcance) {
     if (ruta.existe) continue;
+    if (ruta.ambito === "cliente") errores.push(ruta);
+    else avisos.push(ruta);
+  }
+
+  // Primero los errores: el recolector guarda un máximo de hallazgos y no
+  // conviene que los avisos de specs/server desplacen a los errores reales.
+  for (const ruta of [...errores, ...avisos]) {
     rec.agregar({
       severidad: ruta.ambito === "cliente" ? "error" : "advertencia",
       archivo: "ESTRUCTURA.md",

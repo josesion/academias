@@ -641,8 +641,8 @@ const clase_en_curso = async( data : ClasesActualInputs)
  * - Vigencia
  * - Día de la semana
  *
- * El resultado se ordena por hora de inicio ascendente y devuelve todas
- * las próximas clases (puede haber múltiples en salas distintas).
+ * El resultado devuelve solo las clases que comparten la hora de inicio
+ * futura más cercana (puede haber múltiples en salas distintas).
  *
  *  Consideraciones:
  * - Solo evalúa clases del mismo día (`dia_semana`).
@@ -696,11 +696,20 @@ const clase_proxima_clase = async( data : ClasesProximaInputs)
                             AND hc.vigente = 1
                             AND hc.dia_semana = ?
                             AND CAST(hc.hora_inicio AS TIME) > CAST(NOW() AS TIME)
+                            AND CAST(hc.hora_inicio AS TIME) = (
+                                SELECT MIN(CAST(h2.hora_inicio AS TIME))
+                                FROM ${tablaHorarios} h2
+                                WHERE h2.id_escuela = ?
+                                  AND h2.estado = ?
+                                  AND h2.vigente = 1
+                                  AND h2.dia_semana = ?
+                                  AND CAST(h2.hora_inicio AS TIME) > CAST(NOW() AS TIME)
+                            )
                         ORDER BY 
                             CAST(hc.hora_inicio AS TIME) ASC,
                             s.nombre ASC;`;
 
-    const valores : unknown[] = [id_escuela , estado, dia];
+    const valores : unknown[] = [id_escuela, estado, dia, id_escuela, estado, dia];
     return await listarEntidadSinPaginacion<ResultadoClaseProxima>({
         slqListado : sql ,
         valores,
@@ -744,8 +753,8 @@ const infoAlumnoData = async ( data : InfoAlumnoInputs )
 };
 
 /**
- * Verifica si un horario de clase es **la clase que está en curso** o
- * **la que viene a continuación** (spec 043 · asistencia manual).
+ * Verifica si un horario de clase está **en curso** o comparte la hora de inicio
+ * de **la próxima clase** (spec 043 · asistencia manual).
  *
  * A diferencia de `ventanaAsistencia` (que exige estar 15 min antes /
  * 30 min después del inicio), esta regla es la del kiosko en cuanto a
@@ -757,8 +766,8 @@ const infoAlumnoData = async ( data : InfoAlumnoInputs )
  * @param data.dia - Día de la semana en texto.
  * @param data.id_horario_clase - Id del horario a validar.
  *
- * @returns {Promise<TipadoData<number>>} `HORARIO_EXISTE` si es una de las
- *   dos clases permitidas; `HORARIO_NO_EXISTE` si no.
+ * @returns {Promise<TipadoData<number>>} `HORARIO_EXISTE` si el horario está
+ *   en curso o comparte la próxima hora; `HORARIO_NO_EXISTE` si no.
  */
 const horarioEnCursoOProxima = async( data : HorarioManualInputs )
 : Promise<TipadoData<number>> =>{
@@ -789,16 +798,14 @@ const horarioEnCursoOProxima = async( data : HorarioManualInputs )
                                 OR
                                 (
                                     CAST(hc.hora_inicio AS TIME) > CAST(NOW() AS TIME)
-                                    AND hc.id = (
-                                        SELECT h2.id
+                                    AND CAST(hc.hora_inicio AS TIME) = (
+                                        SELECT MIN(CAST(h2.hora_inicio AS TIME))
                                         FROM ${tablaHorarios} h2
                                         WHERE h2.id_escuela = ?
                                         AND h2.estado = ?
                                         AND h2.vigente = 1
                                         AND h2.dia_semana = ?
                                         AND CAST(h2.hora_inicio AS TIME) > CAST(NOW() AS TIME)
-                                        ORDER BY CAST(h2.hora_inicio AS TIME) ASC
-                                        LIMIT 1
                                     )
                                 )
                             )

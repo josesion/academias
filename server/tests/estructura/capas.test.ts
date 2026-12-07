@@ -695,35 +695,6 @@ function cuerpoDeFuncion(
     return cuerpoDeFuncion(declaracion, declaradas);
 }
 
-/** Indica si el cuerpo devuelve un objeto con `code: "ERROR_SERVIDOR"`. */
-function tieneRespaldoErrorServidor(cuerpo: ts.Block): boolean {
-    let encontrado = false;
-
-    const visitar = (nodo: ts.Node): void => {
-        if (encontrado) {
-            return;
-        }
-
-        if (
-            ts.isReturnStatement(nodo) &&
-            nodo.expression &&
-            ts.isObjectLiteralExpression(nodo.expression)
-        ) {
-            encontrado = nodo.expression.properties.some(
-                (propiedad) =>
-                    ts.isPropertyAssignment(propiedad) &&
-                    propiedad.name.getText() === "code" &&
-                    propiedad.initializer.getText().includes("ERROR_SERVIDOR"),
-            );
-        }
-
-        ts.forEachChild(nodo, visitar);
-    };
-
-    visitar(cuerpo);
-    return encontrado;
-}
-
 /** Indica si una sentencia termina todos sus caminos con `return` o `throw`. */
 function terminaConRespuesta(sentencia: ts.Statement | undefined): boolean {
     if (!sentencia) {
@@ -749,7 +720,13 @@ function terminaConRespuesta(sentencia: ts.Statement | undefined): boolean {
     return false;
 }
 
-/** Indica si la función termina con el respaldo canónico y este puede alcanzarse. */
+/**
+ * Indica si la función termina con el respaldo `ERROR_SERVIDOR` y si ese
+ * retorno puede alcanzarse.
+ *
+ * El mensaje puede ser dinámico (sirve para saber qué falló); lo que la
+ * estructura exige es `error: true` y `code: "ERROR_SERVIDOR"`.
+ */
 function tieneRespaldoFinalAlcanzable(cuerpo: ts.Block): boolean {
     const ultimaSentencia = cuerpo.statements[cuerpo.statements.length - 1];
 
@@ -778,28 +755,29 @@ function tieneRespaldoFinalAlcanzable(cuerpo: ts.Block): boolean {
     const error = valorPropiedad("error");
     const mensaje = valorPropiedad("message");
     const codigo = valorPropiedad("code");
-    const respaldoCanonico =
+    const respaldo =
         error?.getText() === "true" &&
-        mensaje &&
-        ts.isStringLiteral(mensaje) &&
-        mensaje.text === "Error en el servidor , intentar nuevamente." &&
-        codigo &&
+        Boolean(mensaje) &&
+        codigo !== undefined &&
         ts.isStringLiteral(codigo) &&
         codigo.text === "ERROR_SERVIDOR";
 
     const sentenciasAnteriores = cuerpo.statements.slice(0, -1);
     const respuestaAnteriorIncondicional = sentenciasAnteriores.some(terminaConRespuesta);
 
-    return Boolean(respaldoCanonico && !respuestaAnteriorIncondicional);
+    return Boolean(respaldo && !respuestaAnteriorIncondicional);
 }
 
-/** Regla específica de caja: el respaldo canónico debe ser el último retorno alcanzable. */
-const REGLA_RESPALDO_FINAL_CAJA: Regla = {
+/**
+ * Regla: toda función expuesta en `method` termina con el respaldo
+ * `ERROR_SERVIDOR` y ese retorno es alcanzable.
+ *
+ * Es el detector de los errores no contemplados: si data/API devuelve un
+ * `code` que ningún `if` manejó, la función no puede devolver `undefined` ni
+ * un éxito falso; tiene que caer en el respaldo y hacerse visible como 500.
+ */
+const REGLA_RESPALDO_FINAL_SERVICIO: Regla = {
     validar: (archivo) => {
-        if (path.basename(archivo).toLowerCase() !== "caja.servicio.ts") {
-            return [];
-        }
-
         const codigo = leerSrc(archivo);
         const sourceFile = ts.createSourceFile(
             archivo,
@@ -837,70 +815,11 @@ const REGLA_RESPALDO_FINAL_CAJA: Regla = {
 
             problemas.push({
                 linea: line + 1,
-                titulo: `La función \`${nombre}\` no termina con un respaldo canónico alcanzable.`,
+                titulo: `La función \`${nombre}\` no termina con el respaldo \`ERROR_SERVIDOR\` alcanzable.`,
                 motivo:
-                    "El error genérico debe ser el último retorno posible: no puede haber un retorno incondicional anterior ni un objeto con otro mensaje o código.",
+                    "Si la data o la API externa devuelve un `code` que ningún `if` contempló, el servicio tiene que terminar en un error visible (`ERROR_SERVIDOR`) y no devolver `undefined` ni un éxito falso. El mensaje puede ser dinámico para saber qué pasó; el `code` debe ser `ERROR_SERVIDOR`.",
                 solucion:
-                    'Dejá los errores de negocio al principio, el éxito después y al final: `return { error: true, message: "Error en el servidor , intentar nuevamente.", code: "ERROR_SERVIDOR" };`.',
-                codigo: (lineas[line] ?? "").trim(),
-            });
-        }
-
-        return problemas;
-    },
-};
-
-/**
- * Regla: toda función que expone `method` en un servicio termina con el
- * respaldo `ERROR_SERVIDOR`.
- *
- * Es el último `return` de la función: si ninguna validación previa respondió,
- * el controlador recibe un `TipadoData` de error en lugar de `undefined`.
- */
-const REGLA_RESPALDO_ERROR_SERVIDOR: Regla = {
-    validar: (archivo) => {
-        const codigo = leerSrc(archivo);
-        const sourceFile = ts.createSourceFile(
-            archivo,
-            codigo,
-            ts.ScriptTarget.Latest,
-            true,
-        );
-        const declaradas = declaracionesDelArchivo(sourceFile);
-        const method = declaradas.get("method");
-
-        if (!method || !ts.isObjectLiteralExpression(method)) {
-            return [];
-        }
-
-        const lineas = codigo.split(/\r?\n/);
-        const problemas: Problema[] = [];
-
-        for (const propiedad of method.properties) {
-            if (!ts.isPropertyAssignment(propiedad)) {
-                continue;
-            }
-
-            const cuerpo = cuerpoDeFuncion(propiedad.initializer, declaradas);
-            if (!cuerpo || tieneRespaldoErrorServidor(cuerpo)) {
-                continue;
-            }
-
-            const nombre = propiedad.name.getText(sourceFile);
-            const declaracion = ts.isIdentifier(propiedad.initializer)
-                ? declaradas.get(propiedad.initializer.text)
-                : undefined;
-            const { line } = sourceFile.getLineAndCharacterOfPosition(
-                (declaracion ?? propiedad.initializer).getStart(sourceFile),
-            );
-
-            problemas.push({
-                linea: line + 1,
-                titulo: `La función \`${nombre}\` no incluye el respaldo \`ERROR_SERVIDOR\`.`,
-                motivo:
-                    "Todo servicio registrado en `method` termina con un retorno de respaldo: si ninguna validación respondió, el controlador recibe `TipadoData` y nunca `undefined`.",
-                solucion:
-                    'Agregá al final de la función: `return { error: true, message: "Error en el servidor , intentar nuevamente.", code: "ERROR_SERVIDOR" };`.',
+                    'Dejá los errores de negocio al principio, el éxito dentro de un `if` y, como última sentencia, el respaldo: `return { error: true, message: "Error en el servidor: <detalle>", code: "ERROR_SERVIDOR" };`. No dejes código después ni un retorno incondicional antes.',
                 codigo: (lineas[line] ?? "").trim(),
             });
         }
@@ -961,8 +880,7 @@ const REGLAS_SERVICIO: Regla[] = [
         solucion:
             "Movés la consulta a `data/` y llamala desde el servicio.",
     }),
-    REGLA_RESPALDO_ERROR_SERVIDOR,
-    REGLA_RESPALDO_FINAL_CAJA,
+    REGLA_RESPALDO_FINAL_SERVICIO,
 ];
 
 const REGLAS_DATA: Regla[] = [

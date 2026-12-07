@@ -14,7 +14,7 @@ import { FlayerDataResult  } from "../data/flayer.data";
 import { AlumnoTutorRow } from "../data/metricas.alumnos.data";
 
 export interface  RespuestaMetricasAlumnos {
-     /** Escuelas del alumno con los datos de su inscripción activa (plan, vencimiento y % de clases) y el logo. */
+     /** Escuelas del alumno con rubro, logo y portada, además de los datos de su inscripción activa. */
      escuelas : EscuelaAlumnoRow[] | null | undefined ,
      clasesHoy : ClaseHoyRow[] |null | undefined ,
      flayers  : FlayerDataResult[] | null | undefined, // por el momento 
@@ -101,7 +101,7 @@ const misAlumnosServicio = async (
 
 /**
  * Métricas principales del alumno: sus escuelas (con los datos de la
- * inscripción activa: plan, vencimiento, días restantes, % de clases, logo y portada),
+ * inscripción activa: plan, vencimiento, días restantes, % de clases, rubro, logo y portada),
  * las clases de hoy y los flayers.
  *
  * @param {MetricasAlumnosInputs} data - Identidad autenticada y DNI opcional seleccionado.

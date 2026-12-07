@@ -240,3 +240,43 @@ describe("Estructura · compilación de tipos", () => {
         );
     }, 120000);
 });
+
+describe("Asistencia · clases en curso y próximas", () => {
+    const codigo = sinComentarios(leerSrc("data/asistencia.data.ts"));
+
+    it("limita las próximas clases a la hora futura más cercana", () => {
+        const inicio = codigo.indexOf("const clase_proxima_clase");
+        const fin = codigo.indexOf("const infoAlumnoData", inicio);
+        const consulta = codigo.slice(inicio, fin);
+
+        expect(consulta).toMatch(
+            /CAST\s*\(\s*hc\.hora_inicio\s+AS\s+TIME\s*\)\s*=\s*\(\s*SELECT\s+MIN\s*\(/i,
+        );
+        expect(consulta).toMatch(
+            /MIN\s*\(\s*CAST\s*\(\s*h2\.hora_inicio\s+AS\s+TIME\s*\)\s*\)/i,
+        );
+        expect(consulta).toMatch(/h2\.id_escuela\s*=\s*\?/i);
+        expect(consulta).toMatch(/h2\.estado\s*=\s*\?/i);
+        expect(consulta).toMatch(/h2\.vigente\s*=\s*1/i);
+        expect(consulta).toMatch(/h2\.dia_semana\s*=\s*\?/i);
+        expect(consulta).toMatch(/h2\.hora_inicio[\s\S]*?>\s*CAST\(NOW\(\) AS TIME\)/i);
+    });
+
+    it("acepta todas las salas que comparten la próxima hora", () => {
+        const inicio = codigo.indexOf("const horarioEnCursoOProxima");
+        const fin = codigo.indexOf("const buscarAlumnoData", inicio);
+        const validacion = codigo.slice(inicio, fin);
+
+        expect(validacion).toMatch(
+            /CAST\s*\(\s*hc\.hora_inicio\s+AS\s+TIME\s*\)\s*=\s*\(\s*SELECT\s+MIN\s*\(/i,
+        );
+        expect(validacion).toMatch(
+            /MIN\s*\(\s*CAST\s*\(\s*h2\.hora_inicio\s+AS\s+TIME\s*\)\s*\)/i,
+        );
+        expect(validacion).toMatch(/h2\.id_escuela\s*=\s*\?/i);
+        expect(validacion).toMatch(/h2\.estado\s*=\s*\?/i);
+        expect(validacion).toMatch(/h2\.vigente\s*=\s*1/i);
+        expect(validacion).toMatch(/h2\.dia_semana\s*=\s*\?/i);
+        expect(validacion).toMatch(/h2\.hora_inicio[\s\S]*?>\s*CAST\(NOW\(\) AS TIME\)/i);
+    });
+});

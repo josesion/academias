@@ -115,6 +115,7 @@ Al corregir el archivo, su test pasa solo: **no hay que tocar los tests**.
 - Importa `../data/`.
 - Exporta `method` con `tryCatchDatos`.
 - Sin Express, sin `../bd`, sin hooks y sin queries propias.
+- Cada función de `method` termina con el respaldo `ERROR_SERVIDOR` **alcanzable**: último `return`, con `error: true` y `code: "ERROR_SERVIDOR"`, y sin un retorno incondicional antes. El `message` es libre (dinámico, para saber qué falló); el `code` es obligatorio. Así, un `code` que ningún `if` contempló cae en el respaldo y se ve como 500 en vez de devolver `undefined` o un éxito falso.
 
 **Data** (`src/data/*.ts`)
 - Importa `../hooks/`.
@@ -127,11 +128,28 @@ Al corregir el archivo, su test pasa solo: **no hay que tocar los tests**.
 ## Estado actual
 
 ```
-Tests: 16 failed, 168 passed, 184 total
+Tests: 26 failed, 155 passed, 181 total
 ```
 
-Los rojos son desviaciones reales del código, no fallos de la suite. Las 9 capas
-de `Servicio/` ya cumplen la regla del respaldo `ERROR_SERVIDOR` (02/12/2026):
+Los rojos son desviaciones reales del código, no fallos de la suite. La regla
+del respaldo `ERROR_SERVIDOR` se aplica a **todos** los `src/Servicio/*.ts`
+(antes solo a `caja.servicio.ts`); con el código actual falla en 22 funciones
+de 10 archivos:
+
+| Archivo | Problema |
+|---|---|
+| `src/Servicio/alumnos.servicios.ts` | `modAlumno` no tiene el respaldo final alcanzable |
+| `src/Servicio/asistencia.servicio.ts` | `asistencia`, `asistenciaManual`, `asistenciaQR`, `fechaAsistencia`, `infoAlumno`, `buscarAlumno` |
+| `src/Servicio/flayer.servicio.ts` | `getFlayerEscuela` |
+| `src/Servicio/inscripciones.dashboard.servicio.ts` | `inscripcionesDashboardServicio` |
+| `src/Servicio/inscripciones.servicios.ts` | `listadoInscripciones` |
+| `src/Servicio/metricas.servicio.ts` | `asistenciaClases` |
+| `src/Servicio/plantillas.servicios.ts` | `altaPlantilla`, `bajaPlantilla`, `agregarAlumnosPlantilla`, `quitarAlumnoPlantilla` |
+| `src/Servicio/registro.gratuito.servicio.ts` | `disponibilidadUsuario` |
+| `src/Servicio/rutas.protegidas.servicios.ts` | `verificarSesion` |
+| `src/Servicio/usuario.servicio.ts` | `obtenerEscuelaPerfil`, `actualizarLogoEscuela`, `actualizarPortadaEscuela`, `quitarLogoEscuela`, `modificarDatosEscuelaPerfil` |
+
+El resto de los rojos son las desviaciones ya documentadas:
 
 | Archivo | Problema |
 |---|---|

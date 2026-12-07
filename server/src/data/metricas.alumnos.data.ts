@@ -7,6 +7,8 @@ import { TipadoData } from "../tipados/tipado.data";
 
 export interface EscuelaAlumnoRow {
   id_escuela: number;
+  /** Rubro de la escuela para elegir su portada predeterminada. */
+  rubro: string | null;
   razon_social: string;
   direccion: string;
   celular: string; 
@@ -144,7 +146,7 @@ const verificarAlumnoPertenece = async (
 /**
  * Devuelve las escuelas en las que el alumno está anotado, con los datos de
  * su inscripción ACTIVA (`estado = 'activos'`): plan, vencimiento, días que
- * faltan y porcentaje de clases consumidas, más el logo y la portada.
+ * faltan y porcentaje de clases consumidas, más el rubro, el logo y la portada.
  *
  * - La inscripción activa se resuelve con `ROW_NUMBER() OVER (PARTITION BY
  *   id_escuela ORDER BY fecha_inicio DESC)`: si el alumno tuviera más de una
@@ -167,6 +169,7 @@ const obtenerEscuelasPorAlumno = async ( dni_alumno : number)
 
     const sql : string = `SELECT 
                                 e.id_escuela,
+                                e.rubro,
                                 e.razon_social,
                                 e.direccion,
                                 e.celular,
