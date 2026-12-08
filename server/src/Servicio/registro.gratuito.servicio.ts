@@ -3,7 +3,14 @@ import { method as dataRegistro } from "../data/registro.gratuito.data";
 import { registroGratuitoSchema, RegistroGratuitoInputs } from "../squemas/registro.gratuito";
 import { TipadoData } from "../tipados/tipado.data";
 import bcrypt from "bcryptjs";
-import { enviarCorreo, generarPlantillaBienvenida, generarTextoBienvenida } from "../utils/emailService";
+import {
+    enviarCorreo,
+    enviarCorreoEnBackground,
+    generarPlantillaAvisoRegistroGratuito,
+    generarPlantillaBienvenida,
+    generarTextoAvisoRegistroGratuito,
+    generarTextoBienvenida
+} from "../utils/emailService";
 import { RegistroGratuitoResult } from "../data/registro.gratuito.data";
 import { GuardarImagenSchema, ImagenFlayerInputs } from "../squemas/flayer";
 import { subirImagenR2, eliminarImagenR2 } from "../utils/subirImagen";
@@ -152,7 +159,29 @@ const registroGratuito = async (
         public_id_portada: portadaKey,
     });
     if (resRegistro.code === "REGISTRO_GRATUITO_OK" && resRegistro.data) {
-        await dataRegistro.crearSuscripcionGratuita(resRegistro.data.id_escuela, resPlan.data.id_plan);
+        const resSuscripcion = await dataRegistro.crearSuscripcionGratuita(resRegistro.data.id_escuela, resPlan.data.id_plan);
+
+        const correoAdmin = process.env.CORREO_ADMIN?.trim();
+        if (resSuscripcion.code === "SUSCRIPCION_CREADA" && correoAdmin) {
+            const datosAviso = {
+                razon_social: inputs.razon_social,
+                nombre_propietario: inputs.nombre_propietario,
+                apellido_propietario: inputs.apellido_propietario,
+                dni_propietario: inputs.dni_propietario,
+                direccion: inputs.direccion,
+                celular: inputs.celular,
+                correo: inputs.correo,
+                rubro: inputs.rubro,
+                usuario: inputs.usuario
+            };
+
+            enviarCorreoEnBackground({
+                to: correoAdmin,
+                subject: "Nueva inscripción gratuita - Prueba de 30 días",
+                html: generarPlantillaAvisoRegistroGratuito(datosAviso),
+                text: generarTextoAvisoRegistroGratuito(datosAviso)
+            }, "Nueva inscripción gratuita");
+        }
 
         try {
             const html = generarPlantillaBienvenida(inputs.nombre_propietario + " " + inputs.apellido_propietario, inputs.usuario, contrasenaAleatoria, inputs.razon_social);

@@ -292,6 +292,57 @@ export const generarTextoBienvenida = (
     return lineas.filter(linea => linea !== null).join('\n');
 };
 
+type DatosAvisoRegistroGratuito = {
+    razon_social: string;
+    nombre_propietario: string;
+    apellido_propietario: string;
+    dni_propietario: number;
+    direccion: string;
+    celular: string;
+    correo: string;
+    rubro: string;
+    usuario: string;
+};
+
+/** Genera el correo HTML de seguimiento para una nueva prueba gratuita. */
+export const generarPlantillaAvisoRegistroGratuito = (datos: DatosAvisoRegistroGratuito): string => `<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nueva inscripción gratuita</title>
+</head>
+<body style="margin: 0; padding: 20px; background-color: #F3F4F6; font-family: Arial, sans-serif; color: #333;">
+    <div style="max-width: 600px; margin: 0 auto; padding: 24px; background-color: #FFFFFF; border: 1px solid #eaeaea; border-radius: 8px;">
+        <h2 style="color: #4F46E5; margin-top: 0;">Nueva inscripción gratuita</h2>
+        <p>Se registró una nueva academia para una prueba gratuita de 30 días.</p>
+        <p><b>Razón social:</b> ${escaparHtml(datos.razon_social)}</p>
+        <p><b>Propietario:</b> ${escaparHtml(datos.nombre_propietario)} ${escaparHtml(datos.apellido_propietario)}</p>
+        <p><b>DNI:</b> ${escaparHtml(String(datos.dni_propietario))}</p>
+        <p><b>Domicilio:</b> ${escaparHtml(datos.direccion)}</p>
+        <p><b>Celular:</b> ${escaparHtml(datos.celular)}</p>
+        <p><b>Correo:</b> ${escaparHtml(datos.correo)}</p>
+        <p><b>Rubro:</b> ${escaparHtml(datos.rubro)}</p>
+        <p><b>Usuario:</b> ${escaparHtml(datos.usuario)}</p>
+    </div>
+</body>
+</html>`;
+
+/** Genera la versión en texto plano del aviso de una nueva prueba gratuita. */
+export const generarTextoAvisoRegistroGratuito = (datos: DatosAvisoRegistroGratuito): string => [
+    'Nueva inscripción gratuita',
+    'Se registró una nueva academia para una prueba gratuita de 30 días.',
+    '',
+    `Razón social: ${datos.razon_social}`,
+    `Propietario: ${datos.nombre_propietario} ${datos.apellido_propietario}`,
+    `DNI: ${datos.dni_propietario}`,
+    `Domicilio: ${datos.direccion}`,
+    `Celular: ${datos.celular}`,
+    `Correo: ${datos.correo}`,
+    `Rubro: ${datos.rubro}`,
+    `Usuario: ${datos.usuario}`
+].join('\n');
+
 /** Genera el correo de acceso para un tutor cuando se crea una cuenta nueva. */
 export const generarPlantillaBienvenidaTutor = (
     nombreTutor: string,
