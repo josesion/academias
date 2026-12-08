@@ -12,6 +12,9 @@ import "./perfilusuario.css";
 const FORMATOS_PORTADA = ["image/jpeg", "image/png", "image/webp"];
 const TAMANO_MAXIMO_PORTADA = 2 * 1024 * 1024;
 
+type SeccionPerfil = "escuela" | "identidad" | "personales";
+
+/** Página de configuración del perfil y de la escuela del usuario. */
 export const PerfilUsuarioPage = () => {
   const {
     state,
@@ -32,6 +35,13 @@ export const PerfilUsuarioPage = () => {
     exito,
     datos,
   } = state;
+
+  const [seccionAbierta, setSeccionAbierta] = useState<SeccionPerfil | null>("personales");
+
+  /** Alterna el panel abierto sin desmontar los formularios ni sus estados. */
+  const alternarSeccion = (seccion: SeccionPerfil) => {
+    setSeccionAbierta((actual) => actual === seccion ? null : seccion);
+  };
 
   // Carga global inicial (GET)
   if (carga.inicial) {
@@ -72,40 +82,103 @@ export const PerfilUsuarioPage = () => {
         <div className="perfil_encabezado_titulos">
           <span className="perfil_encabezado_etiqueta">Configuración</span>
           <h1>Mi Perfil</h1>
-          <p>Actualiza tus datos personales y credenciales de acceso.</p>
+          <p>Actualiza los datos de tu escuela, tu información personal y tus credenciales de acceso.</p>
         </div>
       </header>
 
-      {/* Datos de mi escuela: solo para rol `usuario` (spec 051).
-          Los alumnos y administradores no ven esta sección. */}
-      {datos?.rol === "usuario" && <FormularioDatosEscuela />}
-
-      {/* Sección propia del logo, solo para rol `usuario` (spec 051).
-          Los alumnos y administradores no ven esta sección. */}
       {datos?.rol === "usuario" && (
-        <LogoEscuelaPerfil
-          rol={(datos?.rol as "usuario" | "administrador" | "alumno") ?? "usuario"}
-        />
+        <>
+          <section className="perfil_acordeon">
+            <h2 className="perfil_acordeon_encabezado">
+              <button
+                id="perfil_acordeon_escuela_titulo"
+                className="perfil_acordeon_boton"
+                type="button"
+                aria-expanded={seccionAbierta === "escuela"}
+                aria-controls="perfil_acordeon_escuela_panel"
+                onClick={() => alternarSeccion("escuela")}
+              >
+                <span>Datos de la escuela</span>
+                <span className="perfil_acordeon_flecha" aria-hidden="true" />
+              </button>
+            </h2>
+            <div
+              id="perfil_acordeon_escuela_panel"
+              className="perfil_acordeon_panel"
+              role="region"
+              aria-labelledby="perfil_acordeon_escuela_titulo"
+              hidden={seccionAbierta !== "escuela"}
+            >
+              <FormularioDatosEscuela />
+            </div>
+          </section>
+
+          <section className="perfil_acordeon">
+            <h2 className="perfil_acordeon_encabezado">
+              <button
+                id="perfil_acordeon_identidad_titulo"
+                className="perfil_acordeon_boton"
+                type="button"
+                aria-expanded={seccionAbierta === "identidad"}
+                aria-controls="perfil_acordeon_identidad_panel"
+                onClick={() => alternarSeccion("identidad")}
+              >
+                <span>Logo y portada de la escuela</span>
+                <span className="perfil_acordeon_flecha" aria-hidden="true" />
+              </button>
+            </h2>
+            <div
+              id="perfil_acordeon_identidad_panel"
+              className="perfil_acordeon_panel"
+              role="region"
+              aria-labelledby="perfil_acordeon_identidad_titulo"
+              hidden={seccionAbierta !== "identidad"}
+            >
+              <LogoEscuelaPerfil rol="usuario" />
+              <EditorPortadaEscuela />
+            </div>
+          </section>
+        </>
       )}
 
-      {datos?.rol === "usuario" && <EditorPortadaEscuela />}
-
-      {/* Formulario delegado a componente reutilizable */}
-      <FormularioInfoUsuario
-        rol={(datos?.rol as "usuario" | "administrador" | "alumno") ?? "usuario"}
-        carga={carga}
-        error={error}
-        exito={exito}
-        edicionUsuarioHabilitada={state.edicionUsuarioHabilitada}
-        handleCambiarEdicionUsuario={handleCambiarEdicionUsuario}
-        handleChange={handleChange}
-        guardarPerfil={guardarPerfil}
-        limpiarExito={limpiarExito}
-        onCancelar={() => navigate(-1)}
-        getValor={getValor}
-        tieneError={tieneError}
-        getError={getError}
-      />
+      <section className="perfil_acordeon">
+        <h2 className="perfil_acordeon_encabezado">
+          <button
+            id="perfil_acordeon_personales_titulo"
+            className="perfil_acordeon_boton"
+            type="button"
+            aria-expanded={seccionAbierta === "personales"}
+            aria-controls="perfil_acordeon_personales_panel"
+            onClick={() => alternarSeccion("personales")}
+          >
+            <span>Datos personales</span>
+            <span className="perfil_acordeon_flecha" aria-hidden="true" />
+          </button>
+        </h2>
+        <div
+          id="perfil_acordeon_personales_panel"
+          className="perfil_acordeon_panel"
+          role="region"
+          aria-labelledby="perfil_acordeon_personales_titulo"
+          hidden={seccionAbierta !== "personales"}
+        >
+          <FormularioInfoUsuario
+            rol={(datos?.rol as "usuario" | "administrador" | "alumno") ?? "usuario"}
+            carga={carga}
+            error={error}
+            exito={exito}
+            edicionUsuarioHabilitada={state.edicionUsuarioHabilitada}
+            handleCambiarEdicionUsuario={handleCambiarEdicionUsuario}
+            handleChange={handleChange}
+            guardarPerfil={guardarPerfil}
+            limpiarExito={limpiarExito}
+            onCancelar={() => navigate(-1)}
+            getValor={getValor}
+            tieneError={tieneError}
+            getError={getError}
+          />
+        </div>
+      </section>
     </div>
   );
 };

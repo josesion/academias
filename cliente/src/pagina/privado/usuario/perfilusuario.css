@@ -110,6 +110,79 @@
   color: var(--texto-secundario);
 }
 
+/* ---------- Acordeones del perfil ---------- */
+
+.perfil_acordeon {
+  background: var(--fondo-secundario);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-lg);
+  box-shadow: var(--sombra-sm);
+}
+
+.perfil_acordeon_encabezado {
+  margin: 0;
+}
+
+.perfil_acordeon_boton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: var(--altura-control);
+  padding: 16px 18px;
+  border: 0;
+  border-radius: var(--radio-lg);
+  background: transparent;
+  color: var(--texto-principal);
+  font-family: var(--fuente-titulos);
+  font-size: var(--texto-lg);
+  font-weight: var(--peso-semi-negrita);
+  text-align: left;
+  cursor: pointer;
+  transition: var(--transicion);
+}
+
+.perfil_acordeon_boton[aria-expanded="true"] {
+  border-radius: var(--radio-lg) var(--radio-lg) 0 0;
+}
+
+.perfil_acordeon_boton:hover {
+  background: var(--fondo-hover);
+}
+
+.perfil_acordeon_boton:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.perfil_acordeon_flecha {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 160ms var(--ease-ui);
+}
+
+.perfil_acordeon_boton[aria-expanded="true"] .perfil_acordeon_flecha {
+  transform: rotate(225deg);
+}
+
+.perfil_acordeon_panel {
+  display: grid;
+  gap: 20px;
+  padding: 18px;
+  border-top: 1px solid var(--borde);
+}
+
+.perfil_acordeon_panel[hidden] {
+  display: none;
+}
+
 /* ---------- Edición independiente de portada ---------- */
 
 .perfil_portada_seccion {
@@ -296,6 +369,14 @@
 
   .perfil_portada_seccion {
     padding: 18px;
+  }
+
+  .perfil_acordeon_boton {
+    padding: 14px 16px;
+  }
+
+  .perfil_acordeon_panel {
+    padding: 16px;
   }
 
   /* El botón de la alerta ocupa todo el ancho: más fácil de tocar */
