@@ -1,8 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 
-import { Logo } from "../Logo/logo";
-import { HiChevronDown, HiChevronUp } from "react-icons/hi";
+import { HiMenu, HiX } from "react-icons/hi";
 
 import { useMenuNav } from "../../hooks/navegacion";
 
@@ -17,6 +16,7 @@ import "./menuNav.css";
 /** `id` de la lista del menú: lo anuncia el `aria-controls` del botón de móvil. */
 const ID_LISTA_MENU = "menu_nav_lista_principal";
 
+/** Renderiza la navegación principal y adapta el panel lateral a pantallas móviles. */
 export const MenuNav = () => {
   const {
     autenticado,
@@ -34,6 +34,7 @@ export const MenuNav = () => {
   } = useMenuNav();
 
   const navRef = useRef<HTMLElement>(null);
+  const btnMenuRef = useRef<HTMLButtonElement>(null);
 
   // Ruta actual: avisa el cambio de página para cerrar el menú (spec 018) y es
   // lo que marca cuál ítem está activo.
@@ -44,7 +45,7 @@ export const MenuNav = () => {
       rol: rol?.rol,
       usuario: rol?.rol ? rol.usuario : null,
     });
-  }, [rol]);
+  }, [rol, setDataVisualMenu]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -77,7 +78,26 @@ export const MenuNav = () => {
   useEffect(() => {
     setSeccionAbierta(null);
     setMenuMobileAbierto(false);
-  }, [rutaActual]);
+  }, [rutaActual, setMenuMobileAbierto, setSeccionAbierta]);
+
+  useEffect(() => {
+    if (!menuMobileAbierto) return;
+
+    navRef.current
+      ?.querySelector<HTMLElement>(`#${ID_LISTA_MENU} a[href], #${ID_LISTA_MENU} button`)
+      ?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+
+      setSeccionAbierta(null);
+      setMenuMobileAbierto(false);
+      btnMenuRef.current?.focus();
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [menuMobileAbierto, setMenuMobileAbierto, setSeccionAbierta]);
 
   // Sin sesión no se pinta NADA del usuario logueado (red de seguridad:
   // aunque `rol` quedara con datos viejos, la barra muestra solo "visita")
@@ -88,16 +108,36 @@ export const MenuNav = () => {
   return (
     <nav className="menu_nav" ref={navRef} aria-label="Navegación principal">
       <div className="app-name-container">
-        <Logo size={60} />
-        <div className="app-user-info">
-          <span className="app-user-label">
-            {!sinSesion && dataVisualMenu.usuario ? "Usuario" : ""}
-          </span>
-          <span className="app-user-name">
-            {sinSesion ? "" : (dataVisualMenu.usuario ?? "")}
-          </span>
+        <div className="menu_nav_logo_contenedor">
+          <img
+            className="menu_nav_logo"
+            src="/logo_empresa.png"
+            alt="ELPHIS"
+            width={160}
+            height={96}
+            loading="eager"
+          />
         </div>
+        {!sinSesion && dataVisualMenu.usuario && (
+          <div className="app-user-info">
+            <span className="app-user-label">Usuario</span>
+            <span className="app-user-name">{dataVisualMenu.usuario}</span>
+          </div>
+        )}
       </div>
+
+      {menuMobileAbierto && (
+        <button
+          className="menu_nav_overlay"
+          type="button"
+          aria-label="Cerrar el menú"
+          tabIndex={-1}
+          onClick={() => {
+            cerrarMenu();
+            btnMenuRef.current?.focus();
+          }}
+        />
+      )}
 
       <ul
         className={`menu_nav_lista ${menuMobileAbierto ? "abierto" : "menu"}`}
@@ -141,15 +181,17 @@ export const MenuNav = () => {
           no tendría nombre accesible (spec 014) */}
       <button
         className="btn_menu"
+        type="button"
+        ref={btnMenuRef}
         onClick={alternarMenuMobile}
         aria-expanded={menuMobileAbierto}
         aria-controls={ID_LISTA_MENU}
         aria-label={menuMobileAbierto ? "Cerrar el menú" : "Abrir el menú"}
       >
         {menuMobileAbierto ? (
-          <HiChevronUp size={25} />
+          <HiX size={25} />
         ) : (
-          <HiChevronDown size={25} />
+          <HiMenu size={25} />
         )}
       </button>
     </nav>

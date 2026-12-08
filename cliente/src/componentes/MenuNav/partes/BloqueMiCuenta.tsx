@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { ImExit } from "react-icons/im";
 import { MenuUsuario } from "../../Logout/Logout";
 import { useNavigate } from "react-router-dom";
@@ -31,6 +32,7 @@ export const BloqueMiCuenta = ({
 }: Props) => {
   const navigate = useNavigate();
   const idPanel = "menu_usuario_cliente";
+  const botonMiCuentaRef = useRef<HTMLButtonElement>(null);
 
   const irAPerfil = () => {
     navigate("/user_perfil");
@@ -42,6 +44,7 @@ export const BloqueMiCuenta = ({
         <button
           type="button"
           className="menu_control"
+          ref={botonMiCuentaRef}
           onClick={() => alternar("salir")}
           aria-expanded={abierto}
           aria-controls={idPanel}
@@ -54,6 +57,7 @@ export const BloqueMiCuenta = ({
       {abierto && (
         <MenuUsuario
           id={idPanel}
+          ancla={botonMiCuentaRef.current}
           usuario={usuario}
           onCerrar={cerrar}
           onLogout={onLogout}

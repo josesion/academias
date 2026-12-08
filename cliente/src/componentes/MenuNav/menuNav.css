@@ -8,23 +8,28 @@
 
 .menu_nav{
 
-    position:sticky;
+    --ancho-menu: var(--ancho-menu-lateral);
+
+    position:relative;
     top:0;
     z-index:1000;
 
     display:flex;
-    justify-content:space-between;
-    align-items:center;
+    flex:0 0 var(--ancho-menu);
+    flex-direction:column;
+    align-items:stretch;
+    justify-content:flex-start;
 
-    width:100%;
+    width:var(--ancho-menu);
+    height:100dvh;
+    box-sizing:border-box;
+    overflow:hidden;
 
-    padding:10px 24px;
+    padding:24px 12px;
 
     background:var(--fondo-nav);
 
-    border-bottom:1px solid color-mix(in srgb, var(--texto-nav) 22%, transparent);
-
-    box-shadow:var(--sombra-sm);
+    border-left:1px solid var(--borde);
 
 }
 
@@ -62,28 +67,45 @@
 
 .app-name-container {
     display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding: 0 4px;
+    border-bottom: 1px solid var(--borde);
+}
+
+.menu_nav_logo_contenedor {
+    display: flex;
+    flex: 0 0 auto;
+    align-self: center;
     align-items: center;
-    gap: 12px;
+    justify-content: center;
+    width: var(--ancho-logo-menu);
+    max-width: 100%;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
 }
 
-.app-name-container .logo_contenedor {
-    aspect-ratio: 4 / 1;
-}
-
-.app-name-container .logo_resplandor {
-    display: none;
-}
-
-.app-name-container .logo_imagen {
-    object-fit: cover;
+.menu_nav_logo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    padding-block: 18px 28px;
+    object-fit: contain;
     object-position: center;
-    filter: none;
+    user-select: none;
 }
 
 .app-user-info {
     display: flex;
     flex-direction: column;
     justify-content: center;
+    gap: 2px;
+    padding: 10px 12px;
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-md);
+    background: var(--fondo-superficie);
 }
 
 .app-user-label {
@@ -111,13 +133,18 @@
 
     display:flex;
 
-    align-items:center;
+    flex:1;
+    flex-direction:column;
+    align-items:stretch;
 
-    gap:10px;
+    gap:4px;
+    min-height:0;
+    overflow-y:auto;
+    overscroll-behavior:contain;
 
     margin:0;
 
-    padding:0;
+    padding:16px 0 0;
 
     list-style:none;
 
@@ -131,15 +158,15 @@
 
     display:flex;
 
-    align-items:center;
+    align-items:stretch;
 
-    justify-content:space-between;
+    justify-content:flex-start;
 
-    gap:10px;
+    gap:0;
 
     min-height:var(--altura-control);
 
-    padding:10px 12px;
+    padding:0;
 
     border-radius:var(--radio-sm);
 
@@ -168,6 +195,7 @@
 }
 
 .menu_nav_lista .alinear:focus-visible,
+.menu_control:focus-visible,
 .btn_menu:focus-visible {
     outline: 3px solid var(--texto-nav);
     outline-offset: 2px;
@@ -185,9 +213,13 @@
 
 .menu_nav_lista .activo{
 
-    background:var(--fondo-nav-activo);
+    background:var(--fondo-nav-hover);
 
-    color:var(--texto-nav-activo);
+    color:var(--texto-nav);
+
+    box-shadow:inset -3px 0 0 var(--color-rubro-acento);
+
+    font-weight:var(--peso-semi-negrita);
 
 }
 
@@ -197,19 +229,24 @@
 
 }
 
-/* En el submenu el activo lleva ademas una barra a la izquierda, para que se
+/* En el submenu el activo lleva ademas una barra a la derecha, para que se
    distinga del :hover cuando el puntero esta encima. */
 .submenu .activo{
 
     background:var(--fondo-hover);
 
-    color:var(--color-primario);
+    color:var(--texto-nav);
+
+    box-shadow:inset -2px 0 0 var(--color-rubro-acento);
 
 }
 
 .menu-item{
 
     min-width:0;
+    width:100%;
+    flex-direction:column;
+    align-items:stretch;
 
 }
 
@@ -236,10 +273,15 @@
     flex:1;
 
     min-width:0;
+    min-height:var(--altura-control);
 
     gap:8px;
 
-    padding:0;
+    padding:10px 12px;
+
+    box-sizing:border-box;
+
+    border-radius:var(--radio-sm);
 
     background:none;
 
@@ -289,27 +331,18 @@
 
 .submenu{
 
-    position:absolute;
+    position:static;
 
-    top:calc(100% + 8px);
+    width:100%;
+    min-width:0;
 
-    left:0;
-
-    min-width:240px;
-
-    padding:8px;
+    padding:4px 0 4px 12px;
 
     margin:0;
 
     list-style:none;
 
-    background:var(--fondo-secundario);
-
-    border:1px solid var(--borde);
-
-    border-radius:var(--radio-md);
-
-    box-shadow:var(--sombra-md);
+    background:transparent;
 
 }
 
@@ -321,9 +354,9 @@
 
     gap:10px;
 
-    min-height:var(--altura-control);
+    min-height:0;
 
-    padding:10px 12px;
+    padding:0;
 
     border-radius:var(--radio-sm);
 
@@ -361,9 +394,9 @@
 
     align-items:center;
 
-    width:44px;
+    width:var(--altura-control);
 
-    height:44px;
+    height:var(--altura-control);
 
     cursor:pointer;
 
@@ -377,6 +410,10 @@
 
     transition:var(--transicion);
 
+}
+
+.menu_nav_overlay{
+    display:none;
 }
 
 .btn_menu:hover{
@@ -432,32 +469,89 @@
     .btn_menu{
 
         display:flex;
+        flex-shrink:0;
+        position:relative;
+        z-index:1004;
 
     }
 
     .menu_nav{
 
-        padding:10px 16px;
+        flex:0 0 var(--alto-menu-compacto);
+        flex-direction:row;
+        align-items:center;
+        justify-content:space-between;
+        width:100%;
+        height:var(--alto-menu-compacto);
+        padding:8px 16px;
+        overflow:visible;
+        border-left:0;
+        border-bottom:1px solid var(--borde);
 
+    }
+
+    .app-name-container{
+        flex:1;
+        flex-direction:row;
+        align-items:center;
+        gap:10px;
+        min-width:0;
+        padding:0;
+        border-bottom:0;
+    }
+
+    .menu_nav_logo_contenedor{
+        width:var(--ancho-logo-menu-compacto) !important;
+        max-width:var(--ancho-logo-menu-compacto);
+        aspect-ratio:5 / 3;
+    }
+
+    .menu_nav_logo{
+        padding-block:4px;
+    }
+
+    .app-user-info{
+        min-width:0;
+        gap:0;
+        padding:4px 8px;
+        border:0;
+        background:transparent;
+    }
+
+    .app-user-name{
+        max-width:45vw;
+        overflow:hidden;
+        text-overflow:ellipsis;
+        white-space:nowrap;
+    }
+
+    .menu_nav_overlay{
+        display:block;
+        position:fixed;
+        z-index:1001;
+        inset:var(--alto-menu-compacto) 0 0;
+        border:0;
+        background:var(--overlay-modal-light);
+        cursor:pointer;
     }
 
     .menu_nav_lista{
 
         display:flex;
 
-        flex-direction:column;
+        position:fixed;
+        z-index:1002;
+        top:var(--alto-menu-compacto);
+        bottom:0;
 
-        align-items:stretch;
+        right:0;
+        left:auto;
 
-        position:absolute;
+        width:min(var(--ancho-menu), calc(100vw - var(--ancho-visible-menu-movil)));
+        height:calc(100dvh - var(--alto-menu-compacto));
+        max-height:none;
 
-        top:100%;
-
-        left:0;
-
-        width:100%;
-
-        max-height:calc(100dvh - 90px);
+        flex:initial;
 
         overflow-y:auto;
 
@@ -471,7 +565,7 @@
 
         background:var(--fondo-secundario);
 
-        border-bottom:1px solid var(--borde);
+        border-left:1px solid var(--borde);
 
         box-shadow:var(--sombra-md);
 
@@ -481,7 +575,7 @@
 
         pointer-events:none;
 
-        transform:translateY(-8px);
+        transform:translateX(100%);
 
         transition:
             opacity 180ms var(--ease-ui),
@@ -500,7 +594,7 @@
 
         pointer-events:auto;
 
-        transform:translateY(0);
+        transform:translateX(0);
 
         transition-delay:0s;
 
@@ -512,7 +606,7 @@
 
         min-height:var(--altura-control);
 
-        padding:10px 14px;
+        padding:0;
 
         color:var(--texto-principal);
 
@@ -524,7 +618,8 @@
         color:var(--texto-principal);
     }
 
-    .menu_nav_lista .alinear:focus-visible {
+    .menu_nav_lista .alinear:focus-visible,
+    .menu_control:focus-visible {
         outline-color:var(--color-primario);
     }
 
@@ -544,6 +639,8 @@
 
         min-width:100%;
 
+        padding:8px;
+
         box-shadow:none;
 
         border:1px solid var(--borde);
@@ -554,7 +651,12 @@
 
     .submenu li{
 
-        min-height:var(--altura-control);
+        min-height:0;
+        padding:0;
+
+    }
+
+    .submenu .menu_control{
 
         padding:10px 14px;
 

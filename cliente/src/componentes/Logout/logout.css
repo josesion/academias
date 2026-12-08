@@ -16,10 +16,14 @@
 .menu_usuario_panel {
     position: fixed;
 
-    top: 72px;
-    right: 20px;
+    top: 12px;
+    left: 12px;
 
     width: 300px;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    box-sizing: border-box;
+    overflow-y: auto;
 
     display: flex;
     flex-direction: column;
@@ -239,10 +243,6 @@
 
 @media (max-width: 768px) {
     .menu_usuario_panel {
-        top: 64px;
-        right: 12px;
-        left: 12px;
-        width: auto;
         padding: 18px;
     }
 

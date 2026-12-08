@@ -51,6 +51,11 @@
     --linea-titulo: 1.15;
     --altura-panel-cajas: 750px;
     --altura-control: 44px;
+    --ancho-menu-lateral: 17rem;
+    --alto-menu-compacto: 64px;
+    --ancho-visible-menu-movil: 3rem;
+    --ancho-logo-menu: 10rem;
+    --ancho-logo-menu-compacto: 5rem;
     --espacio-final-barra-clima-qr: 176px;
 
     --radio-sm: 8px;
@@ -223,19 +228,27 @@ body {
 
 .layout_principal {
     display: flex;
-    flex-direction: column;
+    flex-direction: row-reverse;
     height: 100vh;
     height: 100dvh;
+    min-width: 0;
     overflow: hidden;
 }
 
 .contenido_derecha {
     flex: 1;
+    min-width: 0;
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-width: thin;
     scrollbar-color: color-mix(in srgb, var(--color-primario) 30%, transparent) transparent;
+}
+
+@media (max-width: 1180px) {
+    .layout_principal {
+        flex-direction: column;
+    }
 }
 
 /* Chrome */

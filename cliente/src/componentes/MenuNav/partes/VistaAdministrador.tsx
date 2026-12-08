@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { NavLink } from "react-router-dom";
 import { MdOutlineDashboard } from "react-icons/md";
 import { ImExit } from "react-icons/im";
@@ -50,6 +50,7 @@ export const VistaAdministrador = ({
   );
 
   const idMiCuenta = "menu_usuario_admin";
+  const botonMiCuentaRef = useRef<HTMLButtonElement>(null);
 
   return (
     <>
@@ -83,6 +84,7 @@ export const VistaAdministrador = ({
         <button
           type="button"
           className="menu_control"
+          ref={botonMiCuentaRef}
           onClick={() => alternarSeccion("salir")}
           aria-expanded={seccionAbierta === "salir"}
           aria-controls={idMiCuenta}
@@ -95,6 +97,7 @@ export const VistaAdministrador = ({
       {seccionAbierta === "salir" && (
         <MenuUsuario
           id={idMiCuenta}
+          ancla={botonMiCuentaRef.current}
           usuario={usuario}
           onCerrar={cerrar}
           onLogout={onLogout}
