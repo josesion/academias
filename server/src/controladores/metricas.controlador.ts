@@ -74,7 +74,7 @@ const asistenciaClases = async (  req : Request , res : Response  ) =>{
         tipo : req.usuario?.tipo || "basico",
         rubro_escuela : req.usuario?.rubro ?? null,
      };
-     
+   
      await  handleControladores<{ id_escuela : number, tipo: string, rubro_escuela: string | null }, ResultClaseConAsistencia[]>(
         res, data  , servicioMetrica.asistenciaClases ,MAPA_METRICAS_ASISTENCIAS
      ); 

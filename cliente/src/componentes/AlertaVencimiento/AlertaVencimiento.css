@@ -66,6 +66,38 @@
   width: 100%;
 }
 
+.alerta-cerrar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--borde);
+  border-radius: 50%;
+  background: var(--fondo-hover);
+  color: var(--texto-secundario);
+  font: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: var(--transicion);
+}
+
+.alerta-cerrar:hover {
+  border-color: var(--borde-hover);
+  background: var(--fondo-superficie);
+  color: var(--texto-principal);
+}
+
+.alerta-cerrar:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
 /* ---------- MEDIDOR ---------- */
 
 .alerta-medidor {

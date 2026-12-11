@@ -4,6 +4,19 @@ import { createPortal } from "react-dom";
 import { diasHastaVencimiento } from "../../utils/fecha";
 import "./AlertaVencimiento.css";
 
+const CLAVE_ESTADO_ALERTA = "alertaVencimientoEstadoDiario";
+
+/**
+ * Devuelve la fecha local actual con formato YYYY-MM-DD.
+ */
+function obtenerFechaLocalActual(): string {
+  const hoy = new Date();
+  const mes = String(hoy.getMonth() + 1).padStart(2, "0");
+  const dia = String(hoy.getDate()).padStart(2, "0");
+
+  return `${hoy.getFullYear()}-${mes}-${dia}`;
+}
+
 interface AlertaVencimientoProps {
   fechaVencimiento: string | Date | null | undefined;
   carga?: boolean;
@@ -21,20 +34,83 @@ export const AlertaVencimiento: React.FC<AlertaVencimientoProps> = ({
 }) => {
   const [diasRestantes, setDiasRestantes] = useState<number | null>(null);
   const [isVisible, setIsVisible] = useState<boolean>(false); // Inicializar en false para evitar parpadeo al montar
+  const [persistenciaLista, setPersistenciaLista] = useState<boolean>(false);
+  const [cerradaHoy, setCerradaHoy] = useState<boolean>(false);
 
   const tituloId = useId();
   const descId = useId();
 
   useEffect(() => {
+    const fechaHoy = obtenerFechaLocalActual();
+    let cerrada = false;
+
+    try {
+      const estadoSerializado = localStorage.getItem(CLAVE_ESTADO_ALERTA);
+      let estadoGuardado: { fecha?: unknown; cerrada?: unknown } | null = null;
+
+      if (estadoSerializado) {
+        try {
+          estadoGuardado = JSON.parse(estadoSerializado) as {
+            fecha?: unknown;
+            cerrada?: unknown;
+          };
+        } catch {
+          estadoGuardado = null;
+        }
+      }
+
+      if (
+        estadoGuardado &&
+        typeof estadoGuardado.fecha === "string" &&
+        estadoGuardado.fecha === fechaHoy &&
+        typeof estadoGuardado.cerrada === "boolean"
+      ) {
+        cerrada = estadoGuardado.cerrada;
+      } else {
+        localStorage.setItem(
+          CLAVE_ESTADO_ALERTA,
+          JSON.stringify({ fecha: fechaHoy, cerrada: false })
+        );
+      }
+    } catch {
+      // Si el almacenamiento no está disponible, la alerta continúa funcionando en memoria.
+    }
+
+    setCerradaHoy(cerrada);
+    setPersistenciaLista(true);
+  }, []);
+
+  useEffect(() => {
+    if (!persistenciaLista) return;
+    if (cerradaHoy) {
+      setIsVisible(false);
+      return;
+    }
     if (!fechaVencimiento || carga || mensajeError) return;
 
     const dias = diasHastaVencimiento(fechaVencimiento);
 
     setDiasRestantes(dias);
     setIsVisible(dias !== null && dias <= 7);
-  }, [fechaVencimiento, carga, mensajeError]);
+  }, [fechaVencimiento, carga, mensajeError, persistenciaLista, cerradaHoy]);
 
-  if (!isVisible && !carga && !mensajeError) return null;
+  const cerrarAlerta = () => {
+    setCerradaHoy(true);
+    setIsVisible(false);
+
+    try {
+      localStorage.setItem(
+        CLAVE_ESTADO_ALERTA,
+        JSON.stringify({ fecha: obtenerFechaLocalActual(), cerrada: true })
+      );
+    } catch {
+      // El cierre sigue activo en memoria si el almacenamiento no está disponible.
+    }
+
+    onCerrar?.();
+  };
+
+  if (!persistenciaLista || cerradaHoy || (!isVisible && !carga && !mensajeError)) return null;
 
   // Clases dinámicas de urgencia
   let claseUrgencia = "";
@@ -69,6 +145,14 @@ export const AlertaVencimiento: React.FC<AlertaVencimientoProps> = ({
       aria-describedby={descId}
       aria-live={mensajeError || (diasRestantes !== null && diasRestantes <= 3) ? "assertive" : "polite"}
     >
+      <button
+        className="alerta-cerrar"
+        type="button"
+        aria-label="Cerrar alerta de vencimiento"
+        onClick={cerrarAlerta}
+      >
+        <span aria-hidden="true">×</span>
+      </button>
       <div className="alerta-contenido">
         {/* ESTADO DE CARGA (SKELETON) */}
         {carga ? (
@@ -103,7 +187,7 @@ export const AlertaVencimiento: React.FC<AlertaVencimientoProps> = ({
             </p>
             <div className="alerta-acciones">
               {onCerrar && (
-                <button className="alerta-btn-volver" onClick={onCerrar}>
+                <button className="alerta-btn-volver" onClick={cerrarAlerta}>
                   Ocultar aviso
                 </button>
               )}
@@ -162,7 +246,7 @@ export const AlertaVencimiento: React.FC<AlertaVencimientoProps> = ({
               )}
 
               {onCerrar && (
-                <button className="alerta-btn-volver" onClick={onCerrar}>
+                <button className="alerta-btn-volver" onClick={cerrarAlerta}>
                   Continuar por ahora
                 </button>
               )}
