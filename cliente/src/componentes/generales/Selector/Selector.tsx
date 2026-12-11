@@ -16,6 +16,10 @@ interface PropSelector<T> {
   hint?: string;
   /** Label expandido para lectores de pantalla (aria-label) */
   ariaLabel?: string;
+  /** Referencia al input para permitir enfocar el campo desde el formulario. */
+  inputRef?: React.Ref<HTMLInputElement>;
+  /** Mensaje de validación del campo. */
+  error?: string | null;
   /**
    * Pinta un spinner en el borde derecho del campo mientras se cargan los
    * datos (spec 038).
@@ -29,7 +33,11 @@ interface PropSelector<T> {
 
 export const SelectorPlegable = <T,>(parametros: PropSelector<T>) => {
   const hintId = useId();
+  const errorId = `${parametros.input_list}-error`;
   const hintText = parametros.hint ?? `Escribe para filtrar por ${parametros.valueKey.toLowerCase()}...`;
+  const describedBy = [parametros.hint ? hintId : null, parametros.error ? errorId : null]
+    .filter(Boolean)
+    .join(" ") || undefined;
 
   return (
     <div className="caja_contenedor">
@@ -48,14 +56,16 @@ export const SelectorPlegable = <T,>(parametros: PropSelector<T>) => {
         <input
           list={parametros.input_list}
           id={parametros.input_list + "-input"}
+          ref={parametros.inputRef}
           name={parametros.name}
           placeholder={hintText}
           onChange={parametros.onChange}
           type={parametros.tipo}
           value={parametros.value}
-          className="selector_input_cyber"
+          className={`selector_input_cyber${parametros.error ? " selector_input_cyber--error" : ""}`}
           aria-label={parametros.ariaLabel}
-          aria-describedby={hintId}
+          aria-invalid={parametros.error ? true : undefined}
+          aria-describedby={describedBy}
           aria-busy={parametros.cargando || undefined}
           autoComplete="off"
         />
@@ -70,9 +80,15 @@ export const SelectorPlegable = <T,>(parametros: PropSelector<T>) => {
       </div>
 
       {parametros.hint && (
-        <span id={hintId} className="selector_hint" aria-hidden="true">
+        <span id={hintId} className="selector_hint">
           {parametros.hint}
         </span>
+      )}
+
+      {parametros.error && (
+        <p id={errorId} className="selector_error" role="alert">
+          {parametros.error}
+        </p>
       )}
 
       <datalist id={parametros.input_list} className="selector_contenedor">

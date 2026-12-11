@@ -15,9 +15,11 @@ import { RutasProtegidasContext } from "../../contexto/protectRutas";
 import { peticionComunicacion } from "../../utils/canalComunicacion";
 import { fechaHoy, fechaVencimiento } from "../../utils/fecha";
 import { InscripcionReducer, inicialState } from "../../reducers/inscripcionReducer";
+import type { CampoInscripcion } from "../../reducers/inscripcionReducer";
 import { initialStateMetricas, metricasReducer } from "../../reducers/metricasReducer";
-import { cajaReducer, initialState } from "../../reducers/cajaReducers";
 import { useReducer } from "react";
+import { useCajaBase } from "../caja/useCajaBase";
+import { useEntidadesExternasCaja } from "../caja/useEntidadesExternasCaja";
 
 import { InscripcionAlumno } from "./InscripcionAlumno";
 import { InscripcionPlan } from "./InscripcionPlan";
@@ -27,7 +29,7 @@ import { InscripcionMetodoPago } from "./InscripcionMetodoPago";
 import { listadoAlumnos, listadoAlumnoSinPag } from "../../servicio/alumnos.fetch";
 import { listadoPlanesUsuarios, listadoPlaneSinPag } from "../../servicio/planes.usuarios";
 import { incripcion } from "../../servicio/inscripciones.fetch";
-import { registrarMovimientoCaja, obtenerIdCaja } from "../../servicio/caja.fetch";
+import { registrarMovimientoCaja, obtenerIdCaja, abrirCaja, cerrarCaja, listadoTipoCuentas } from "../../servicio/caja.fetch";
 import { buscarInscripcionCategoria } from "../../servicio/categoria.caja.fetch";
 import { listadoCategoriaCaja } from "../../servicio/caja.fetch";
 import { cuentasSesion } from "../../servicio/caja.fetch";
@@ -59,6 +61,9 @@ export const useInscripcionRapida = ({
       listadoAlumnosBusqueda: listadoAlumnoSinPag,
       listadoPlanesBusqueda: listadoPlaneSinPag,
       listadoCategoriaCaja: listadoCategoriaCaja,
+      listadoTipoCuentas: listadoTipoCuentas,
+      abrirCaja: abrirCaja,
+      cerrarCaja: cerrarCaja,
       metodoInscripcion: incripcion,
       registroMovimiento: registrarMovimientoCaja,
       inscripcionCategoriaCaja: buscarInscripcionCategoria,
@@ -81,11 +86,29 @@ export const useInscripcionRapida = ({
     },
   };
 
-  const [_stateMetrica, dispatchMetricas] = useReducer(metricasReducer, initialStateMetricas());
+  const [, dispatchMetricas] = useReducer(metricasReducer, initialStateMetricas());
 
-  const [_stateCaja, dispatchCaja] = useReducer(cajaReducer, initialState({
+  const cajaApertura = useCajaBase({
     usuario: config.usuario,
-  }));
+    consultarCajaInicial: false,
+    servicios: {
+      abrirCaja: config.servicios.abrirCaja,
+      cerrarCaja: config.servicios.cerrarCaja,
+      obtenerIdCaja: config.servicios.obtenerIdCaja,
+    },
+  });
+  const dispatchCaja = cajaApertura.dispatch;
+
+  useEntidadesExternasCaja({
+    servicios: {
+      listadoTipoCuentas: config.servicios.listadoTipoCuentas,
+      cuentasSesion: config.servicios.cuentasSesion,
+    },
+    state: cajaApertura.state,
+    dispatch: cajaApertura.dispatch,
+    enabled: rol?.tipo === "intermedio",
+    cargarCuentasSesion: false,
+  });
 
   const [state, dispatch] = useReducer(InscripcionReducer, inicialState({
     usuario: config.usuario,
@@ -125,9 +148,8 @@ export const useInscripcionRapida = ({
   // ─────────────────────────────
   const metodoPago = InscripcionMetodoPago({
     servicios: {
-      cuentasSesion: config.servicios.cuentasSesion,
+      listadoTipoCuentas: config.servicios.listadoTipoCuentas,
     },
-    state,
     dispatch,
   });
 
@@ -137,9 +159,7 @@ export const useInscripcionRapida = ({
   InscripcionIDS({
     servicios: {
       inscripcionCategoriaCaja: config.servicios.inscripcionCategoriaCaja,
-      obtenerIdCaja: config.servicios.obtenerIdCaja,
     },
-    state,
     dispatch,
   });
 
@@ -150,7 +170,58 @@ export const useInscripcionRapida = ({
     dispatch({ type: "SET_ALUMNO", payload: null });
     dispatch({ type: "SET_NOTAS", payload: "" });
     dispatch({ type: "SET_ERROR_GENERICO", payload: null });
+    dispatch({ type: "RESET_ERROR_ENTIDAD" });
+    dispatch({ type: "SET_ETAPA_CAJA_INSCRIPCION", payload: "formulario" });
+    dispatch({ type: "SET_ESTADO_CONSULTA_CAJA", payload: "sin_consultar" });
   }, [dispatch]);
+
+  const handleConfirmarAperturaCaja = () => {
+    dispatch({ type: "SET_ERROR_GENERICO", payload: null });
+    dispatch({ type: "SET_ETAPA_CAJA_INSCRIPCION", payload: "apertura" });
+  };
+
+  const handleCancelarAperturaCaja = () => {
+    cajaApertura.dispatch({ type: "SET_ERROR", payload: null });
+    dispatch({ type: "SET_ETAPA_CAJA_INSCRIPCION", payload: "formulario" });
+  };
+
+  const handleAbrirCajaInscripcion = async () => {
+    const cajaState = cajaApertura.state;
+
+    if (cajaState.carga.cuentasActivas) return;
+
+    if (!cajaState.listadoCuentasActivas.length || !cajaState.aperturaDetalle?.length) {
+      cajaApertura.dispatch({
+        type: "SET_ERROR",
+        payload: "No hay cuentas de pago activas para abrir Caja.",
+      });
+      return;
+    }
+
+    cajaApertura.dispatch({ type: "SET_ERROR", payload: null });
+    const idCajaApertura = await cajaApertura.handleAbrirCaja();
+    if (idCajaApertura === null) return;
+
+    cajaApertura.dispatch({ type: "CARGA_MOVIEMENTO_APERTURA", payload: true });
+    let idCajaActual = idCajaApertura;
+    try {
+      const cajaConsultada = await config.servicios.obtenerIdCaja({});
+      if (cajaConsultada.code === "ID_CAJA_OK" && cajaConsultada.data) {
+        idCajaActual = cajaConsultada.data.id_caja;
+      }
+    } catch {
+      // El identificador devuelto al abrir Caja permite continuar si falla el refresco.
+    } finally {
+      cajaApertura.dispatch({ type: "CARGA_MOVIEMENTO_APERTURA", payload: false });
+    }
+
+    dispatch({
+      type: "SET_MOVIMIENTOS_IDS",
+      payload: { id_caja: idCajaActual },
+    });
+    dispatch({ type: "SET_ESTADO_CONSULTA_CAJA", payload: "abierta" });
+    dispatch({ type: "SET_ETAPA_CAJA_INSCRIPCION", payload: "formulario" });
+  };
 
   /**
    * Maneja la inscripción exitosa: emite los canales de actualización,
@@ -191,44 +262,82 @@ export const useInscripcionRapida = ({
   }, [dispatch, dispatchCaja, dispatchMetricas, resetFormulario]);
 
   const handleInscribir = useCallback(
-    async (e: React.FormEvent<HTMLFormElement>) => {
+    async (
+      e: React.FormEvent<HTMLFormElement>,
+      enfocarCampo: (campo: CampoInscripcion) => void,
+    ) => {
       e.preventDefault();
 
       const esIntermedio = rol?.tipo === "intermedio";
+      const errores: Record<CampoInscripcion, string | null> = {
+        plan: state.plan === null ? "Selecciona un plan." : null,
+        alumno: state.alumno === null ? "Selecciona un alumno." : null,
+        metodoPago: null,
+      };
 
-      // Validación: si es intermedio y falta la caja
-      if (esIntermedio && state.detalleMovimientoIds.id_caja === null) {
-        dispatch({ type: "SET_ERROR_GENERICO", payload: "Abra caja antes de realizar una inscripción" });
+      Object.entries(errores).forEach(([entidad, mensaje]) => {
+        dispatch({
+          type: "SET_ERROR_ENTIDAD",
+          payload: { entidad: entidad as CampoInscripcion, mensaje },
+        });
+      });
+
+      const primerCampoInvalido = (["plan", "alumno"] as const)
+        .find((campo) => errores[campo] !== null);
+
+      if (primerCampoInvalido) {
+        dispatch({ type: "SET_ERROR_GENERICO", payload: null });
+        window.setTimeout(() => enfocarCampo(primerCampoInvalido), 0);
         return;
       }
 
-      // Validación: faltan varios campos
-      if (state.alumno === null && state.plan === null && (esIntermedio && state.cuenta === null)) {
-        dispatch({ type: "SET_ERROR_GENERICO", payload: "Seleccionar Plan, Alumno y Método de Pago" });
-        return;
-      }
-
-      // Validaciones individuales
-      if (state.alumno === null) {
-        dispatch({ type: "SET_ERROR_GENERICO", payload: "Seleccionar alumno" });
-        return;
-      }
-
-      if (state.plan === null) {
-        dispatch({ type: "SET_ERROR_GENERICO", payload: "Seleccionar Plan" });
-        return;
-      }
-
-      if (esIntermedio && state.cuenta === null) {
-        dispatch({ type: "SET_ERROR_GENERICO", payload: "Seleccione el método de pago" });
-        return;
-      }
-
+      dispatch({ type: "SET_ERROR_GENERICO", payload: null });
       dispatch({ type: "INICIAR_OPERACION_INSCRIPCION" });
 
-      await new Promise((resolve) => setTimeout(resolve, 600));
-
+      let idCajaActual = state.detalleMovimientoIds.id_caja;
       try {
+        if (esIntermedio) {
+          dispatch({ type: "SET_ESTADO_CONSULTA_CAJA", payload: "consultando" });
+          let cajaConsultada;
+          try {
+            cajaConsultada = await config.servicios.obtenerIdCaja({});
+          } catch {
+            dispatch({ type: "SET_ESTADO_CONSULTA_CAJA", payload: "error" });
+            dispatch({
+              type: "SET_ERROR_GENERICO",
+              payload: "No se pudo consultar el estado de Caja. Intenta nuevamente.",
+            });
+            return;
+          }
+
+          if (cajaConsultada.code === "ID_CAJA_OK" && cajaConsultada.data) {
+            idCajaActual = cajaConsultada.data.id_caja;
+            dispatch({
+              type: "SET_MOVIMIENTOS_IDS",
+              payload: { id_caja: idCajaActual },
+            });
+            dispatch({ type: "SET_ESTADO_CONSULTA_CAJA", payload: "abierta" });
+          } else {
+            dispatch({
+              type: "SET_ERROR_ENTIDAD",
+              payload: { entidad: "metodoPago", mensaje: null },
+            });
+            dispatch({ type: "SET_ESTADO_CONSULTA_CAJA", payload: "cerrada" });
+            dispatch({ type: "SET_ETAPA_CAJA_INSCRIPCION", payload: "confirmacion" });
+            return;
+          }
+
+          if (state.cuenta === null) {
+            dispatch({
+              type: "SET_ERROR_ENTIDAD",
+              payload: { entidad: "metodoPago", mensaje: "Selecciona un método de pago." },
+            });
+            window.setTimeout(() => enfocarCampo("metodoPago"), 0);
+            return;
+          }
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, 600));
         const servicioApiFetch = config.servicios.metodoInscripcion;
 
         // Usar DNI si existe, sino usar email como identificador del alumno
@@ -246,7 +355,7 @@ export const useInscripcionRapida = ({
           monto: Number(state.plan.monto),
           meses_asignados_inscritos: state.plan.meses,
           clases_asignadas_inscritas: state.plan.clases,
-          id_caja: state.detalleMovimientoIds.id_caja,
+          id_caja: idCajaActual,
           id_categoria: state.detalleMovimientoIds.id_categoria,
           id_cuenta: state.cuenta,
           descripcion: state.notas,
@@ -290,6 +399,11 @@ export const useInscripcionRapida = ({
 
     handleInscribir,
     handleCancelar,
+    handleConfirmarAperturaCaja,
+    handleCancelarAperturaCaja,
+    handleAbrirCajaInscripcion,
+    cachearMontoIniciales: cajaApertura.cachearMontoIniciales,
+    cajaApertura: cajaApertura.state,
 
     state,
   };

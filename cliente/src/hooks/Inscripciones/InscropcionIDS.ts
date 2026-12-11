@@ -3,7 +3,7 @@ import { useEffect } from "react";
 //hooks
 
 //Reducer
-import type { InscripcionTipado, InscripcionAcciones } from "../../reducers/inscripcionReducer";
+import type { InscripcionAcciones } from "../../reducers/inscripcionReducer";
 import type { DataCajaDetalleIDs } from "../../tipadosTs/caja.typado";
 
 
@@ -13,15 +13,13 @@ interface IDsInscripciones {
 
      servicios :{
         inscripcionCategoriaCaja     : ServicioCrud,
-        obtenerIdCaja                : ServicioCrud,
      },
-     state : InscripcionTipado,
      dispatch :  React.Dispatch<InscripcionAcciones>;
 };
 
 export const InscripcionIDS = ( config : IDsInscripciones) => {
 
-    const { dispatch, state } = config;
+    const { dispatch } = config;
 
   // ──────────────────────────────────────────────────────────────
   // Obtencion del id de Inscripcion predeterminado
@@ -47,29 +45,6 @@ export const InscripcionIDS = ( config : IDsInscripciones) => {
           };
       };
       obtenerIdInscipcion();
-  }, [] );  
-
-  // ──────────────────────────────────────────────────────────────
-  // Obtencion del estado de Caja predeterminado si es que esta abierta o no
-  // ──────────────────────────────────────────────────────────────
-    useEffect( () => {
-        const obtenerIdCaja = async () =>{
-            const servicioApiFetch = config.servicios.obtenerIdCaja;
-            const idCajaAbierta = await servicioApiFetch({});
-        
-            if ( idCajaAbierta.code === "ID_CAJA_OK" && idCajaAbierta.data){
-                dispatch({
-                        type: "SET_MOVIMIENTOS_IDS", 
-                        payload: { id_caja: idCajaAbierta.data.id_caja } as DataCajaDetalleIDs
-                });
-            }else{
-                    dispatch({
-                        type: "SET_MOVIMIENTOS_IDS", 
-                        payload: { id_caja: null } as DataCajaDetalleIDs
-                    });
-            };
-        }; 
-        obtenerIdCaja();
-    }, [state.modalInsc, state.actualizarListado]);
+  }, [config.servicios.inscripcionCategoriaCaja, dispatch] );
 
 };

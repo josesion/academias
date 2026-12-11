@@ -1,4 +1,4 @@
-import { useRef, useEffect } from "react";
+import { type ChangeEvent, useRef, useEffect } from "react";
 import { Boton } from "../../generales/Boton/Boton";
 import { Inputs } from "../../generales/Inputs/Inputs";
 import { CompoError } from "../../generales/Error/Error";
@@ -25,6 +25,7 @@ interface AbrirCajaProps {
   errorGenerico: string | null;
   listadoCuentasActivas: ListadoTipoCuentas[];
   aperturaDetalle: DetalleApertura[] | null;
+  cargandoCuentas?: boolean;
 }
 
 export const AperturaCaja = (props: AbrirCajaProps) => {
@@ -66,6 +67,18 @@ export const AperturaCaja = (props: AbrirCajaProps) => {
       <div className="card_cierre">
         <div className="card_titulo">Cuentas Habilitadas</div>
 
+        {props.cargandoCuentas && (
+          <p className="apertura_estado_cuentas" role="status">
+            Cargando cuentas de pago...
+          </p>
+        )}
+
+        {!props.cargandoCuentas && props.listadoCuentasActivas.length === 0 && (
+          <p className="apertura_estado_cuentas" role="status">
+            No hay cuentas de pago activas para abrir Caja.
+          </p>
+        )}
+
         <div className="grid_apertura_cuentas">
           {props.listadoCuentasActivas.map(
             (item: ListadoTipoCuentas, index: number) => {
@@ -105,7 +118,7 @@ export const AperturaCaja = (props: AbrirCajaProps) => {
                         label=""
                         type="number"
                         value={detalleActual ? detalleActual.monto : ""}
-                        onChange={(e: any) =>
+                        onChange={(e: ChangeEvent<HTMLInputElement>) =>
                           props.onChangeMontoDinamico(
                             item.id_cuenta,
                             item.nombre_cuenta,
@@ -133,7 +146,8 @@ export const AperturaCaja = (props: AbrirCajaProps) => {
           texto="Abrir Caja"
           logo="Go"
           clase="agregar"
-          disable={props.enviado}
+          disable={props.enviado || Boolean(props.cargandoCuentas)}
+          cargando={props.enviado}
           type="button"
           onClick={props.onAbrirCaja}
         />

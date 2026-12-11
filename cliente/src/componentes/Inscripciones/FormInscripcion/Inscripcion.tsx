@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { useContext, useRef } from "react";
 import { RutasProtegidasContext } from "../../../contexto/protectRutas";
 //Componentes
 import { SelectorPlegable } from "../../generales/Selector/Selector";
@@ -11,6 +11,7 @@ import {
   type DataAlumno,
   type DataPlan,
 } from "../../../tipadosTs/inscripciones";
+import type { CampoInscripcion } from "../../../reducers/inscripcionReducer";
 
 import "./formInscripcion.css";
 
@@ -21,6 +22,7 @@ interface MetodoPago {
 
 interface InscripcionProps {
   errorGenerico: string | null;
+  errorEntidades: Record<CampoInscripcion, string | null>;
 
   plan: DataPlan | null;
   alumno: DataAlumno | null;
@@ -41,12 +43,18 @@ interface InscripcionProps {
   handleCachearMetodoPago: (e: React.ChangeEvent<HTMLSelectElement>) => void;
   handleTextAreaNotas: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
 
-  inscribir: (e: React.FormEvent<HTMLFormElement>) => void;
+  inscribir: (
+    e: React.FormEvent<HTMLFormElement>,
+    enfocarCampo: (campo: CampoInscripcion) => void,
+  ) => void;
   cancelar: (e: React.MouseEvent<HTMLButtonElement>) => void;
 }
 
 export const InscripcionForm: React.FC<InscripcionProps> = (props) => {
   const { rol } = useContext(RutasProtegidasContext);
+  const planRef = useRef<HTMLInputElement>(null);
+  const alumnoRef = useRef<HTMLInputElement>(null);
+  const metodoPagoRef = useRef<HTMLSelectElement>(null);
 
   const {
     plan,
@@ -54,6 +62,7 @@ export const InscripcionForm: React.FC<InscripcionProps> = (props) => {
     notas,
     enviando,
     errorGenerico,
+    errorEntidades,
     listadoPlan,
     listadoAlumno,
     busquedaAlumno,
@@ -61,14 +70,24 @@ export const InscripcionForm: React.FC<InscripcionProps> = (props) => {
     handleCachearAlumno,
     handleCachearMetodoPago,
     handleTextAreaNotas,
-    inscribir,
     cancelar,
   } = props;
+
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    props.inscribir(event, (campo) => {
+      const referencias = {
+        plan: planRef,
+        alumno: alumnoRef,
+        metodoPago: metodoPagoRef,
+      };
+      referencias[campo].current?.focus();
+    });
+  };
 
   return (
     <form
       className="formulario_inscripcion_contenedor"
-      onSubmit={inscribir}
+      onSubmit={handleSubmit}
       role="form"
       aria-labelledby="form_inscripcion_titulo"
       aria-describedby={errorGenerico ? "form_inscripcion_error" : undefined}
@@ -87,6 +106,8 @@ export const InscripcionForm: React.FC<InscripcionProps> = (props) => {
           tipo="text"
           name="descripcion"
           hint="Escribe el nombre del plan para filtrar..."
+          error={errorEntidades.plan}
+          inputRef={planRef}
         />
 
         <SelectorPlegable<DataAlumno>
@@ -100,6 +121,8 @@ export const InscripcionForm: React.FC<InscripcionProps> = (props) => {
           name="busqueda"
           value={busquedaAlumno}
           hint="Busca por DNI, nombre o apellido..."
+          error={errorEntidades.alumno}
+          inputRef={alumnoRef}
         />
       </div>
 
@@ -113,6 +136,8 @@ export const InscripcionForm: React.FC<InscripcionProps> = (props) => {
             handleCachearMetodoPago={handleCachearMetodoPago}
             handleTextAreaNotas={handleTextAreaNotas}
             notas={notas}
+            error={errorEntidades.metodoPago}
+            inputRef={metodoPagoRef}
           />
         )}
       </div>

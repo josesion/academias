@@ -17,15 +17,15 @@ interface EntidadesExternasCajaConfig {
     },
     state: CajaTipado;
     dispatch: React.Dispatch<CajaAction>;    
+    enabled?: boolean;
+    cargarCuentasSesion?: boolean;
 };
 
 
 export const useEntidadesExternasCaja = ( config : EntidadesExternasCajaConfig) => {
     const { state ,dispatch} = config;
-
-   const filtroCuentasEstatica = {
-        estado : "activos"
-   }; 
+    const enabled = config.enabled ?? true;
+    const cargarCuentasSesion = config.cargarCuentasSesion ?? true;
 
    // Track initial load for cuentasSesion (cuentasActivas runs once on mount)
    const initialLoadRef = useRef({ cuentasSesion: true });
@@ -36,9 +36,12 @@ export const useEntidadesExternasCaja = ( config : EntidadesExternasCajaConfig) 
 
 useEffect( ()=> {
 
+    if (!enabled) return;
+
     const obtenerListadoCuentas = async () => {
         dispatch({ type: "SET_CARGA_CUENTAS_ACTIVAS", payload: true });
         const servicioApiFetch = config.servicios.listadoTipoCuentas;
+        const filtroCuentasEstatica = { estado: "activos" };
         const resultListacoCuentas = await servicioApiFetch( filtroCuentasEstatica);
 
         if ( resultListacoCuentas.code === "LISTA_TIPOS_CUENTAS_OK"){
@@ -70,13 +73,15 @@ useEffect( ()=> {
 
     obtenerListadoCuentas();
 
-}, []);
+}, [enabled, config.servicios.listadoTipoCuentas, dispatch]);
 
 // ──────────────────────────────────────────────────────────────
 // Obtener el listado de tipo cuentas de que se asignaron en el momento de la partura de caja
 // ──────────────────────────────────────────────────────────────
 
 useEffect( ()=> {
+
+    if (!enabled || !cargarCuentasSesion) return;
 
     const obtenerListadoCuentasSession = async () => {
         // Solo loading global en carga inicial
@@ -118,7 +123,7 @@ useEffect( ()=> {
 
     obtenerListadoCuentasSession();
 
-}, [state.actualizarMetodoPago]);
+}, [enabled, cargarCuentasSesion, config.servicios.cuentasSesion, dispatch, state.actualizarMetodoPago]);
 
 
 // ──────────────────────────────────────────────────────────────
@@ -136,7 +141,7 @@ useEffect( ()=> {
 
     };
 
-},[state.metricasTipoCuentas]); 
+}, [state.metricasTipoCuentas, dispatch]);
 
 return;
 

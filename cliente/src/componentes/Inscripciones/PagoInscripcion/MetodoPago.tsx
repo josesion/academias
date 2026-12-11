@@ -17,6 +17,8 @@ interface MetodoPagoProps {
   valueMetodoPago?: number | null;
   handleCachearMetodoPago: (e: React.ChangeEvent<HTMLSelectElement>) => void;
   handleTextAreaNotas: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
+  error?: string | null;
+  inputRef?: React.Ref<HTMLSelectElement>;
 }
 
 export const MetodoPagoInscripcion: React.FC<MetodoPagoProps> = (props) => {
@@ -36,6 +38,8 @@ export const MetodoPagoInscripcion: React.FC<MetodoPagoProps> = (props) => {
             name="metodo_pago"
             onChangeSelector={handleCachearMetodoPago}
             value={props.valueMetodoPago ?? ""}
+            error={props.error}
+            inputRef={props.inputRef}
           />
         </div>
 

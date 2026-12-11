@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
 //Reducer
-import type { InscripcionTipado, InscripcionAcciones } from "../../reducers/inscripcionReducer";
+import type { InscripcionAcciones } from "../../reducers/inscripcionReducer";
 // Tipados
 import type {  MetodoPagoInput} from "../../reducers/inscripcionReducer";
 type ServicioCrud = (data: any, signal?: AbortSignal) => Promise<any>;
@@ -9,16 +9,15 @@ type ServicioCrud = (data: any, signal?: AbortSignal) => Promise<any>;
 interface MetodoPagoInscripciones {
 
      servicios :{
-        cuentasSesion       : ServicioCrud,
+        listadoTipoCuentas : ServicioCrud,
      },
-     state : InscripcionTipado,
      dispatch :  React.Dispatch<InscripcionAcciones>;
 };
 
 
 export const InscripcionMetodoPago = ( config : MetodoPagoInscripciones ) => {
 
-    const { state , dispatch } = config;
+    const { dispatch } = config;
 // ──────────────────────────────────────────────────────────────
 // Funcion para obtener el id del metodo de pago para guardarlo 
 // ────────────────────────────────────────────────────────────── 
@@ -48,13 +47,13 @@ useEffect( ()=> {
     const ListaMetodoPago = async () => {
     
   
-    const metodoPagoSesion = config.servicios.cuentasSesion;
+    const listadoTipoCuentas = config.servicios.listadoTipoCuentas;
         
         try{
             dispatch({ type : "SET_CARGANDO_ENTIDAD", payload : { entidad : "metodoPago", bandera : true }});
 
 
-            const resultListMetodoPago  = await metodoPagoSesion({});
+            const resultListMetodoPago  = await listadoTipoCuentas({ estado: "activos" });
 
             if ( resultListMetodoPago.code === 'LISTA_TIPOS_CUENTAS_OK'){
     
@@ -70,23 +69,17 @@ useEffect( ()=> {
             };
             
 
-            if ( resultListMetodoPago.code === "SIN_LISTA_TIPOS_CUENTAS_OK'"){
-                dispatch({ type : "SET_LISTADO_METODO_PAGO" , payload : [] });
-                return;
-            };    
-
-        }catch(err){
-            dispatch({type : "SET_ERROR_ENTIDAD", payload : {entidad : "metodoPago" , mensaje : "Ocurrió un error inesperado al cargar los datos de métodos de pago." }});
+        }catch{
+            return;
         }finally{
             dispatch({ type : "SET_CARGANDO_ENTIDAD", payload : { entidad : "metodoPago", bandera : false }});
-            dispatch({type : "SET_ERROR_ENTIDAD", payload : {entidad : "metodoPago" , mensaje : null }})
         };
     };
 
 
     ListaMetodoPago();
 
-} , [] );    
+} , [config.servicios.listadoTipoCuentas, dispatch] );
 
     return { handleCachearMetodoPago, handleTextAreaNotas};
 

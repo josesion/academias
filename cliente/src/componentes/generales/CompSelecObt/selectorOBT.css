@@ -52,6 +52,16 @@
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primario) 18%, transparent);
 }
 
+.input_caja--error {
+    border-color: var(--borde-error);
+    background-color: var(--fondo-error-suave);
+}
+
+.input_caja--error:focus {
+    border-color: var(--color-error);
+    box-shadow: 0 0 0 3px var(--sombra-error);
+}
+
 .input_caja option {
     background-color: var(--fondo-principal);
     color: var(--texto-principal);

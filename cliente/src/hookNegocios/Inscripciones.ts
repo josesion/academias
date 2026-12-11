@@ -10,7 +10,7 @@ import { useInscipcion } from "../hooks/Inscripciones/inscripcion";
 import { listadoAlumnos , listadoAlumnoSinPag } from "../servicio/alumnos.fetch";
 import { listadoPlanesUsuarios , listadoPlaneSinPag} from "../servicio/planes.usuarios";
 import { incripcion } from "../servicio/inscripciones.fetch";
-import { registrarMovimientoCaja, obtenerIdCaja } from "../servicio/caja.fetch";
+import { registrarMovimientoCaja, obtenerIdCaja, abrirCaja, cerrarCaja, listadoTipoCuentas } from "../servicio/caja.fetch";
 import { buscarInscripcionCategoria } from "../servicio/categoria.caja.fetch";
 import { listadoCategoriaCaja } from "../servicio/caja.fetch";
 import { cuentasSesion } from "../servicio/caja.fetch";
@@ -28,6 +28,9 @@ export const useIncripcionesUsuarios = () =>{
             listadoAlumnosBusqueda : listadoAlumnoSinPag,
             listadoPlanesBusqueda  : listadoPlaneSinPag,
             listadoCategoriaCaja     : listadoCategoriaCaja,
+            listadoTipoCuentas : listadoTipoCuentas,
+            abrirCaja : abrirCaja,
+            cerrarCaja : cerrarCaja,
             metodoInscripcion     : incripcion,
             registroMovimiento    : registrarMovimientoCaja,
             inscripcionCategoriaCaja : buscarInscripcionCategoria,

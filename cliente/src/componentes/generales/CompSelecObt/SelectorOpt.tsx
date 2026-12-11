@@ -24,6 +24,8 @@ interface CompoIEProps<T> {
   ariaLabel?: string;
   /** Mensaje de error para anunciar con aria-describedby */
   error?: string | null;
+  /** Referencia al select para permitir el foco desde el formulario. */
+  inputRef?: React.Ref<HTMLSelectElement>;
 }
 
 // Usamos <T,> para que el compilador sepa que es un Generic
@@ -38,6 +40,7 @@ export const SelectorOpt = <T,>({
   disabled,
   ariaLabel,
   error,
+  inputRef,
 }: CompoIEProps<T>) => {
   const idUnico = useId();
   const selectId = name || `selector-${idUnico}`;
@@ -47,7 +50,8 @@ export const SelectorOpt = <T,>({
   return (
     <div className="grupo_input_caja">
       <select
-        className="input_caja"
+        ref={inputRef}
+        className={`input_caja${tieneError ? " input_caja--error" : ""}`}
         id={selectId}
         name={name}
         value={value ?? ""}

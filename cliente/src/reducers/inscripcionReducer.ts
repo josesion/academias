@@ -18,6 +18,10 @@ export interface MetodoPagoInput {
     tipo_cuenta : string
 };
 
+export type CampoInscripcion = "plan" | "alumno" | "metodoPago";
+export type EtapaCajaInscripcion = "formulario" | "confirmacion" | "apertura";
+export type EstadoConsultaCaja = "sin_consultar" | "consultando" | "abierta" | "cerrada" | "error";
+
 export interface InscripcionTipado {
     inscripcionData : {
 
@@ -55,7 +59,9 @@ export interface InscripcionTipado {
         alumno : string  | null ,
         plan : string  | null,
         metodoPago : string  | null
-    }
+    },
+    etapaCajaInscripcion: EtapaCajaInscripcion,
+    estadoConsultaCaja: EstadoConsultaCaja,
 
     actualizarListado : number,
     
@@ -138,6 +144,8 @@ export const inicialState = ( config: {
         plan : null,
         metodoPago : null
     },
+    etapaCajaInscripcion: "formulario",
+    estadoConsultaCaja: "sin_consultar",
 
     actualizarListado : 0,
 
@@ -158,8 +166,10 @@ export const inicialState = ( config: {
 export type InscripcionAcciones = 
 
     | { type: 'SET_ERROR_GENERICO'; payload: string  | null}
-    | { type : "SET_ERROR_ENTIDAD", payload : { entidad : "alumno" | "plan" | "metodoPago" , mensaje : string | null } }    
+    | { type : "SET_ERROR_ENTIDAD", payload : { entidad : CampoInscripcion , mensaje : string | null } }
     | { type : "RESET_ERROR_ENTIDAD" }
+    | { type: "SET_ETAPA_CAJA_INSCRIPCION"; payload: EtapaCajaInscripcion }
+    | { type: "SET_ESTADO_CONSULTA_CAJA"; payload: EstadoConsultaCaja }
 
     | { type: "FINALIZAR_OPERACION"}
     | { type: "FINALIZAR_OPERACION_INSCRIPCION"}    
@@ -200,19 +210,22 @@ export const InscripcionReducer = (state: ReturnType<typeof inicialState>, actio
         case 'SET_ERROR_GENERICO':
             return { ...state, errorGenerico: action.payload };
 
-        case 'SET_ERROR_ENTIDAD':
-            return { ...state, errorEntidades: { ...state.errorEntidades, [action.payload.entidad]: action.payload.mensaje } };
-
         case "SET_ERROR_ENTIDAD":
             return {
-                    ...state,
-                    errorEntidades: {
-                        ...state.errorEntidades,
-                        ...action.payload // Pisás solo el error del campo que falló
-                    }
-                };
+                ...state,
+                errorEntidades: {
+                    ...state.errorEntidades,
+                    [action.payload.entidad]: action.payload.mensaje,
+                },
+            };
        case "RESET_ERROR_ENTIDAD" :
            return {...state , errorEntidades : { alumno : null , plan : null  , metodoPago : null}}        
+
+        case "SET_ETAPA_CAJA_INSCRIPCION":
+            return { ...state, etapaCajaInscripcion: action.payload };
+
+        case "SET_ESTADO_CONSULTA_CAJA":
+            return { ...state, estadoConsultaCaja: action.payload };
 
 
         case 'FINALIZAR_OPERACION':
@@ -249,13 +262,31 @@ export const InscripcionReducer = (state: ReturnType<typeof inicialState>, actio
             return { ...state , notas : action.payload}
 
         case "SET_CUENTA" : 
-            return {...state , cuenta : action.payload}
+            return {
+                ...state,
+                cuenta: action.payload,
+                errorEntidades: action.payload === null
+                    ? state.errorEntidades
+                    : { ...state.errorEntidades, metodoPago: null },
+            };
 
         case "SET_PLAN" :
-            return {...state, plan : action.payload }
+            return {
+                ...state,
+                plan: action.payload,
+                errorEntidades: action.payload === null
+                    ? state.errorEntidades
+                    : { ...state.errorEntidades, plan: null },
+            };
 
         case "SET_ALUMNO" :
-            return {...state, alumno : action.payload }
+            return {
+                ...state,
+                alumno: action.payload,
+                errorEntidades: action.payload === null
+                    ? state.errorEntidades
+                    : { ...state.errorEntidades, alumno: null },
+            };
 
         case "SET_MOVIMIENTOS_IDS": 
             return {

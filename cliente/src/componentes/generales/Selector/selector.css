@@ -58,6 +58,16 @@
     background: var(--fondo-principal);
 }
 
+.selector_input_cyber--error {
+    border-color: var(--borde-error);
+    background: var(--fondo-error-suave);
+}
+
+.selector_input_cyber--error:focus {
+    border-color: var(--color-error);
+    box-shadow: 0 0 0 3px var(--sombra-error);
+}
+
 /* Iconos internos */
 .selector_icono_izq,
 .selector_icono_der {
@@ -84,6 +94,12 @@
     font-family: var(--fuente-codigo);
     font-size: var(--texto-xs);
     color: var(--texto-deshabilitado);
+}
+
+.selector_error {
+    margin: 4px 0 0;
+    font-size: var(--texto-xs);
+    color: var(--texto-error);
 }
 
 /* Ajustes opcionales para la lista nativa del datalist (limitado por navegadores pero estilizable en algunos contextos modernos) */

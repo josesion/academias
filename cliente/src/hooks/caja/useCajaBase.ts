@@ -24,6 +24,7 @@ type ServiciosCaja = {
 interface CajaBaseConfig {
 
   usuario: string;
+  consultarCajaInicial?: boolean;
 
   servicios: {
     abrirCaja: ServiciosCaja["abrirCaja"];
@@ -72,7 +73,7 @@ const handleEstadosCaja = () => {
 //  Handle para Abrir caja (loading real en la mutación)
 // ────────────────────────────────────────────────────────────── 
 
-const handleAbrirCaja = async () => {
+const handleAbrirCaja = async (): Promise<number | null> => {
   try {
     dispatch({ type: "CARGA_MOVIEMENTO_APERTURA", payload: true });
 
@@ -127,11 +128,13 @@ const handleAbrirCaja = async () => {
         dispatch({ type: "CERRAR_MODAL_ANIMACION_APERTURA" });
       }, 2000);
 
+      return aperturaCajaResult.data.id_caja;
     } else {
       dispatch({
         type: "SET_ERROR",
         payload: aperturaCajaResult.message || "Error al abrir caja"
       });
+      return null;
     }
 
   } catch {
@@ -139,6 +142,7 @@ const handleAbrirCaja = async () => {
       type: "SET_ERROR",
       payload: "Error servidor, al abrir caja"
     });
+    return null;
   } finally {
     dispatch({ type: "CARGA_MOVIEMENTO_APERTURA", payload: false });
   }
@@ -338,8 +342,9 @@ const sincronizarEstadoCaja = async () => {
 
 
 useEffect(() => {
+  if (config.consultarCajaInicial === false) return;
   sincronizarEstadoCaja();
-}, []); // colocar un resfrescador 
+}, [config.consultarCajaInicial]); // colocar un resfrescador
 
 
 // ──────────────────────────────────────────────────────────────
@@ -347,6 +352,7 @@ useEffect(() => {
 // ────────────────────────────────────────────────────────────── 
 
 useEffect(() => {
+  if (config.consultarCajaInicial === false) return;
   const idCaja = async () => {
 
     const idCajaResult = await idCajaFuntion();
@@ -379,7 +385,7 @@ useEffect(() => {
     };
   };
   idCaja();
-}, []);
+}, [config.consultarCajaInicial]);
 
 
   return {

@@ -125,6 +125,38 @@
     animation: slideDown 0.2s var(--ease-ui);
 }
 
+.inscripcion_caja_confirmacion {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px;
+    color: var(--texto-principal);
+}
+
+.inscripcion_caja_confirmacion h2,
+.inscripcion_caja_confirmacion h3,
+.inscripcion_caja_confirmacion p {
+    margin: 0;
+}
+
+.inscripcion_caja_confirmacion p {
+    color: var(--texto-secundario);
+    font-size: var(--texto-md);
+    line-height: var(--linea-texto);
+}
+
+.inscripcion_caja_acciones {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+.inscripcion_caja_acciones .boton_personalizado {
+    min-height: 44px;
+}
+
 @keyframes slideDown {
     from { opacity: 0; transform: translateY(-8px); }
     to   { opacity: 1; transform: translateY(0); }
@@ -191,6 +223,18 @@
 
     .formulario_inscripcion_botones .boton_personalizado {
         min-height: 48px;
+    }
+
+    .inscripcion_caja_confirmacion {
+        padding: 20px 16px;
+    }
+
+    .inscripcion_caja_acciones {
+        flex-direction: column-reverse;
+    }
+
+    .inscripcion_caja_acciones > * {
+        width: 100%;
     }
 }
 

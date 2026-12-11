@@ -1,5 +1,8 @@
 import { useId } from "react";
 import { InscripcionForm } from "../../../componentes/Inscripciones/FormInscripcion/Inscripcion";
+import { AperturaCaja } from "../../../componentes/Caja/AperturaCaja/AperturaCaja";
+import { Boton } from "../../../componentes/generales/Boton/Boton";
+import { useModalAccesible } from "../../../hooks/useModalAccesible";
 import { useIncripcionesUsuarios } from "../../../hookNegocios/Inscripciones";
 import "./inscripcion.css";
 
@@ -25,9 +28,19 @@ export const InscripcionPage = () => {
     handleTextAreaNotas,
     handleInscribir,
     handleCancelar,
+    handleConfirmarAperturaCaja,
+    handleCancelarAperturaCaja,
+    handleAbrirCajaInscripcion,
+    cachearMontoIniciales,
+    cajaApertura,
   } = useIncripcionesUsuarios();
 
   const formId = useId();
+  const cajaDialogId = useId();
+  const { refDialog } = useModalAccesible({
+    abierto: state.etapaCajaInscripcion !== "formulario",
+    onCerrar: handleCancelarAperturaCaja,
+  });
 
   return (
     // NO va `<main>` ni `role="main"`: el layout ya aporta el unico landmark
@@ -50,6 +63,7 @@ export const InscripcionPage = () => {
         <h2 id={formId} className="visually-hidden">Formulario de inscripcion</h2>
         <InscripcionForm
           errorGenerico={state.errorGenerico}
+          errorEntidades={state.errorEntidades}
           listadoPlan={state.listadoPlan}
           busquedaAlumno={state.filtrosBusqueda.filtroBusquedaAlumno.busqueda ?? ""}
           plan={state.plan}
@@ -67,6 +81,55 @@ export const InscripcionPage = () => {
           metodoPagoSeleccionado={state.cuenta}
         />
       </section>
+
+      {state.etapaCajaInscripcion !== "formulario" && (
+        <div className="modal-overlay-finanzas" role="presentation">
+          <div
+            ref={refDialog}
+            className="modal-contenido-finanzas inscripcion_caja_modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={cajaDialogId}
+          >
+            <h2 id={cajaDialogId} className="visually-hidden">
+              {state.etapaCajaInscripcion === "confirmacion" ? "Caja cerrada" : "Apertura de Caja"}
+            </h2>
+            {state.etapaCajaInscripcion === "confirmacion" ? (
+              <section className="inscripcion_caja_confirmacion">
+                <h3>La Caja está cerrada</h3>
+                <p>Para completar esta inscripción es necesario abrir Caja. ¿Quieres abrirla ahora?</p>
+                <div className="inscripcion_caja_acciones">
+                  <Boton
+                    texto="Volver al formulario"
+                    logo="Cancel"
+                    clase="cancelar"
+                    type="button"
+                    onClick={handleCancelarAperturaCaja}
+                  />
+                  <Boton
+                    texto="Sí, abrir Caja"
+                    logo="Go"
+                    clase="agregar"
+                    type="button"
+                    onClick={handleConfirmarAperturaCaja}
+                  />
+                </div>
+              </section>
+            ) : (
+              <AperturaCaja
+                listadoCuentasActivas={cajaApertura.listadoCuentasActivas}
+                aperturaDetalle={cajaApertura.aperturaDetalle}
+                onChangeMontoDinamico={cachearMontoIniciales}
+                onAbrirCaja={handleAbrirCajaInscripcion}
+                onCancelar={handleCancelarAperturaCaja}
+                enviado={cajaApertura.carga.aperturaCaja}
+                cargandoCuentas={cajaApertura.carga.cuentasActivas}
+                errorGenerico={cajaApertura.errorGenerico}
+              />
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

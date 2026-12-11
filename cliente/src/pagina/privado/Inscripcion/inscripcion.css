@@ -20,6 +20,12 @@
   text-align: left;
 }
 
+.inscripcion_caja_modal {
+  width: min(960px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+
 /* ==========================================================================
    ACCESIBILIDAD (spec 024)
    ========================================================================== */
