@@ -186,6 +186,12 @@
 
 }
 
+.menu_nav_lista > .alinear{
+
+    flex-shrink:0;
+
+}
+
 .menu_nav_lista .alinear:hover{
 
     background:var(--fondo-nav-hover);
