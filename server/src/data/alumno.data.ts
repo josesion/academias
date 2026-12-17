@@ -557,7 +557,51 @@ export const verificarCorreoExistente2 = async (email: string, dniActual?: numbe
 };
 
 
-export const altaAlumnoTransaccion = async (data: AlumnosTransaccionInputs) => {
+const MAX_INTENTOS_DNI_INTERNO = 10;
+
+/** Genera un candidato aleatorio de nueve dígitos para un alta sin DNI. */
+const generarDniInternoAleatorio = (): string =>
+    String(Math.floor(100000000 + Math.random() * 900000000));
+
+/** Inserta un alumno y reintenta con otro DNI interno si la clave primaria ya está ocupada. */
+const insertarAlumnoConDniInterno = async (
+    conn: any,
+    dniInicial: string | undefined,
+    esDniInterno: boolean,
+    insertar: (dni: string) => Promise<void>
+): Promise<string> => {
+    const maxIntentos = esDniInterno ? MAX_INTENTOS_DNI_INTERNO : 1;
+
+    for (let intento = 0; intento < maxIntentos; intento++) {
+        const dniCandidato = esDniInterno && (!dniInicial || intento > 0)
+            ? generarDniInternoAleatorio()
+            : dniInicial;
+        if (!dniCandidato) throw new Error("DNI_INTERNO_NO_DISPONIBLE");
+
+        if (esDniInterno) {
+            const [alumnosExistentes]: any = await conn.execute(
+                `SELECT dni_alumno FROM alumnos WHERE dni_alumno = ? FOR UPDATE;`,
+                [dniCandidato]
+            );
+            if (alumnosExistentes.length > 0) continue;
+        }
+
+        try {
+            await insertar(dniCandidato);
+            return dniCandidato;
+        } catch (error: any) {
+            const mensajeError = String(error.sqlMessage ?? error.message ?? "");
+            const colisionClavePrimaria = error.code === "ER_DUP_ENTRY" && /PRIMARY/i.test(mensajeError);
+            if (!esDniInterno || !colisionClavePrimaria) throw error;
+            if (intento === maxIntentos - 1) throw new Error("DNI_INTERNO_NO_DISPONIBLE");
+        }
+    }
+
+    throw new Error("DNI_INTERNO_NO_DISPONIBLE");
+};
+
+
+export const altaAlumnoTransaccion = async (data: AlumnosTransaccionInputs, dniInterno = false) => {
     if (data.es_menor) {
         const datos = CrearAlumnoTreansaccionSchema.parse(data);
         return await iudEntidadTransaction(async (conn) => {
@@ -568,19 +612,6 @@ export const altaAlumnoTransaccion = async (data: AlumnosTransaccionInputs) => {
                     [dniAlumno]
                 );
                 if (alumnoExistente.length > 0) throw new Error("ALUMNO_YA_REGISTRADO");
-            } else {
-                for (let intento = 0; intento < 10; intento++) {
-                    const candidato = String(Math.floor(100000000 + Math.random() * 900000000));
-                    const [alumnoExistente]: any = await conn.execute(
-                        `SELECT dni_alumno FROM alumnos WHERE dni_alumno = ? FOR UPDATE;`,
-                        [candidato]
-                    );
-                    if (alumnoExistente.length === 0) {
-                        dniAlumno = candidato;
-                        break;
-                    }
-                }
-                if (!dniAlumno) throw new Error("DNI_INTERNO_NO_DISPONIBLE");
             }
 
             const tutor = await altaTutorTransaccion(conn, datos.tutor!, datos.id_escuela);
@@ -601,11 +632,18 @@ export const altaAlumnoTransaccion = async (data: AlumnosTransaccionInputs) => {
             }
             if (!pinAsistencia) throw new Error("PIN_ASISTENCIA_NO_DISPONIBLE");
 
-            await conn.execute(
-                `INSERT INTO alumnos
-                    (dni_alumno, nombre, apellido, email, numero_celular, pin_asistencia, es_menor)
-                 VALUES (?, ?, ?, ?, ?, ?, 1);`,
-                [dniAlumno, datos.nombre, datos.apellido, datos.email ?? null, datos.celular ?? null, pinAsistencia]
+            dniAlumno = await insertarAlumnoConDniInterno(
+                conn,
+                dniAlumno,
+                !datos.dni,
+                async (dniCandidato) => {
+                    await conn.execute(
+                        `INSERT INTO alumnos
+                            (dni_alumno, nombre, apellido, email, numero_celular, pin_asistencia, es_menor)
+                         VALUES (?, ?, ?, ?, ?, ?, 1);`,
+                        [dniCandidato, datos.nombre, datos.apellido, datos.email ?? null, datos.celular ?? null, pinAsistencia]
+                    );
+                }
             );
             await conn.execute(
                 `INSERT INTO alumnos_en_escuela (dni_alumno, id_escuela, fecha_alta_escuela)
@@ -683,14 +721,21 @@ export const altaAlumnoTransaccion = async (data: AlumnosTransaccionInputs) => {
             VALUES (?, ?, ?, ?, ?, ?);
         `;
 
-        await conn.execute(sqlAlumno, [
+        const dniAlumno = await insertarAlumnoConDniInterno(
+            conn,
             data.dni,
-            data.nombre,
-            data.apellido,
-            data.email,
-            data.celular,
-            pinAsistencia
-        ]);
+            dniInterno,
+            async (dniCandidato) => {
+                await conn.execute(sqlAlumno, [
+                    dniCandidato,
+                    data.nombre,
+                    data.apellido,
+                    data.email,
+                    data.celular,
+                    pinAsistencia
+                ]);
+            }
+        );
 
         // 5. Insertar en la tabla de relación 'alumnos_en_escuela'
         const sqlRelacionEscuela = `
@@ -702,7 +747,7 @@ export const altaAlumnoTransaccion = async (data: AlumnosTransaccionInputs) => {
         const fechaActual = new Date();
 
         await conn.execute(sqlRelacionEscuela, [
-            data.dni,
+            dniAlumno,
             data.id_escuela,
             fechaActual
         ]);
@@ -710,7 +755,7 @@ export const altaAlumnoTransaccion = async (data: AlumnosTransaccionInputs) => {
         // Retornamos los datos necesarios para el controlador (incluyendo la contraseña y PIN para el correo)
         return {
             id_usuario: idUsuarioGenerado,
-            dni: data.dni,
+            dni: dniAlumno,
             email: data.email,
             contrasenaTemporal: contrasenaPlano,
             pin_asistencia: pinAsistencia
@@ -815,6 +860,29 @@ export const modAlumnoTransaccion = async (data: ModificarAlumnoInputs) => {
     });
 };
 
+/**
+ * Actualiza el hash de una contraseña temporal para una cuenta con rol alumno.
+ *
+ * @async
+ * @function actualizarContrasenaTemporal
+ * @param {number} id_usuario - ID de la cuenta que se debe actualizar.
+ * @param {string} contrasena - Nueva contraseña temporal en texto plano, hasheada antes del UPDATE.
+ * @returns {Promise<TipadoData<{ id_usuario: number }>>} Resultado de la actualización, sin exponer la contraseña.
+ */
+const actualizarContrasenaTemporal = async (
+    id_usuario: number,
+    contrasena: string
+): Promise<TipadoData<{ id_usuario: number }>> => {
+    const hashedPassword = await bcrypt.hash(contrasena, 10);
+    return await iudEntidad({
+        slqEntidad: `UPDATE usuarios SET contrasena = ? WHERE id_usuario = ? AND rol = 'alumno';`,
+        valores: [hashedPassword, id_usuario],
+        entidad: "USUARIOS",
+        metodo: "MODIFICAR",
+        datosRetorno: { id_usuario }
+    });
+};
+
 export const  method = {
     verAlumnoExistente : tryCatchDatos( verAlumnoExistente ),
     verAlumnoEsMenor : tryCatchDatos(verAlumnoEsMenor),
@@ -832,4 +900,5 @@ export const  method = {
     verificarCorreoExistente2 : tryCatchDatos( verificarCorreoExistente2),
     altaAlumnoTransaccion : tryCatchDatos( altaAlumnoTransaccion),
     modAlumnoTransaccion : tryCatchDatos( modAlumnoTransaccion),
+    actualizarContrasenaTemporal: tryCatchDatos(actualizarContrasenaTemporal),
 };

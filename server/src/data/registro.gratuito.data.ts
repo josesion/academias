@@ -1,9 +1,11 @@
 import { tryCatchDatos } from "../utils/tryCatchBD";
 import { TipadoData } from "../tipados/tipado.data";
 import { buscarExistenteEntidad } from "../hooks/buscarExistenteEntidad";
+import { iudEntidad } from "../hooks/iudEntidad";
 import { iudEntidadTransaction } from "../hooks/iudEntidadTRansaccion";
 import pool from "../bd";
 import { RegistroGratuitoInputs } from "../squemas/registro.gratuito";
+import bcrypt from "bcryptjs";
 
 export interface RegistroGratuitoResult {
     id_escuela: number;
@@ -90,6 +92,29 @@ const registrarEscuelaGratuita = async (data: RegistroGratuitoInputs & {
     };
 };
 
+/**
+ * Actualiza el hash de la contraseña temporal de una cuenta dueña de escuela.
+ *
+ * @async
+ * @function actualizarContrasenaTemporal
+ * @param {number} id_usuario - Identificador de la cuenta recién creada.
+ * @param {string} contrasena - Nueva contraseña temporal en texto plano, hasheada antes del UPDATE.
+ * @returns {Promise<TipadoData<{ id_usuario: number }>>} Resultado de la actualización, sin exponer la contraseña.
+ */
+const actualizarContrasenaTemporal = async (
+    id_usuario: number,
+    contrasena: string
+): Promise<TipadoData<{ id_usuario: number }>> => {
+    const hashedPassword = await bcrypt.hash(contrasena, 10);
+    return await iudEntidad({
+        slqEntidad: `UPDATE usuarios SET contrasena = ? WHERE id_usuario = ? AND rol = 'usuario';`,
+        valores: [hashedPassword, id_usuario],
+        entidad: "USUARIOS",
+        metodo: "MODIFICAR",
+        datosRetorno: { id_usuario }
+    });
+};
+
 const crearSuscripcionGratuita = async (id_escuela: number, id_plan_saas: number): Promise<TipadoData<any>> => {
     const sql = `INSERT INTO suscripciones_escuelas (id_escuela, id_plan_saas, fecha_inscripcion, fecha_vencimiento, estado) VALUES (?, ?, CURDATE(), DATE_ADD(CURDATE(), INTERVAL 30 DAY), 'activo');`;
     await pool.execute(sql, [id_escuela, id_plan_saas]);
@@ -102,5 +127,6 @@ export const method = {
     buscarCorreoExistente: tryCatchDatos(buscarCorreoExistente),
     buscarPlanGratuito: tryCatchDatos(buscarPlanGratuito),
     registrarEscuelaGratuita: tryCatchDatos(registrarEscuelaGratuita),
+    actualizarContrasenaTemporal: tryCatchDatos(actualizarContrasenaTemporal),
     crearSuscripcionGratuita: tryCatchDatos(crearSuscripcionGratuita),
 };

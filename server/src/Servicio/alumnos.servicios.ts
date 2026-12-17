@@ -1,8 +1,10 @@
 import { tryCatchDatos } from "../utils/tryCatchBD";
 import { method as dataAlumno } from "../data/alumno.data";
 import { method as dataEscuela } from "../data/escuela.data";
+import { method as dataLogin } from "../data/login.data";
 import { method as dataTutor } from "../data/tutores.data";
 import { registroHistorial } from "../utils/postHistorial";
+import { validarYRepararCredencialesAlta } from "../utils/validacionCredencialesAlta";
 import {
     enviarCorreoEnBackground,
     generarPlantillaBienvenida,
@@ -43,19 +45,10 @@ import { TipadoData } from "../tipados/tipado.data";
  * @throws {ZodError} Si los datos de entrada no pasan la validación del esquema `CrearAlumnoSchema`.
  */
 /**
- * Genera un DNI interno a partir del email cuando no se proporciona DNI.
- * Usa un hash simple del email para crear un número único de 9 dígitos.
+ * Genera un DNI interno aleatorio de nueve dígitos cuando no se proporciona DNI.
  */
-function generarDniInterno(email: string): string {
-    let hash = 0;
-    for (let i = 0; i < email.length; i++) {
-        const char = email.charCodeAt(i);
-        hash = ((hash << 5) - hash) + char;
-        hash = hash & hash; // Convertir a 32 bits
-    }
-    // Asegurar que sea positivo y tenga 9 dígitos
-    const dniInterno = Math.abs(hash) % 900000000 + 100000000;
-    return dniInterno.toString();
+function generarDniInterno(): string {
+    return String(Math.floor(100000000 + Math.random() * 900000000));
 }
 
 /** Consulta una cuenta existente y adapta el resultado al resumen mínimo del alta. */
@@ -274,10 +267,37 @@ const altaAlumno = async (data: AlumnosInputs)
             const nombreEscuela = escuela.data?.razon_social;
 
             if (retorno.contrasenaTemporal && alumnoData.tutor) {
+                const contrasenaValidada = await validarYRepararCredencialesAlta({
+                    idUsuario: Number(retorno.id_usuario),
+                    usuario: alumnoData.tutor.email,
+                    contrasena: retorno.contrasenaTemporal,
+                    cantidadDigitos: 6,
+                    contexto: "alumno_menor",
+                    consultarCredenciales: async ({ usuario, contrasena }) => {
+                        const resultadoLogin = await dataLogin.loginDataGenerico({ usuario, contrasena });
+                        if (resultadoLogin.code !== "USUARIO_EXISTE" || !resultadoLogin.data) return undefined;
+                        return {
+                            idUsuario: resultadoLogin.data.id_usuario,
+                            hashContrasena: resultadoLogin.data.contrasena
+                        };
+                    },
+                    actualizarContrasena: async (idUsuario, nuevaContrasena) => {
+                        const actualizacion = await dataAlumno.actualizarContrasenaTemporal(idUsuario, nuevaContrasena);
+                        return !actualizacion.error && actualizacion.code === "USUARIOS_MODIFICAR";
+                    }
+                });
+                if (!contrasenaValidada) {
+                    return {
+                        error: true,
+                        message: "No se pudieron validar las credenciales de acceso; no se envió el correo.",
+                        code: "ERROR_SERVIDOR"
+                    };
+                }
+
                 const htmlContenido = generarPlantillaBienvenidaTutor(
                     alumnoData.tutor.nombre,
                     alumnoData.tutor.email,
-                    retorno.contrasenaTemporal,
+                    contrasenaValidada,
                     alumnoData.nombre,
                     retorno.pin_asistencia,
                     nombreEscuela
@@ -292,7 +312,7 @@ const altaAlumno = async (data: AlumnosInputs)
                     text: generarTextoBienvenidaTutor(
                         alumnoData.tutor.nombre,
                         alumnoData.tutor.email,
-                        retorno.contrasenaTemporal,
+                        contrasenaValidada,
                         alumnoData.nombre,
                         retorno.pin_asistencia,
                         nombreEscuela
@@ -333,19 +353,20 @@ const altaAlumno = async (data: AlumnosInputs)
         return { error: true, message: "No se pudo completar el registro del menor.", code: "ERROR_TRANSACCION" };
     }
     
-    // Si no se proporciona DNI, generar uno interno a partir del email
+    // Si no se proporciona DNI, generar un candidato interno aleatorio
     const emailAlumno = alumnoData.email as string;
-    const dniEfectivo = alumnoData.dni || generarDniInterno(emailAlumno);
-    const alumnoDataConDni = { ...alumnoData, email: emailAlumno, celular: alumnoData.celular as string, dni: dniEfectivo };
-    
     // Verifico si el alumno ya existe en la bd de forma global (por DNI o por email)
-    let existeAlumno;
+    let existeAlumno: Awaited<ReturnType<typeof dataAlumno.verAlumnoExistente>> | Awaited<ReturnType<typeof dataAlumno.verAlumnoExistentePorEmail>>;
     if (alumnoData.dni) {
-        existeAlumno = await dataAlumno.verAlumnoExistente(dniEfectivo);
+        existeAlumno = await dataAlumno.verAlumnoExistente(alumnoData.dni);
     } else {
         // Sin DNI: verificar por email
         existeAlumno = await dataAlumno.verAlumnoExistentePorEmail(alumnoData.email);
     }
+
+    const dniExistente = !alumnoData.dni ? existeAlumno.data?.dni_alumno : undefined;
+    const dniEfectivo = alumnoData.dni || (dniExistente ? String(dniExistente) : generarDniInterno());
+    const alumnoDataConDni = { ...alumnoData, email: emailAlumno, celular: alumnoData.celular as string, dni: dniEfectivo };
 
     if (existeAlumno.code === 'ALUMNO_NO_EXISTE') {
         // Si no existe, creamos por primera vez de forma global
@@ -359,7 +380,7 @@ const altaAlumno = async (data: AlumnosInputs)
             };
         };
         
-        const registrarAlumno = await dataAlumno.altaAlumnoTransaccion(alumnoDataConDni);
+        const registrarAlumno = await dataAlumno.altaAlumnoTransaccion(alumnoDataConDni, !alumnoData.dni);
 
 
         if (registrarAlumno.code === "TRANSACCION_FALLIDA") {
@@ -371,6 +392,41 @@ const altaAlumno = async (data: AlumnosInputs)
         };
 
         if (registrarAlumno.code === "TRANSACCION_OK") {
+            const retornoData = registrarAlumno.data as any || {};
+            if (typeof retornoData.contrasenaTemporal !== "string") {
+                return {
+                    error: true,
+                    message: "No se pudieron validar las credenciales de acceso; no se envió el correo.",
+                    code: "ERROR_SERVIDOR"
+                };
+            }
+
+            const contrasenaValidada = await validarYRepararCredencialesAlta({
+                idUsuario: Number(retornoData.id_usuario),
+                usuario: alumnoDataConDni.email,
+                contrasena: retornoData.contrasenaTemporal,
+                cantidadDigitos: 6,
+                contexto: "alumno_adulto",
+                consultarCredenciales: async ({ usuario, contrasena }) => {
+                    const resultadoLogin = await dataLogin.loginDataGenerico({ usuario, contrasena });
+                    if (resultadoLogin.code !== "USUARIO_EXISTE" || !resultadoLogin.data) return undefined;
+                    return {
+                        idUsuario: resultadoLogin.data.id_usuario,
+                        hashContrasena: resultadoLogin.data.contrasena
+                    };
+                },
+                actualizarContrasena: async (idUsuario, nuevaContrasena) => {
+                    const actualizacion = await dataAlumno.actualizarContrasenaTemporal(idUsuario, nuevaContrasena);
+                    return !actualizacion.error && actualizacion.code === "USUARIOS_MODIFICAR";
+                }
+            });
+            if (!contrasenaValidada) {
+                return {
+                    error: true,
+                    message: "No se pudieron validar las credenciales de acceso; no se envió el correo.",
+                    code: "ERROR_SERVIDOR"
+                };
+            }
 
             // Nombre de la academia para personalizar el correo (si no se encuentra, se omite)
             const escuela = await dataEscuela.localizarNombreEscuela(alumnoDataConDni.id_escuela);
@@ -379,7 +435,7 @@ const altaAlumno = async (data: AlumnosInputs)
             const htmlContenido = generarPlantillaBienvenida(
                 alumnoDataConDni.nombre, 
                 alumnoDataConDni.email,
-                registrarAlumno.data?.contrasenaTemporal,
+                contrasenaValidada,
                 nombreEscuela,
                 registrarAlumno.data?.pin_asistencia
             );
@@ -391,6 +447,7 @@ const altaAlumno = async (data: AlumnosInputs)
                 ? undefined
                 : process.env.RESEND_DESTINO?.trim();
             const destino = destinoPrueba || alumnoDataConDni.email;
+            const dniRegistrado = retornoData.dni || alumnoDataConDni.dni || '';
 
             // En segundo plano: el alta ya quedó hecha y no debe frenarse por el correo.
             // Un fallo queda en `logs/errores.log` y avisa a `CORREO_ADMIN`.
@@ -401,26 +458,25 @@ const altaAlumno = async (data: AlumnosInputs)
                 text: generarTextoBienvenida(
                     alumnoDataConDni.nombre,
                     alumnoDataConDni.email,
-                    registrarAlumno.data?.contrasenaTemporal,
+                    contrasenaValidada,
                     nombreEscuela,
                     registrarAlumno.data?.pin_asistencia
                 ),
                 replyTo: process.env.CORREO_ADMIN?.trim() || undefined
-            }, `Alta alumno ${alumnoDataConDni.dni}`);
+            }, `Alta alumno ${dniRegistrado}`);
 
-            const retornoData = registrarAlumno.data as any || {};
             return {
                 error: false, // Corregido para que devuelva éxito correctamente
                 message: "Registro del alumno ok.",
                 code: "REGISTRO_ALUMNO_OK",
                 data: {
-                    dni: retornoData.dni || alumnoDataConDni.dni || '',
+                    dni: dniRegistrado,
                     nombre: alumnoDataConDni.nombre,
                     apellido: alumnoDataConDni.apellido,
                     email: alumnoDataConDni.email,
                     celular: alumnoDataConDni.celular || '',
                     pin_asistencia: retornoData.pin_asistencia,
-                    contrasenaTemporal: retornoData.contrasenaTemporal
+                    contrasenaTemporal: contrasenaValidada
                 }
             };
         };

@@ -1,5 +1,6 @@
 import { tryCatchDatos } from "../utils/tryCatchBD";
 import { method as dataRegistro } from "../data/registro.gratuito.data";
+import { method as dataLogin } from "../data/login.data";
 import { registroGratuitoSchema, RegistroGratuitoInputs } from "../squemas/registro.gratuito";
 import { TipadoData } from "../tipados/tipado.data";
 import bcrypt from "bcryptjs";
@@ -14,6 +15,7 @@ import {
 import { RegistroGratuitoResult } from "../data/registro.gratuito.data";
 import { GuardarImagenSchema, ImagenFlayerInputs } from "../squemas/flayer";
 import { subirImagenR2, eliminarImagenR2 } from "../utils/subirImagen";
+import { validarYRepararCredencialesAlta } from "../utils/validacionCredencialesAlta";
 
 const FORMATOS_IMAGEN = ["image/jpeg", "image/png", "image/webp"];
 const TAMANO_MAX_IMAGEN = 2 * 1024 * 1024;
@@ -160,6 +162,33 @@ const registroGratuito = async (
     });
     if (resRegistro.code === "REGISTRO_GRATUITO_OK" && resRegistro.data) {
         const resSuscripcion = await dataRegistro.crearSuscripcionGratuita(resRegistro.data.id_escuela, resPlan.data.id_plan);
+        const contrasenaValidada = await validarYRepararCredencialesAlta({
+            idUsuario: Number(resRegistro.data.id_usuario),
+            usuario: inputs.usuario,
+            contrasena: contrasenaAleatoria,
+            cantidadDigitos: 8,
+            contexto: "registro_gratuito_escuela",
+            consultarCredenciales: async ({ usuario, contrasena }) => {
+                const resultadoLogin = await dataLogin.loginDataGenerico({ usuario, contrasena });
+                if (resultadoLogin.code !== "USUARIO_EXISTE" || !resultadoLogin.data) return undefined;
+                return {
+                    idUsuario: resultadoLogin.data.id_usuario,
+                    hashContrasena: resultadoLogin.data.contrasena
+                };
+            },
+            actualizarContrasena: async (idUsuario, nuevaContrasena) => {
+                const actualizacion = await dataRegistro.actualizarContrasenaTemporal(idUsuario, nuevaContrasena);
+                return !actualizacion.error && actualizacion.code === "USUARIOS_MODIFICAR";
+            }
+        });
+
+        if (!contrasenaValidada) {
+            return {
+                error: true,
+                message: "No se pudieron validar las credenciales de acceso.",
+                code: "ERROR_SERVIDOR"
+            };
+        }
 
         const correoAdmin = process.env.CORREO_ADMIN?.trim();
         if (resSuscripcion.code === "SUSCRIPCION_CREADA" && correoAdmin) {
@@ -184,8 +213,8 @@ const registroGratuito = async (
         }
 
         try {
-            const html = generarPlantillaBienvenida(inputs.nombre_propietario + " " + inputs.apellido_propietario, inputs.usuario, contrasenaAleatoria, inputs.razon_social);
-            const text = generarTextoBienvenida(inputs.nombre_propietario + " " + inputs.apellido_propietario, inputs.usuario, contrasenaAleatoria, inputs.razon_social);
+            const html = generarPlantillaBienvenida(inputs.nombre_propietario + " " + inputs.apellido_propietario, inputs.usuario, contrasenaValidada, inputs.razon_social);
+            const text = generarTextoBienvenida(inputs.nombre_propietario + " " + inputs.apellido_propietario, inputs.usuario, contrasenaValidada, inputs.razon_social);
             await enviarCorreo({ to: inputs.correo, subject: "Acceso a tu academia - Plan Gratuito", html, text });
         } catch (e) {
             console.error("Error enviando correo de registro gratuito", e);

@@ -280,3 +280,88 @@ describe("Asistencia · clases en curso y próximas", () => {
         expect(validacion).toMatch(/h2\.hora_inicio[\s\S]*?>\s*CAST\(NOW\(\) AS TIME\)/i);
     });
 });
+
+describe("Alta de alumno · prevalidación de credenciales", () => {
+    it("usa la utilidad genérica de validación con cinco intentos antes de enviar los correos", () => {
+        const servicio = sinComentarios(leerSrc("Servicio/alumnos.servicios.ts"));
+        const utilidad = sinComentarios(leerSrc("utils/validacionCredencialesAlta.ts"));
+
+        expect(utilidad).toMatch(/bcrypt\.compare/);
+        expect(utilidad).toMatch(/MAX_INTENTOS_VALIDACION_CREDENCIALES\s*=\s*5/);
+        expect(utilidad).toMatch(/intento\s*<=\s*MAX_INTENTOS_VALIDACION_CREDENCIALES/);
+        expect(utilidad).toMatch(/cantidadDigitos:\s*number/);
+        expect(utilidad).toMatch(/length:\s*cantidadDigitos/);
+        expect(utilidad).toMatch(/logger\.error\(/);
+        expect(utilidad).toMatch(/codigo:\s*"ALTA_CREDENCIALES_NO_VALIDAS"/);
+        expect(utilidad).toMatch(/actualizarContrasena:\s*\(idUsuario:\s*number,\s*contrasena:\s*string\)\s*=>\s*Promise<boolean>/);
+        expect(utilidad).not.toMatch(/USUARIOS_MODIFICAR/);
+        expect(servicio).toMatch(/dataLogin\.loginDataGenerico/);
+        expect(servicio).toMatch(/dataAlumno\.actualizarContrasenaTemporal/);
+        expect(servicio).toMatch(/validarYRepararCredencialesAlta/);
+        expect(servicio).toMatch(/cantidadDigitos:\s*6/);
+
+        const inicioReparacion = utilidad.indexOf("export const validarYRepararCredencialesAlta");
+        const reparacion = utilidad.slice(inicioReparacion);
+        expect(reparacion.indexOf("comprobarCredenciales")).toBeGreaterThanOrEqual(0);
+        expect(reparacion.indexOf("comprobarCredenciales")).toBeLessThan(
+            reparacion.indexOf("actualizarContrasena(idUsuario"),
+        );
+        expect(reparacion).toMatch(/estado\s*!==\s*"CONTRASENA_INVALIDA"\s*\|\|\s*intento\s*===\s*MAX_INTENTOS_VALIDACION_CREDENCIALES/);
+
+        const inicioMenor = servicio.indexOf('if (registroMenor.code === "TRANSACCION_OK")');
+        const finMenor = servicio.indexOf("await registroHistorial", inicioMenor);
+        const flujoMenor = servicio.slice(inicioMenor, finMenor);
+        expect(flujoMenor.indexOf("validarYRepararCredencialesAlta")).toBeGreaterThanOrEqual(0);
+        expect(flujoMenor.indexOf("validarYRepararCredencialesAlta")).toBeLessThan(
+            flujoMenor.indexOf("enviarCorreoEnBackground"),
+        );
+
+        const inicioAdulto = servicio.indexOf('if (registrarAlumno.code === "TRANSACCION_OK")');
+        const finAdulto = servicio.indexOf("// Verifico si el alumno ya se encuentra", inicioAdulto);
+        const flujoAdulto = servicio.slice(inicioAdulto, finAdulto);
+        expect(flujoAdulto.indexOf("validarYRepararCredencialesAlta")).toBeGreaterThanOrEqual(0);
+        expect(flujoAdulto.indexOf("validarYRepararCredencialesAlta")).toBeLessThan(
+            flujoAdulto.indexOf("enviarCorreoEnBackground"),
+        );
+    });
+});
+
+describe("Alta de alumno adulto sin DNI · colisión del identificador interno", () => {
+    it("reintenta con otro DNI interno si el calculado ya ocupa la clave primaria", () => {
+        const servicio = sinComentarios(leerSrc("Servicio/alumnos.servicios.ts"));
+        const data = sinComentarios(leerSrc("data/alumno.data.ts"));
+
+        expect(servicio).toMatch(/existeAlumno\.data\?\.dni_alumno/);
+        expect(servicio).toMatch(/Math\.random\(\) \* 900000000/);
+        expect(servicio).toMatch(/altaAlumnoTransaccion\(alumnoDataConDni,\s*!alumnoData\.dni\)/);
+        expect(data).toMatch(/MAX_INTENTOS_DNI_INTERNO/);
+        expect(data).toMatch(/error\.code === "ER_DUP_ENTRY"/);
+        expect(data).toMatch(/PRIMARY/i);
+        expect(data).toMatch(/SELECT dni_alumno FROM alumnos WHERE dni_alumno = \? FOR UPDATE/i);
+        expect(data).toMatch(/dni:\s*dniAlumno/);
+    });
+});
+
+describe("Registro gratuito · prevalidación de credenciales", () => {
+    it("valida y repara la clave de ocho dígitos antes de enviar el correo al dueño", () => {
+        const servicio = sinComentarios(leerSrc("Servicio/registro.gratuito.servicio.ts"));
+        const data = sinComentarios(leerSrc("data/registro.gratuito.data.ts"));
+
+        expect(servicio).toMatch(/dataLogin\.loginDataGenerico/);
+        expect(servicio).toMatch(/cantidadDigitos:\s*8/);
+        expect(servicio).toMatch(/dataRegistro\.actualizarContrasenaTemporal/);
+        expect(servicio).toMatch(/validarYRepararCredencialesAlta/);
+        expect(data).toMatch(/UPDATE usuarios SET contrasena = \? WHERE id_usuario = \? AND rol = 'usuario'/);
+        expect(data).toMatch(/actualizarContrasenaTemporal:\s*tryCatchDatos\(actualizarContrasenaTemporal\)/);
+
+        const inicioRegistro = servicio.indexOf('if (resRegistro.code === "REGISTRO_GRATUITO_OK"');
+        const finRegistro = servicio.indexOf("return {\n            error: false", inicioRegistro);
+        const flujoRegistro = servicio.slice(inicioRegistro, finRegistro);
+        expect(flujoRegistro.indexOf("validarYRepararCredencialesAlta")).toBeGreaterThanOrEqual(0);
+        expect(flujoRegistro.indexOf("validarYRepararCredencialesAlta")).toBeLessThan(
+            flujoRegistro.indexOf("await enviarCorreo"),
+        );
+        expect(flujoRegistro).toMatch(/if \(!contrasenaValidada\)[\s\S]*?code: "ERROR_SERVIDOR"/);
+        expect(flujoRegistro).toMatch(/inputs\.usuario, contrasenaValidada/);
+    });
+});
