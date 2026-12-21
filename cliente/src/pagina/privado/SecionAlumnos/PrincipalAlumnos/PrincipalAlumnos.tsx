@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { createPortal } from "react-dom";
 import {
-  LuImageOff,
   LuBuilding2,
   LuCalendarX,
   LuSchool,
@@ -16,7 +15,7 @@ import {
 
 import { TarjetaEscuela } from "../../../../componentes/SeccionAlumnos/TarjetaEscuelas/TarjetasEscuelas";
 import { TarjetaClaseHoy } from "../../../../componentes/SeccionAlumnos/TajertasClasesHoy/TarjetaClaseHoy";
-import { CarruselFlayers } from "../../../../componentes/Flayers/Carrucel/CarruselFlayers";
+import { HistoriasAlumnos } from "../../../../componentes/generales/HistoriasAlumnos/HistoriasAlumnos";
 import { EstadoVacio } from "../../../../componentes/SeccionAlumnos/EstadoVacio/EstadoVacio";
 import { PanelClima } from "../../../../componentes/PanelClima/PanelClima";
 import {
@@ -177,14 +176,16 @@ export const PrincipalAlumnos = () => {
   }, [anuncios.hayMas, anuncios.carga.listado, cargarMas]);
 
   const hayEscuelas = data?.escuelas && data.escuelas.length > 0;
-  const hayFlayers = data?.flayers && data.flayers.length > 0;
   const hayClases = data?.clasesHoy && data.clasesHoy.length > 0;
   const cargandoInicial = state.carga.metricas;
 
-  // Arrays tipados para TypeScript (evita "possibly null" en los map)
-  const escuelas = data?.escuelas ?? [];
+  // Arrays tipados para TypeScript (evita "possibly null" en los map).
+  // `escuelas` y `clasesHoy` se memoizan: sin `useMemo` el fallback `?? []`
+  // crea un array nuevo en cada render y ensucia las dependencias de los
+  // `useMemo` que los consumen (warning react-hooks/exhaustive-deps).
+  const escuelas = useMemo(() => data?.escuelas ?? [], [data?.escuelas]);
   const flayers = data?.flayers ?? [];
-  const clasesHoy = data?.clasesHoy ?? [];
+  const clasesHoy = useMemo(() => data?.clasesHoy ?? [], [data?.clasesHoy]);
 
   /**
    * Estados para el buscador y ordenamiento de academias.
@@ -349,7 +350,7 @@ export const PrincipalAlumnos = () => {
           )}
           {errorAlumnosVinculados && <p role="alert">{errorAlumnosVinculados}</p>}
 
-          {/* Encabezado de bienvenida con datos del usuario y próxima clase */}
+          {/* Saludo chico: nombre, correo y la próxima clase en formato compacto */}
           {perfil && (
             <section className="saludo-seccion" aria-label="Bienvenida">
               <div className="saludo-contenido">
@@ -357,7 +358,7 @@ export const PrincipalAlumnos = () => {
                   <h2 className="saludo-titulo">
                     Bienvenido/a, {perfil.nombre} {perfil.apellido}
                   </h2>
-                  <p className="saludo-sin-clase" style={{ margin: 0, opacity: 0.9 }}>
+                  <p className="saludo-correo">
                     {perfil.correo}
                   </p>
                 </div>
@@ -376,6 +377,16 @@ export const PrincipalAlumnos = () => {
               </div>
             </section>
           )}
+
+          {/* Historias de flyers de las academias — reemplaza visualmente al carrusel */}
+          <section className="seccion-contenedor seccion-historias" aria-labelledby="historias-titulo">
+            <h2 id="historias-titulo" className="seccion-titulo visually-hidden">Novedades y Flyers</h2>
+            <HistoriasAlumnos
+              flayers={flayers}
+              escuelas={escuelas}
+              cargando={state.carga.metricas}
+            />
+          </section>
 
           {createPortal(
             <div
@@ -406,7 +417,7 @@ export const PrincipalAlumnos = () => {
 
           {/* Resumen del plan — métricas generales de todas las inscripciones */}
           {resumenPlan.academiasActivas > 0 && (
-            <section className="resumen-plan-seccion" aria-label="Resumen del plan">
+            <section className="resumen-plan-seccion seccion-resumen-plan" aria-label="Resumen del plan">
               <div className="resumen-plan-contenido">
                 <h3 className="resumen-plan-titulo">Resumen de tus planes</h3>
                 <div className="resumen-plan-grid">
@@ -457,7 +468,7 @@ export const PrincipalAlumnos = () => {
           )}
 
           {/* 1. Sección de Escuelas */}
-          <section className="seccion-contenedor" aria-labelledby="escuelas-titulo">
+          <section className="seccion-contenedor seccion-academias" aria-labelledby="escuelas-titulo">
             <h2 id="escuelas-titulo" className="seccion-titulo">Mis Academias</h2>
 
             {hayEscuelas && (
@@ -543,7 +554,7 @@ export const PrincipalAlumnos = () => {
           </section>
 
           {/* 2. Sección de Clases de Hoy — movida arriba porque es info urgente */}
-          <section className="seccion-contenedor" aria-labelledby="clases-titulo">
+          <section className="seccion-contenedor seccion-clases-hoy" aria-labelledby="clases-titulo">
             <h2 id="clases-titulo" className="seccion-titulo">Clases Programadas para Hoy</h2>
             <div
               className="grilla-clases"
@@ -574,31 +585,7 @@ export const PrincipalAlumnos = () => {
             </div>
           </section>
 
-          {/* 3. Sección de Carrusel / Flayers */}
-          <section className="seccion-carrucel" aria-labelledby="flayers-titulo">
-            <h2 id="flayers-titulo" className="seccion-titulo visually-hidden">Novedades y Flyers</h2>
-            {hayFlayers ? (
-              <CarruselFlayers
-                flayers={flayers}
-                tipo="carrusel"
-                cargaSpiner={state.carga.metricas}
-              />
-            ) : (
-              <div className="flayers_vacio_compacto" role="status" aria-label="Sin novedades disponibles">
-                <div className="flayers_vacio_icono_box" aria-hidden="true">
-                  <LuImageOff size={18} />
-                </div>
-                <div className="flayers_vacio_info">
-                  <span className="flayers_vacio_titulo">Sin novedades</span>
-                  <span className="flayers_vacio_sub">
-                    Las academias aún no publicaron flyers
-                  </span>
-                </div>
-              </div>
-            )}
-          </section>
-
-          {/* 4. Sección de anuncios (espacio publicitario global) — movida al final */}
+          {/* 3. Sección de anuncios (espacio publicitario global) — movida al final */}
           <section className="seccion-contenedor seccion-anuncios-comunidad" aria-labelledby="anuncios-titulo">
             <h2 id="anuncios-titulo" className="seccion-titulo visually-hidden">Espacio Publicitario</h2>
             <GaleriaComunidad

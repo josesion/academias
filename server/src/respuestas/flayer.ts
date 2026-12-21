@@ -17,6 +17,11 @@ export const MAPA_POST_IMAGEN: Record<string, { status: CodigoEstadoHTTP; msg: s
         msg: "La imagen no puede superar los 2 MB.",
     },
 
+    "PROPORCION_IMAGEN_INVALIDA": {
+        status: CodigoEstadoHTTP.SOLICITUD_INCORRECTA,
+        msg: "La imagen debe tener formato vertical de historia (proporción 9:16).",
+    },
+
     "ERROR_SUBIR_IMAGEN": {
         status: CodigoEstadoHTTP.ERROR_INTERNO_SERVIDOR,
         msg: "No se pudo subir la imagen.",

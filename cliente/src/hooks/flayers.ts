@@ -61,10 +61,12 @@ const abrirFormulario = () =>{
     dispatch({type : "SET_MODAL_FORMULARIO", payload : true});
 };
 
+/** Cierra el alta y descarta el borrador que todavía no se envió. */
 const cerrarFormulario = () =>{
-    dispatch({type : "SET_MODAL_FORMULARIO", payload : false});
+    dispatch({type : "RESET_FORMULARIO"});
 };
 
+/** Envía el flyer y muestra los errores de validación devueltos por la API. */
 const handleSubmit =async (e: React.FormEvent<HTMLFormElement>)=>{
     e.preventDefault();
     const { imagen, valoresFormulario} = state;
@@ -100,7 +102,7 @@ const handleSubmit =async (e: React.FormEvent<HTMLFormElement>)=>{
                 dispatch({ type : "SET_MODAL", payload : true});
             };
 
-            if ( resultSubirImagen.code === 'SIN_PERMISOS' || resultSubirImagen.code === 'TAMANO_IMAGEN_INVALIDO' ){
+            if ( resultSubirImagen.code === 'SIN_PERMISOS' || resultSubirImagen.code === 'TAMANO_IMAGEN_INVALIDO' || resultSubirImagen.code === 'PROPORCION_IMAGEN_INVALIDA' ){
                 dispatch({ type :"SET_ERROR_GENERICO", payload : { campo : "postImagen", valor : resultSubirImagen.message}});
             };             
        

@@ -1,3 +1,5 @@
+import { imageSize } from "image-size";
+
 import { tryCatchDatos } from "../utils/tryCatchBD";
 import {subirImagenR2 } from "../utils/subirImagen";
 import { registroHistorial } from "../utils/postHistorial";
@@ -86,6 +88,28 @@ const postFlayer = async (data: DataPost): Promise<TipadoData<FlayerData>> => {
             code: "TAMANO_IMAGEN_INVALIDO",
         };
     }   
+
+    let dimensionesImagen: ReturnType<typeof imageSize> | null = null;
+    try {
+        dimensionesImagen = imageSize(validarImagen.buffer);
+    } catch {
+        dimensionesImagen = null;
+    }
+
+    const proporcionHistoria = 9 / 16;
+    const toleranciaProporcion = 0.02;
+    if (
+        !dimensionesImagen ||
+        dimensionesImagen.width <= 0 ||
+        dimensionesImagen.height <= 0 ||
+        Math.abs(dimensionesImagen.width / dimensionesImagen.height - proporcionHistoria) > toleranciaProporcion
+    ) {
+        return {
+            error: true,
+            message: "La imagen debe tener formato vertical de historia (proporción 9:16).",
+            code: "PROPORCION_IMAGEN_INVALIDA",
+        };
+    }
 
     // --- CAMBIO CLAVE: Subimos a Cloudflare R2 en vez de Cloudinary ---
     let fileKey: string;

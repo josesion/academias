@@ -1,0 +1,623 @@
+/* ==========================================================================
+   HISTORIAS DE ALUMNOS (spec 059)
+   Fila de burbujas + visor overlay tipo Instagram.
+   Solo tokens de `src/app.css`: sin colores literales.
+   ========================================================================== */
+
+/* --- UTILIDAD: TEXTO SOLO PARA LECTORES DE PANTALLA --- */
+.historias_visualmente_oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --- CONTENEDOR Y FILA DE BURBUJAS --- */
+.historias_contenedor {
+  width: 100%;
+  min-width: 0;
+}
+
+.historias_fila {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 4px 2px 8px;
+  list-style: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-primario) 30%, transparent) transparent;
+}
+
+.historias_item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+
+/* --- BURBUJA --- */
+.historias_burbuja {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 88px;
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-family: var(--fuente-principal);
+  color: var(--texto-secundario);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.historias_burbuja_marco {
+  display: block;
+  width: 76px;
+  height: 76px;
+  padding: 3px;
+  border-radius: 50%;
+  background: linear-gradient(
+    140deg,
+    var(--color-secundario),
+    var(--color-primario)
+  );
+  transition: transform 200ms var(--ease-ui), box-shadow 200ms var(--ease-ui);
+}
+
+.historias_burbuja_imagen,
+.historias_burbuja_fallback {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 2px solid var(--fondo-secundario);
+  background: var(--fondo-superficie);
+  color: var(--texto-secundario);
+}
+
+.historias_burbuja_imagen {
+  object-fit: cover;
+}
+
+.historias_burbuja_etiqueta {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  max-width: 88px;
+  overflow: hidden;
+  font-size: var(--texto-xs);
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .historias_burbuja:hover .historias_burbuja_marco {
+    transform: scale(1.04);
+    box-shadow: var(--sombra-sm);
+  }
+
+  .historias_burbuja:hover .historias_burbuja_etiqueta {
+    color: var(--texto-principal);
+  }
+}
+
+.historias_burbuja:active .historias_burbuja_marco {
+  transform: scale(0.97);
+}
+
+.historias_burbuja:focus-visible {
+  outline: 2px solid var(--color-secundario);
+  outline-offset: 2px;
+  border-radius: var(--radio-sm);
+}
+
+/* --- ESTADO DE CARGA (ESQUELETO) --- */
+.historias_cargando {
+  width: 100%;
+}
+
+.historias_esqueleto_burbuja {
+  display: block;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: linear-gradient(
+    90deg,
+    var(--fondo-superficie) 25%,
+    var(--fondo-hover) 50%,
+    var(--fondo-superficie) 75%
+  );
+  background-size: 200% 100%;
+  animation: historias_brillo 1.5s ease-in-out infinite;
+}
+
+.historias_esqueleto_etiqueta {
+  display: block;
+  width: 56px;
+  height: 10px;
+  border-radius: var(--radio-sm);
+  background: var(--fondo-superficie);
+}
+
+@keyframes historias_brillo {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* --- ESTADO VACÍO --- */
+.historias_vacio {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 96px;
+  padding: 16px 20px;
+  background: var(--fondo-superficie);
+  border: 1px dashed var(--borde);
+  border-radius: var(--radio-md);
+  transition: border-color 200ms var(--ease-ui), background-color 200ms var(--ease-ui);
+}
+
+.historias_vacio_icono {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--fondo-secundario);
+  border: 1px solid var(--borde);
+  color: var(--texto-secundario);
+  box-shadow: var(--sombra-sm);
+}
+
+.historias_vacio_info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.historias_vacio_titulo {
+  font-family: var(--fuente-titulos);
+  font-size: var(--texto-sm);
+  font-weight: var(--peso-medio);
+  color: var(--texto-principal);
+}
+
+.historias_vacio_sub {
+  font-size: var(--texto-xs);
+  color: var(--texto-secundario);
+}
+
+/* ==========================================================================
+   VISOR OVERLAY
+   Variables de layout: base móvil (solo la activa) y modo con vecinas desde
+   768 px. El viewport se acota a la activa + el asomo de cada vecina, así el
+   asomo es exactamente el token y no hay scroll horizontal.
+   ========================================================================== */
+.historias_visor {
+  --historias_visor_ancho_activa: 100%;
+  --historias_visor_asomo_vecina: 0px;
+  --historias_visor_espacio_slides: 0px;
+  --historias_visor_escala_vecina: 1;
+  --historias_visor_opacidad_vecina: 1;
+
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: var(--overlay-modal);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  overscroll-behavior: contain;
+}
+
+.historias_visor_dialogo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  outline: none;
+}
+
+/* El diálogo es un contenedor con `tabIndex={-1}` (no entra en el orden de
+   tabulación); si llegara a recibir foco no debe mostrar anillo: el foco
+   visible es para sus controles. */
+.historias_visor .historias_visor_dialogo:focus,
+.historias_visor .historias_visor_dialogo:focus-visible {
+  outline: none;
+}
+
+.historias_visor_viewport {
+  position: relative;
+  width: 100%;
+  max-width: calc(
+    var(--historias_visor_ancho_activa) +
+      2 * (var(--historias_visor_asomo_vecina) + var(--historias_visor_espacio_slides))
+  );
+  height: 100%;
+  margin: 0 auto;
+  overflow: hidden;
+  /* `clip` no crea caja de scroll: `scrollWidth` queda igual a `clientWidth`. */
+  overflow: clip;
+}
+
+.historias_visor_pista {
+  display: flex;
+  align-items: stretch;
+  gap: var(--historias_visor_espacio_slides);
+  height: 100%;
+  padding-inline: calc(
+    var(--historias_visor_asomo_vecina) + var(--historias_visor_espacio_slides)
+  );
+  transform: translateX(
+    calc(
+      var(--historias_indice_activo, 0) * -1 *
+        (var(--historias_visor_ancho_activa) + var(--historias_visor_espacio_slides))
+    )
+  );
+  transition: transform 340ms var(--ease-ui);
+  will-change: transform;
+}
+
+.historias_visor_slide {
+  position: relative;
+  flex: 0 0 var(--historias_visor_ancho_activa);
+  width: var(--historias_visor_ancho_activa);
+  height: 100%;
+  overflow: hidden;
+  background: var(--fondo-secundario);
+  border: 0;
+  border-radius: 0;
+  transform: scale(var(--historias_visor_escala_vecina));
+  opacity: var(--historias_visor_opacidad_vecina);
+  transition: transform 340ms var(--ease-ui), opacity 340ms var(--ease-ui);
+}
+
+.historias_visor_slide--activa {
+  transform: scale(1);
+  opacity: 1;
+}
+
+.historias_visor_imagen,
+.historias_visor_fallback {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.historias_visor_imagen {
+  object-fit: cover;
+}
+
+.historias_visor_fallback {
+  display: grid;
+  place-items: center;
+  background: var(--fondo-superficie);
+  color: var(--texto-deshabilitado);
+}
+
+.historias_visor_degradado {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--fondo-principal) 92%, transparent) 0%,
+    color-mix(in srgb, var(--fondo-principal) 62%, transparent) 34%,
+    transparent 70%
+  );
+}
+
+/* --- ENCABEZADO (solo la activa): nombre de la academia + X --- */
+.historias_visor_encabezado {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  pointer-events: none;
+}
+
+.historias_visor_escuela {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--fuente-principal);
+  font-size: var(--texto-xs);
+  font-weight: var(--peso-medio);
+  color: var(--texto-inverso);
+  text-shadow: 0 1px 2px color-mix(in srgb, var(--fondo-principal) 60%, transparent);
+}
+
+/* --- BARRAS DE PROGRESO (solo la activa, debajo del encabezado) --- */
+.historias_visor_barras {
+  position: absolute;
+  top: 58px;
+  left: 12px;
+  right: 12px;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.historias_visor_barra {
+  flex: 1 1 0;
+  height: 3px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--texto-inverso) 32%, transparent);
+}
+
+.historias_visor_barra_relleno {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: var(--texto-inverso);
+}
+
+/* --- BOTÓN CERRAR (dentro del encabezado, al lado del nombre) --- */
+.historias_visor_cerrar {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  font: inherit;
+  background: color-mix(in srgb, var(--fondo-principal) 60%, transparent);
+  color: var(--texto-inverso);
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.historias_visor_cerrar:focus-visible {
+  outline: 2px solid var(--texto-inverso);
+  outline-offset: 2px;
+}
+
+/* --- ZONAS DE NAVEGACIÓN (solo la activa) --- */
+.historias_visor_zona {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 50%;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.historias_visor_zona--izquierda {
+  left: 0;
+}
+
+.historias_visor_zona--derecha {
+  right: 0;
+}
+
+.historias_visor_zona:focus-visible {
+  outline: 2px solid var(--texto-inverso);
+  outline-offset: -6px;
+}
+
+/* --- TEXTO (solo la activa) --- */
+.historias_visor_texto {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 16px 20px;
+  pointer-events: none;
+}
+
+.historias_visor_titulo {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  font-size: var(--texto-lg);
+  font-weight: var(--peso-semi-negrita);
+  line-height: var(--linea-titulo);
+  color: var(--texto-inverso);
+  overflow-wrap: anywhere;
+}
+
+.historias_visor_descripcion {
+  max-height: min(30vh, 220px);
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  pointer-events: auto;
+  font-size: var(--texto-sm);
+  line-height: var(--linea-texto);
+  color: var(--texto-principal);
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================================================
+   MODO CON VECINAS (escritorio, ≥ 768 px)
+   ========================================================================== */
+@media (min-width: 768px) {
+  .historias_visor {
+    --historias_visor_ancho_activa: min(100%, 420px);
+    --historias_visor_asomo_vecina: clamp(24px, 8vw, 88px);
+    --historias_visor_espacio_slides: var(--card-gap);
+    --historias_visor_escala_vecina: 0.92;
+    --historias_visor_opacidad_vecina: 0.55;
+
+    padding: 24px 16px;
+  }
+
+  .historias_visor_viewport {
+    height: min(100%, 760px);
+  }
+
+  .historias_visor_slide {
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-lg);
+  }
+}
+
+/* ==========================================================================
+   RESPONSIVE 375 px
+   ========================================================================== */
+@media (max-width: 480px) {
+  .historias_fila {
+    gap: 12px;
+    padding-inline: 0;
+  }
+
+  .historias_burbuja {
+    width: 76px;
+  }
+
+  .historias_burbuja_marco {
+    width: 64px;
+    height: 64px;
+  }
+
+  .historias_burbuja_etiqueta {
+    max-width: 76px;
+    font-size: 0.7rem;
+  }
+
+  .historias_esqueleto_burbuja {
+    width: 64px;
+    height: 64px;
+  }
+
+  .historias_vacio {
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  .historias_vacio_info {
+    align-items: center;
+  }
+
+  .historias_visor_titulo {
+    font-size: var(--texto-md);
+  }
+
+  .historias_visor_texto {
+    padding: 12px 12px 16px;
+  }
+}
+
+/* --- BLOQUEO DE SCROLL DEL BODY MIENTRAS EL VISOR ESTÁ ABIERTO --- */
+body.historias_visor_abierto {
+  overflow: hidden;
+}
+
+/* --- CONTRASTE AUMENTADO --- */
+@media (prefers-contrast: more) {
+  .historias_vacio {
+    border-width: 2px;
+    border-style: solid;
+  }
+
+  .historias_burbuja_marco {
+    border: 2px solid currentColor;
+  }
+
+  .historias_visor_slide {
+    border-width: 2px;
+    border-style: solid;
+  }
+
+  .historias_visor_barra {
+    border: 1px solid var(--texto-inverso);
+  }
+
+  .historias_visor_escuela {
+    padding-inline: 6px;
+    border-radius: var(--radio-sm);
+    background: color-mix(in srgb, var(--fondo-principal) 70%, transparent);
+    text-shadow: 0 1px 3px var(--fondo-principal);
+  }
+
+  .historias_visor_cerrar {
+    border: 2px solid var(--texto-inverso);
+  }
+
+  .historias_visor_descripcion {
+    color: var(--texto-inverso);
+  }
+}
+
+/* --- MOVIMIENTO REDUCIDO: sin transiciones ni brillo --- */
+@media (prefers-reduced-motion: reduce) {
+  .historias_visor_pista,
+  .historias_visor_slide,
+  .historias_burbuja_marco,
+  .historias_esqueleto_burbuja,
+  .historias_vacio {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* --- IMPRESIÓN: el visor no se imprime --- */
+@media print {
+  .historias_visor {
+    display: none !important;
+  }
+
+  /* Si se imprime con el visor abierto, no dejar el body bloqueado. */
+  body.historias_visor_abierto {
+    overflow: visible;
+  }
+}

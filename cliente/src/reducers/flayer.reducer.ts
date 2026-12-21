@@ -155,14 +155,20 @@ export const flayerReducer = (state: ReturnType<typeof initialFlayers>, action: 
                 actualizar:  state.actualizar + 1
             };            
 
-        case "RESET_FORMULARIO":
+        case "RESET_FORMULARIO": {
+            const inicial = initialFlayers();
             return {
-                ...initialFlayers(), // Restablece todo por defecto
-                carga: state.carga,  // Preserva el estado de carga actual
-                modalConfirmacion: state.modalConfirmacion, // Mantiene el modal intacto
-                carrucelAbm: state.carrucelAbm,
-                planFlayers : state.planFlayers,
+                ...state,
+                errorGenericos: {
+                    ...state.errorGenericos,
+                    postImagen: inicial.errorGenericos.postImagen,
+                },
+                modalFormulario: inicial.modalFormulario,
+                errorDetalles: inicial.errorDetalles,
+                imagen: inicial.imagen,
+                valoresFormulario: inicial.valoresFormulario,
             };
+        }
                 
         default:
             return state; 

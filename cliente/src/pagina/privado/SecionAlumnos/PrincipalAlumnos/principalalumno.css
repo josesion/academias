@@ -82,86 +82,74 @@
   border: 0;
 }
 
-/* --- SALUDO Y PRÓXIMA CLASE --- */
+/* --- SALUDO COMPACTO Y PRÓXIMA CLASE --- */
 .saludo-seccion {
   display: flex;
   width: 100%;
 }
 
 .saludo-contenido {
-  --saludo-imagen: url("/diseno/portada_baile.jpg");
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
   flex: 1;
-  gap: 12px;
-  justify-content: center;
-  min-height: 232px;
-  padding: 28px;
+  width: 100%;
+  padding: 16px 20px;
   background-color: var(--fondo-secundario);
-  background-image:
-    linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--fondo-principal) 92%, transparent) 0%,
-      color-mix(in srgb, var(--fondo-principal) 78%, transparent) 52%,
-      color-mix(in srgb, var(--fondo-principal) 52%, transparent) 100%
-    ),
-    var(--saludo-imagen);
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: cover;
   border: 1px solid var(--borde);
-  border-radius: var(--radio-lg, 12px);
+  border-radius: var(--radio-lg);
   color: var(--texto-principal);
-}
-
-html[data-rubro="gym"] .saludo-contenido {
-  --saludo-imagen: url("/diseno/portada_gym.jpg");
 }
 
 .saludo-texto {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 2px;
+  min-width: 0;
 }
 
 .saludo-titulo {
   font-family: var(--fuente-titulos, inherit);
-  font-size: 1.5rem;
+  font-size: var(--texto-lg);
   font-weight: var(--peso-semi-negrita, 600);
   margin: 0;
-  line-height: 1.3;
+  line-height: var(--linea-titulo);
+}
+
+.saludo-correo {
+  font-size: var(--texto-sm);
+  margin: 0;
+  color: var(--texto-secundario);
+  overflow-wrap: anywhere;
 }
 
 .saludo-proxima-clase {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 12px 16px;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 12px;
   background: color-mix(in srgb, var(--color-primario) 6%, var(--fondo-secundario));
   border: 1px solid color-mix(in srgb, var(--color-primario) 24%, var(--borde));
-  border-radius: var(--radio-md, 8px);
+  border-radius: var(--radio-sm, 8px);
 }
 
 .saludo-proxima-label {
-  font-size: var(--texto-sm);
+  font-size: var(--texto-xs);
   font-weight: var(--peso-semi-negrita);
   color: var(--color-primario);
 }
 
 .saludo-proxima-detalle {
-  font-size: var(--titulo-sm);
+  font-size: var(--texto-sm);
   font-weight: var(--peso-semi-negrita, 600);
   line-height: var(--linea-titulo);
 }
 
 .saludo-proxima-lugar {
-  font-size: var(--texto-sm);
-  color: var(--texto-secundario);
-}
-
-.saludo-sin-clase {
-  font-size: var(--texto-sm);
-  margin: 0;
+  font-size: var(--texto-xs);
   color: var(--texto-secundario);
 }
 
@@ -233,26 +221,16 @@ html[data-rubro="gym"] .saludo-contenido {
   outline-offset: 2px;
 }
 
-/* Responsive: en pantallas pequeñas, reducir padding */
+/* Responsive: saludo compacto */
 @media (max-width: 600px) {
   .saludo-contenido {
-    min-height: 208px;
-    padding: 16px;
-    background-image:
-      linear-gradient(
-        90deg,
-        color-mix(in srgb, var(--fondo-principal) 96%, transparent) 0%,
-        color-mix(in srgb, var(--fondo-principal) 91%, transparent) 58%,
-        color-mix(in srgb, var(--fondo-principal) 84%, transparent) 100%
-      ),
-      var(--saludo-imagen);
-    background-position: center;
+    padding: 12px 16px;
   }
   .saludo-titulo {
-    font-size: 1.25rem;
+    font-size: var(--texto-md);
   }
-  .saludo-proxima-detalle {
-    font-size: 0.95rem;
+  .saludo-proxima-clase {
+    width: 100%;
   }
 }
 
@@ -402,91 +380,13 @@ html[data-rubro="gym"] .saludo-contenido {
   width: 100%;
 }
 
-/* --- SECCIÓN CARRUSEL / FLAYERS --- */
-.seccion-carrucel {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-/* Título del carrusel (visualmente oculto pero accesible) */
-.seccion-carrucel .seccion-titulo.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-/* --- ESTADO VACÍO COMPACTO (FLAYERS) --- */
-.flayers_vacio_compacto {
-  background-color: var(--fondo-superficie);
-  border: 1px dashed var(--borde);
-  border-radius: var(--radio-md);
-  padding: 20px 24px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  width: 100%;
-  min-height: 120px;
-  transition: border-color 200ms var(--ease-ui), background-color 200ms var(--ease-ui);
-}
-
-.flayers_vacio_compacto:hover {
-  border-color: var(--borde-hover);
-  background-color: var(--fondo-hover);
-}
-
-.flayers_vacio_icono_box {
-  background-color: var(--fondo-secundario);
-  border: 1px solid var(--borde);
-  border-radius: 50%;
-  width: 48px;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--texto-secundario);
-  flex-shrink: 0;
-  box-shadow: var(--sombra-sm);
-}
-
-.flayers_vacio_info {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.flayers_vacio_titulo {
-  font-family: var(--fuente-titulos);
-  font-size: var(--texto-sm);
-  font-weight: var(--peso-medio);
-  color: var(--texto-principal);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.flayers_vacio_sub {
-  font-family: var(--fuente-principal);
-  font-size: var(--texto-xs);
-  color: var(--texto-deshabilitado);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 /* --- ENTRADA DE LA PÁGINA ---
    Las secciones suben escalonadas al montar la ruta.
-   Orden actual: 1)Saludo 2)Resumen plan 3)Mis Academias 4)Clases hoy 5)Flayers 6)Anuncios
+   Orden actual: 1)Selector 2)Saludo 3)Historias 4)Resumen plan 5)Mis Academias
+   6)Clases hoy 7)Anuncios
    Las keyframes solo declaran `from`, así que con `animation: none`
-   (reduced-motion) el contenido queda visible. */
+   (reduced-motion) el contenido queda visible. Los delays usan clases
+   explícitas porque el orden de secciones cambió. */
 
 @keyframes seccion_entra {
   from {
@@ -506,29 +406,33 @@ html[data-rubro="gym"] .saludo-contenido {
   animation: seccion_entra 700ms var(--ease-ui) backwards;
 }
 
-.principal-alumno-container > section:nth-of-type(2) {
+.principal-alumno-container > .saludo-seccion {
   animation-delay: 70ms;
 }
 
-.principal-alumno-container > section:nth-of-type(3) {
+.principal-alumno-container > .seccion-historias {
   animation-delay: 140ms;
 }
 
-.principal-alumno-container > section:nth-of-type(4) {
+.principal-alumno-container > .seccion-resumen-plan {
   animation-delay: 210ms;
 }
 
-.principal-alumno-container > section:nth-of-type(5) {
+.principal-alumno-container > .seccion-academias {
   animation-delay: 280ms;
 }
 
-/* La 6ª sección (Anuncios/Comunidad) contiene el widget flotante, que es
+.principal-alumno-container > .seccion-clases-hoy {
+  animation-delay: 350ms;
+}
+
+/* La sección de Anuncios/Comunidad contiene el widget flotante, que es
    `position: fixed`. Un `transform` en el ancestro lo convierte en
    absoluto de ese ancestro y saltaría de lugar al terminar la animación,
    por eso esta entra solo con opacity (no crea containing block). */
 .principal-alumno-container > .seccion-anuncios-comunidad {
   animation-name: seccion_entra_opacity;
-  animation-delay: 350ms;
+  animation-delay: 420ms;
 }
 
 /* Las tarjetas se montan recién cuando llega el fetch (después del
@@ -590,17 +494,6 @@ html[data-rubro="gym"] .saludo-contenido {
     grid-template-columns: 1fr;
   }
 
-  .flayers_vacio_compacto {
-    padding: 16px 20px;
-    flex-direction: column;
-    text-align: center;
-    gap: 12px;
-  }
-
-  .flayers_vacio_info {
-    align-items: center;
-  }
-
   .carga-global {
     padding: 32px 16px;
   }
@@ -625,8 +518,7 @@ html[data-rubro="gym"] .saludo-contenido {
   .principal-alumno-container > .seccion-anuncios-comunidad,
   .grilla-escuelas > .tarjeta_escuela,
   .grilla-clases > .tarjeta_clase,
-  .carga-global_spinner,
-  .flayers_vacio_icono_box {
+  .carga-global_spinner {
     animation: none !important;
     transition: none !important;
   }
@@ -638,15 +530,13 @@ html[data-rubro="gym"] .saludo-contenido {
 }
 
 /* --- FOCO VISIBLE MEJORADO PARA SECCIONES INTERACTIVAS --- */
-.seccion-contenedor:focus-within,
-.seccion-carrucel:focus-within {
+.seccion-contenedor:focus-within {
   outline: none; /* La regla global de app.css maneja el focus-visible */
 }
 
 /* Asegurar que los elementos interactivos dentro de secciones tengan foco visible */
 .grilla-escuelas > *:focus-visible,
-.grilla-clases > *:focus-visible,
-.flayers_vacio_compacto:focus-visible {
+.grilla-clases > *:focus-visible {
   outline: 2px solid var(--color-secundario);
   outline-offset: 2px;
   border-radius: var(--radio-sm);
@@ -664,8 +554,7 @@ html[data-rubro="gym"] .saludo-contenido {
 
 /* Separador visual sutil entre secciones (opcional, descomentar si se desea) */
 /*
-.seccion-contenedor + .seccion-contenedor::before,
-.seccion-contenedor + .seccion-carrucel::before {
+.seccion-contenedor + .seccion-contenedor::before {
   content: "";
   display: block;
   height: 1px;
@@ -709,8 +598,7 @@ html[data-rubro="gym"] .saludo-contenido {
   }
 
   .carga-global,
-  .anuncios_centinela,
-  .flayers_vacio_compacto {
+  .anuncios_centinela {
     display: none !important;
   }
 
@@ -732,11 +620,6 @@ html[data-rubro="gym"] .saludo-contenido {
   .seccion-titulo {
     border-bottom: 2px solid currentColor;
     padding-bottom: 8px;
-  }
-
-  .flayers_vacio_compacto {
-    border-width: 2px;
-    border-style: solid;
   }
 
   .tarjeta_escuela,
