@@ -29,22 +29,6 @@ import { type HistorialInputs } from "../squemas/historial";
 import { TipadoData } from "../tipados/tipado.data";
 
 /**
- * Registra un alumno en el sistema de manera global y/o lo inscribe en una escuela específica.
- * 
- * Esta función maneja un flujo multi-escuela (N:M):
- * 1. **Alumno Nuevo:** Si el DNI no existe globalmente, valida que el correo no esté en uso por otra persona, 
- *    crea el registro global del alumno y su usuario, y corta la ejecución devolviendo éxito.
- * 2. **Alumno Existente (Multi-escuela):** Si el DNI ya existe, omite la creación global, valida que no esté 
- *    ya inscripto en la escuela actual, verifica que el correo pertenezca realmente a este alumno y 
- *    procede a vincularlo mediante la tabla intermedia `alumno_escuela`.
- * 
- * @async
- * @param {AlumnosInputs} data - Objeto con los datos del alumno y la escuela (DNI, nombre, apellido, email, celular, id_escuela, id_usuario).
- * @returns {Promise<TipadoData<RetornoRegistroAlumno>>} Retorna un objeto indicando si hubo error, un mensaje descriptivo y un código de estado (ej. REGISTRO_ALUMNO_OK, CORREO_EXISTENTE, ALUMNO_YA_REGISTRADO).
- * 
- * @throws {ZodError} Si los datos de entrada no pasan la validación del esquema `CrearAlumnoSchema`.
- */
-/**
  * Genera un DNI interno aleatorio de nueve dígitos cuando no se proporciona DNI.
  */
 function generarDniInterno(): string {
@@ -234,6 +218,11 @@ const vincularCuentaExistente = async (
     };
 };
 
+/**
+ * Registra un alumno nuevo y su cuenta, validando que el correo no esté asociado a otra persona.
+ * @param data Datos del alumno y la academia autenticada.
+ * @returns El resultado del alta o un conflicto si el correo ya existe.
+ */
 const altaAlumno = async (data: AlumnosInputs)
     : Promise<TipadoData<RetornoRegistroAlumno>> => {
     
@@ -384,6 +373,13 @@ const altaAlumno = async (data: AlumnosInputs)
 
 
         if (registrarAlumno.code === "TRANSACCION_FALLIDA") {
+            if (registrarAlumno.message === "CORREO_EXISTENTE") {
+                return {
+                    error: true,
+                    message: "El correo ya se encuentra registrado, intente con otro.",
+                    code: "CORREO_EXISTENTE"
+                };
+            }
             return {
                 error: true,
                 message: "Error en la creacion de alumno intente nuevamente mas tarde.",

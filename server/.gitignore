@@ -12,6 +12,7 @@ tests/estructura/*
 !tests/estructura/*.md
 !tests/metodo.pago.webhook.test.ts
 !tests/horario-escuela.test.ts
+!tests/alumno-correo.test.ts
 
 # Archivos de uso interno de agentes / info del sistema / con credenciales
 AGENTS.md

@@ -502,35 +502,26 @@ const listadoSinPaginacion = async( parametros : ListaAlumnoSinPaginacionInputs)
 };
 
 
+/** Comprueba si el correo ya está asociado a un alumno o a una cuenta de usuario. */
 export const verificarCorreoExistente = async ( email : string)
 :Promise<TipadoData<{ id_usuario : string, correo :string }>> => {
 
-  // Verificar si el correo existe en la tabla alumnos (alumno real registrado)
-  const sqlAlumnos : string = `SELECT dni_alumno, email FROM alumnos WHERE email = ?;`;
-  const valoresAlumnos : unknown[] = [email];
-
-  const resultadoAlumno = await buscarExistenteEntidad({
-        slqEntidad : sqlAlumnos,
-        valores : valoresAlumnos,
-        entidad : "USUARIO_CORREO"
-  });
-
-  // Si ya existe un alumno con ese correo, devolver error
-  if (resultadoAlumno.code === "USUARIO_CORREO_EXISTE") {
-      return resultadoAlumno as any;
-  }
-
-  // Verificar si el correo existe en usuarios con rol alumno Y tiene registro en alumnos
-  const sqlUsuarios : string = `
-    SELECT u.id_usuario, u.correo FROM usuarios u
-    INNER JOIN alumnos a ON u.correo = a.email
-    WHERE u.correo = ? OR u.usuario = ?;
+  const sql : string = `
+    SELECT 1 AS id_usuario, email AS correo
+    FROM alumnos
+    WHERE email IS NOT NULL AND LOWER(TRIM(email)) = LOWER(TRIM(?))
+    UNION ALL
+    SELECT id_usuario, correo
+    FROM usuarios
+    WHERE LOWER(TRIM(correo)) = LOWER(TRIM(?))
+       OR LOWER(TRIM(usuario)) = LOWER(TRIM(?))
+    LIMIT 1;
   `;
-  const valoresUsuarios : unknown[] = [email, email];
+  const valores : unknown[] = [email, email, email];
 
   return await buscarExistenteEntidad({
-        slqEntidad : sqlUsuarios,
-        valores : valoresUsuarios,
+        slqEntidad : sql,
+        valores : valores,
         entidad : "USUARIO_CORREO"
   });
 
@@ -601,6 +592,7 @@ const insertarAlumnoConDniInterno = async (
 };
 
 
+/** Registra el alumno y su cuenta, rechazando correos ya asociados antes de insertar. */
 export const altaAlumnoTransaccion = async (data: AlumnosTransaccionInputs, dniInterno = false) => {
     if (data.es_menor) {
         const datos = CrearAlumnoTreansaccionSchema.parse(data);
@@ -673,6 +665,17 @@ export const altaAlumnoTransaccion = async (data: AlumnosTransaccionInputs, dniI
     }
 
     return await iudEntidadTransaction(async (conn) => {
+        const [correoExistente]: any = await conn.execute(
+            `SELECT 1 FROM alumnos
+             WHERE email IS NOT NULL AND LOWER(TRIM(email)) = LOWER(TRIM(?))
+             UNION ALL
+             SELECT 1 FROM usuarios
+             WHERE LOWER(TRIM(correo)) = LOWER(TRIM(?))
+                OR LOWER(TRIM(usuario)) = LOWER(TRIM(?))
+             LIMIT 1;`,
+            [data.email, data.email, data.email]
+        );
+        if (correoExistente.length > 0) throw new Error("CORREO_EXISTENTE");
 
         
         // 1. "Magia": Generar contraseña aleatoria de 6 dígitos
