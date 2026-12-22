@@ -75,7 +75,7 @@ import {  ResulClases_curso_proxima, ResultadoClaseEnCruso , ResultadoClaseProxi
  * - La función asume que todas las validaciones previas ya fueron realizadas:
  *   - Inscripción existente y activa
  *   - No doble asistencia en el mismo día
- *   - Horario dentro de la ventana permitida
+ *   - Horario en curso o el próximo horario del día
  * - La lógica de vencimiento de inscripción depende exclusivamente
  *   del cálculo de clases restantes.
  * - El uso de transacciones evita estados inconsistentes ante errores intermedios.
@@ -116,18 +116,23 @@ const altaAsistencia = async(
         };
 
         case  'INSCRIPCION_EXISTE' : {
-              //logica de ventana de horario
-            const ventanaTiempo = await asistenciaData.ventanaAsistencia(dataAsistencia.id_horario_clase, rubro_escuela);
-            //console.log("ventana",ventanaTiempo)
-            if( ventanaTiempo.code === 'HORARIO_NO_EXISTE' ){
-                // se esta queirendo inscribir  en un horario q no existe o fuera de la ventana de tiempo permitida 
+            const dias = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
+            const diaHoy = dias[new Date().getDay()];
+            const horarioValido = await asistenciaData.horarioEnCursoOProxima({
+                id_escuela: dataVerificacionInsc.id_escuela,
+                estado: dataVerificacionInsc.estado,
+                dia: diaHoy,
+                id_horario_clase: dataAsistencia.id_horario_clase,
+                rubro_escuela,
+            });
+            if( horarioValido.code === 'HORARIO_NO_EXISTE' ){
                 return {
                     error : true,
-                    message :"No estás dentro del horario permitido para marcar asistencia",
-                    code : "FUERA_DE_VENTANA_HORARIA"
+                    message :"Sólo se puede registrar asistencia en la clase que está en curso o en la próxima",
+                    code : "CLASE_NO_PERMITIDA"
                 };    
             };
-            if( ventanaTiempo.code === 'HORARIO_EXISTE' ){
+            if( horarioValido.code === 'HORARIO_EXISTE' ){
                 const verificarDobleAsistencia = await asistenciaData.dobleAsitencia(
                     dataVerificacionInsc.id_inscripcion,
                     dataAsistencia.id_horario_clase,
@@ -313,7 +318,7 @@ const fechaAsistencia = async( data : ClasesActualInputs)
  * Servicio de lógica de negocio para validar la vigencia de un alumno y sus horarios.
  * * Coordina la verificación de dos reglas críticas:
  * 1. Existencia de un plan activo en la base de datos.
- * 2. Existencia de clases programadas cuya ventana de acreditación coincida con NOW().
+ * 2. Existencia de una clase en curso o de la próxima clase del día.
  * * @param {DataAlumnoVigenteInputs} data
  * Objeto con los criterios de búsqueda: id_escuela, pin_asistencia y estado.
  * El kiosco identifica al alumno por su PIN de 4 dígitos.
@@ -324,7 +329,7 @@ const fechaAsistencia = async( data : ClasesActualInputs)
  * * @remarks
  * - Utiliza `DataAlumnoVigenteSchema` para validar la integridad de los inputs antes de operar.
  * - Calcula dinámicamente el día de la semana para segmentar la búsqueda del horario.
- * - La ventana de tiempo permitida es: [hora_inicio - 15min] hasta [hora_inicio + 30min].
+ * - Devuelve las mismas clases en curso y próxima que muestra el kiosco.
  * * @codeResult
  * - ASISTENCIA_OK: Validación exitosa.
  * - INSCRIPCION_NO_EXISTE: El alumno no tiene planes vigentes.

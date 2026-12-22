@@ -17,7 +17,7 @@ export interface AsitenciaTipado {
     dataInscripcion : TipadoAsistencia.DataInscripcionVigente | null,
     dataAsistencia  : TipadoAsistencia.ResultDataAsistencia,
     registroAsistencia : TipadoAsistencia.BusquedaAlumno,
-    /** Clase seleccionada cuando hay múltiples horarios en curso (kiosko) */
+    /** Clase elegida en el selector del kiosko */
     claseSeleccionada : number | null,
 };
 
@@ -121,8 +121,10 @@ export const asistenciaReducer = (state: ReturnType<typeof initialState>, action
                     if (horarios.length === 1) {
                         claseSel = horarios[0].id_horario_clase;
                     } else if (horarios.length > 1) {
-                        // Múltiples horarios: resetear para que el usuario elija
-                        claseSel = null;
+                        // Conservar la elección previa si sigue siendo elegible
+                        if (!horarios.some(h => h.id_horario_clase === claseSel)) {
+                            claseSel = null;
+                        }
                     }
                 }
                 return{
@@ -149,7 +151,6 @@ export const asistenciaReducer = (state: ReturnType<typeof initialState>, action
                     ...state,
                     errorGenerico : null,
                     dataInscripcion : null ,
-                    claseSeleccionada : null,
                     dataAsistencia : {
                         dataHorario : { error : null , message: null , code : null},
                         dataInscripcion : { error : null , message: null , code : null, dni_alumno: null}  

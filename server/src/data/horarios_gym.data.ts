@@ -194,7 +194,7 @@ const eliminarHorarioGym = async ( data : EliminarHorarioGymInput)
 };
 
 /**
- * Busca horarios Gym dentro de la ventana permitida para marcar asistencia.
+ * Busca horarios Gym en curso y la próxima clase disponible.
  *
  * @param {DataHorarioAsistenciaInputs} data - Escuela, estado y día actuales.
  * @returns {Promise<TipadoData<ResultadoDataHorarioAsitencia[]>>} Horarios
@@ -216,14 +216,42 @@ const dataHorarioAsistenciaGym = async( data : DataHorarioAsistenciaInputs )
                   AND hg.estado = ?
                   AND hg.vigente = 1
                   AND hg.dia_semana = ?
-                  AND TIME_TO_SEC(TIMEDIFF(CAST(NOW() AS TIME), hg.hora_inicio)) BETWEEN -900 AND 1800
+                  AND (
+                    (
+                        hg.hora_inicio < hg.hora_fin
+                        AND CAST(NOW() AS TIME)
+                            BETWEEN CAST(hg.hora_inicio AS TIME)
+                            AND CAST(hg.hora_fin AS TIME)
+                    )
+                    OR
+                    (
+                        hg.hora_inicio > hg.hora_fin
+                        AND (
+                            CAST(NOW() AS TIME) >= CAST(hg.hora_inicio AS TIME)
+                            OR CAST(NOW() AS TIME) <= CAST(hg.hora_fin AS TIME)
+                        )
+                    )
+                    OR
+                    (
+                        CAST(hg.hora_inicio AS TIME) > CAST(NOW() AS TIME)
+                        AND CAST(hg.hora_inicio AS TIME) = (
+                            SELECT MIN(CAST(h2.hora_inicio AS TIME))
+                            FROM horarios_gym h2
+                            WHERE h2.id_escuela = hg.id_escuela
+                              AND h2.estado = ?
+                              AND h2.vigente = 1
+                              AND h2.dia_semana = ?
+                              AND CAST(h2.hora_inicio AS TIME) > CAST(NOW() AS TIME)
+                        )
+                    )
+                  )
                 ORDER BY hg.hora_inicio ASC, s.nombre ASC;`;
 
     return await listarEntidadSinPaginacion<ResultadoDataHorarioAsitencia>({
         slqListado: sql,
-        valores: [id_escuela, estado, dia],
+        valores: [id_escuela, estado, dia, estado, dia],
         entidad: "horario_asistencia",
-        estado: "en la ventana horaria",
+        estado: "en curso o próxima",
     });
 };
 

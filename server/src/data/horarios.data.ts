@@ -453,27 +453,11 @@ const eliminarHorario = async ( data : EliminarHorarioInput)
 };
 
 /**
- * Consulta en la base de datos el horario de clase disponible en el momento actual.
- * * Esta función ejecuta una consulta SQL compleja que valida si existe una clase
- * cuya ventana de acreditación coincida con la hora del servidor (NOW()).
- * * @param {DataHorarioAsistenciaInputs} data
- * Objeto con los criterios de filtrado:
- * - id_escuela: Identificador de la institución.
- * - estado: Estado de la clase (ej: 'activos').
- * - dia: Nombre del día de la semana (ej: 'lunes').
- * * @returns {Promise<TipadoData<ResultadoDataHorarioAsitencia>>}
- * Retorna una promesa con el resultado de `buscarExistenteEntidad`:
- * - Si encuentra clase: Retorna el código de éxito y los datos del horario.
- * - Si no encuentra: Retorna el código de entidad no existente.
- * * @remarks
- * - La consulta utiliza `SUBTIME` y `ADDTIME` para crear una ventana de tiempo
- * de 45 minutos en total (15 antes del inicio y 30 después del inicio).
- * - Maneja casos especiales de clases que inician cerca de la medianoche.
- * - Se delega la ejecución a la función genérica `buscarExistenteEntidad`.
- * * @sqlLogic
- * La ventana de tiempo se calcula exclusivamente sobre `hc.hora_inicio`:
- * - Límite Inferior: hora_inicio - 15 minutos.
- * - Límite Superior: hora_inicio + 30 minutos.
+ * Consulta las clases en curso y la próxima clase disponible.
+ *
+ * @param {DataHorarioAsistenciaInputs} data - Escuela, estado y día actuales.
+ * @returns {Promise<TipadoData<ResultadoDataHorarioAsitencia[]>>} Horarios
+ *   disponibles en el kiosco.
  */
 const dataHorarioAsistencia = async( data : DataHorarioAsistenciaInputs ) 
 :Promise<TipadoData<ResultadoDataHorarioAsitencia[]>> => {
@@ -492,20 +476,42 @@ const dataHorarioAsistencia = async( data : DataHorarioAsistenciaInputs )
                                 AND hc.estado = ?
                                 AND hc.vigente = 1
                                 AND hc.dia_semana = ?
-                                -- Convertimos todo a segundos o usamos la diferencia
-                                -- La lógica: ¿La diferencia entre 'ahora' y 'inicio' está en el rango [-15min, +30min]?
                                 AND (
-                                    TIME_TO_SEC(TIMEDIFF(CAST(NOW() AS TIME), hc.hora_inicio)) BETWEEN -900 AND 1800
-                                    -- -900 segundos = -15 minutos
-                                    -- 1800 segundos = 30 minutos
+                                    (
+                                        hc.hora_inicio < hc.hora_fin
+                                        AND CAST(NOW() AS TIME)
+                                            BETWEEN CAST(hc.hora_inicio AS TIME)
+                                            AND CAST(hc.hora_fin AS TIME)
+                                    )
+                                    OR
+                                    (
+                                        hc.hora_inicio > hc.hora_fin
+                                        AND (
+                                            CAST(NOW() AS TIME) >= CAST(hc.hora_inicio AS TIME)
+                                            OR CAST(NOW() AS TIME) <= CAST(hc.hora_fin AS TIME)
+                                        )
+                                    )
+                                    OR
+                                    (
+                                        CAST(hc.hora_inicio AS TIME) > CAST(NOW() AS TIME)
+                                        AND CAST(hc.hora_inicio AS TIME) = (
+                                            SELECT MIN(CAST(h2.hora_inicio AS TIME))
+                                            FROM horarios_clases h2
+                                            WHERE h2.id_escuela = hc.id_escuela
+                                              AND h2.estado = ?
+                                              AND h2.vigente = 1
+                                              AND h2.dia_semana = ?
+                                              AND CAST(h2.hora_inicio AS TIME) > CAST(NOW() AS TIME)
+                                        )
+                                    )
                                 )
                             ORDER BY hc.hora_inicio ASC, s.nombre ASC;`;
-    const valores : unknown[] = [ id_escuela, estado , dia ];
+    const valores : unknown[] = [ id_escuela, estado, dia, estado, dia ];
     return await listarEntidadSinPaginacion<ResultadoDataHorarioAsitencia>({
         slqListado : sql,
         valores,
         entidad : "horario_asistencia",
-        estado : "en la ventana horaria"
+        estado : "en curso o próxima"
     });
 };
 

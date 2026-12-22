@@ -129,7 +129,8 @@ export const FormularioAsistencia = () => {
 		return [];
 	}, [state.dataAsistencia.dataHorario]);
 
-	const hayMultiplesClases = horariosEnCurso.length > 1;
+	const horariosSelectorPIN =
+		horariosEnCurso.length > 0 ? horariosEnCurso : clasesEnCurso;
 
 	// Clase seleccionada para QR: buscar en las listas
 	const qrClaseSeleccionada = useMemo(() => {
@@ -222,10 +223,10 @@ export const FormularioAsistencia = () => {
 							onChange={handleCachearAlumno}
 						/>
 
-						{/* Selector de clase cuando hay múltiples horarios en curso */}
-						{hayMultiplesClases && (
+						{/* Permite elegir la clase antes o después de ingresar el PIN */}
+						{horariosSelectorPIN.length > 0 && (
 							<SelectorClase
-								horarios={horariosEnCurso}
+								horarios={horariosSelectorPIN}
 								seleccionada={state.claseSeleccionada}
 								onSeleccionar={handleSeleccionarClase}
 							/>

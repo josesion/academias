@@ -34,9 +34,9 @@ interface ElementoListaProps {
     metodo_pago: string,
     monto_pagado: string,
     nombre_completo: string,
-    dni_alumno: number,
-    clases_tomadas: number,
     clases_totales: number,
+    clases_tomadas: number,
+    dni_alumno: number,
     vigencia: string,
     estado: string,
   ) => void;
@@ -93,9 +93,9 @@ export const ElementoLista: React.FC<ElementoListaProps> = ({
       inscripcion.metodo_pago,
       inscripcion.monto_pagado,
       inscripcion.nombre_completo,
-      inscripcion.dni_alumno,
-      inscripcion.clases_usadas,
       inscripcion.clases_totales,
+      inscripcion.clases_usadas,
+      inscripcion.dni_alumno,
       inscripcion.vigencia,
       inscripcion.estado,
     );

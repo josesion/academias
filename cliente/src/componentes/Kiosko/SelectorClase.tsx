@@ -3,7 +3,7 @@ import { DoorOpen } from "lucide-react";
 import type { ClaseInfo } from "../../pagina/privado/FormularioAsistencia/FormularioAsistencia";
 
 /**
- * Selector de clase cuando hay múltiples horarios en curso.
+ * Permite elegir una clase disponible para registrar la asistencia por PIN.
  * Muestra tarjetas clickeables con nombre de clase, horario y sala.
  */
 type SelectorClaseProps = {
