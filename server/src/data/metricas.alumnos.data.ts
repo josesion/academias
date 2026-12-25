@@ -243,8 +243,9 @@ const obtenerEscuelasPorAlumno = async ( dni_alumno : number)
 };
 
 
-export interface ClaseHoyRow {
+export interface ClaseProgramadaRow {
   id_escuela: number;
+  dia_semana: "lunes" | "martes" | "miercoles" | "jueves" | "viernes" | "sabado" | "domingo";
   hora: string;
   academia: string;
   tipoBaile: string;
@@ -253,15 +254,13 @@ export interface ClaseHoyRow {
   sala: string;
 }
 
-const obtenerClasesEscuelasHoy =  async ( dni_alumno : number )
-:Promise<TipadoData<ClaseHoyRow[]>> => {
-
-    const diasMapeo = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
-    const hoy = new Date();
-    const diaActual = diasMapeo[hoy.getDay()];
+/** Lista las clases vigentes de todos los días en las escuelas activas del alumno. */
+const obtenerClasesEscuelasProgramadas = async (dni_alumno: number)
+: Promise<TipadoData<ClaseProgramadaRow[]>> => {
 
     const sql : string = `SELECT 
                                 e.id_escuela,
+                                hc.dia_semana AS dia_semana,
                                 CONCAT(hc.hora_inicio, ' - ', hc.hora_fin) AS hora,
                                 e.razon_social AS academia,
                                 tc.tipo AS tipoBaile,
@@ -276,18 +275,18 @@ const obtenerClasesEscuelasHoy =  async ( dni_alumno : number )
                             INNER JOIN profesores p ON hc.dni_profesor = p.dni
                             LEFT JOIN salas s ON hc.id_sala = s.id
                             WHERE ae.dni_alumno = ? 
-                            AND hc.dia_semana =  ?
                             AND ae.estado = 'activos' 
                             AND hc.estado = 'activos' 
                             AND hc.vigente = TRUE
-                            ORDER BY hc.hora_inicio ASC;`;
+                            ORDER BY FIELD(hc.dia_semana, 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'),
+                                     hc.hora_inicio ASC;`;
 
-    const valor : unknown[] = [ dni_alumno, diaActual];
+    const valor : unknown[] = [ dni_alumno ];
     
-    return await listarEntidadSinPaginacion({
+    return await listarEntidadSinPaginacion<ClaseProgramadaRow>({
         slqListado : sql,
         valores    : valor,
-        entidad    : "METRICAS_CLASES_HOY",
+        entidad    : "METRICAS_CLASES_PROGRAMADAS",
         estado : ""
     });
 
@@ -607,7 +606,7 @@ const asistenciasPorInscripcion = async ( id_inscripcion : number )
 export const method = {
 
     obtenerEscuelasPorAlumno : tryCatchDatos( obtenerEscuelasPorAlumno ),
-    obtenerClasesEscuelasHoy : tryCatchDatos( obtenerClasesEscuelasHoy),
+    obtenerClasesEscuelasProgramadas : tryCatchDatos(obtenerClasesEscuelasProgramadas),
     obtenerDniAlumno : tryCatchDatos( obtenerDniAlumno),
     misAlumnos : tryCatchDatos(misAlumnos),
     obtenerDniAlumnoPorUsuario : tryCatchDatos(obtenerDniAlumnoPorUsuario),

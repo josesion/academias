@@ -67,3 +67,29 @@ describe("horario de escuela por rubro", () => {
         expect(respuesta.data).toEqual([horarioBaile]);
     });
 });
+
+describe("clases programadas del alumno", () => {
+    beforeEach(() => {
+        selectMock.mockReset();
+    });
+
+    it("consulta las clases activas de todos los días para las escuelas del alumno", async () => {
+        const clases = [
+            { id_escuela: 3, dia_semana: "lunes", hora: "09:00 - 10:00" },
+            { id_escuela: 8, dia_semana: "jueves", hora: "18:00 - 19:00" },
+        ];
+        selectMock.mockResolvedValueOnce(clases);
+
+        const respuesta = await metricasAlumnoData.obtenerClasesEscuelasProgramadas(12345);
+        const [consulta, valores] = selectMock.mock.calls[0];
+
+        expect(selectMock).toHaveBeenCalledTimes(1);
+        expect(consulta).toMatch(/hc\.dia_semana\s+AS\s+dia_semana/i);
+        expect(consulta).not.toMatch(/hc\.dia_semana\s*=\s*\?/i);
+        expect(consulta).toMatch(/ae\.estado\s*=\s*'activos'/i);
+        expect(consulta).toMatch(/hc\.estado\s*=\s*'activos'/i);
+        expect(consulta).toMatch(/hc\.vigente\s*=\s*TRUE/i);
+        expect(valores).toEqual([12345]);
+        expect(respuesta.data).toEqual(clases);
+    });
+});

@@ -2,7 +2,7 @@ import { tryCatchDatos } from "../utils/tryCatchBD";
 import { method as dataMetricasAlumno } from "../data/metricas.alumnos.data";
 import { method as dataFlayer } from "../data/flayer.data";
 
-import { EscuelaAlumnoRow, EscuelaAlumnoDBRow, ClaseHoyRow, EscuelaData, InscripcionActualData, PlanEscuelaData,  HorarioClaseData, AsistenciaInscripcionRow} from "../data/metricas.alumnos.data";
+import { EscuelaAlumnoRow, EscuelaAlumnoDBRow, ClaseProgramadaRow, EscuelaData, InscripcionActualData, PlanEscuelaData,  HorarioClaseData, AsistenciaInscripcionRow} from "../data/metricas.alumnos.data";
 import { MetricasAlumnoSchema, MetricasAlumnosInputs,
          DataEscuelaInputs, DataEscuelaSchema,
          IdEscuelaInputs, IdEscuelaSchema,
@@ -16,7 +16,8 @@ import { AlumnoTutorRow } from "../data/metricas.alumnos.data";
 export interface  RespuestaMetricasAlumnos {
      /** Escuelas del alumno con rubro, logo y portada, además de los datos de su inscripción activa. */
      escuelas : EscuelaAlumnoRow[] | null | undefined ,
-     clasesHoy : ClaseHoyRow[] |null | undefined ,
+     clasesHoy : ClaseProgramadaRow[] | null | undefined ,
+     clasesProgramadas : ClaseProgramadaRow[] | null | undefined ,
      flayers  : FlayerDataResult[] | null | undefined, // por el momento 
 };
 
@@ -102,7 +103,7 @@ const misAlumnosServicio = async (
 /**
  * Métricas principales del alumno: sus escuelas (con los datos de la
  * inscripción activa: plan, vencimiento, días restantes, % de clases, rubro, logo y portada),
- * las clases de hoy y los flayers.
+ * las clases programadas de la semana, las clases de hoy y los flayers.
  *
  * @param {MetricasAlumnosInputs} data - Identidad autenticada y DNI opcional seleccionado.
  * @returns {Promise<TipadoData<RespuestaMetricasAlumnos>>} Métricas del alumno.
@@ -118,9 +119,9 @@ const metricasAlumnoPrincipal = async ( data : MetricasAlumnosInputs)
     }
     const dni = resolverAlumno.data.dni_alumno;
     
-    const [respuestaMetricas, respuestaClasesHoy, respuestaFlayers] = await Promise.all([
+    const [respuestaMetricas, respuestaClasesProgramadas, respuestaFlayers] = await Promise.all([
             dataMetricasAlumno.obtenerEscuelasPorAlumno(dni),
-            dataMetricasAlumno.obtenerClasesEscuelasHoy(dni),
+            dataMetricasAlumno.obtenerClasesEscuelasProgramadas(dni),
             dataFlayer.getFlayerAlumnos(dni)
         ]);
     
@@ -141,15 +142,19 @@ const metricasAlumnoPrincipal = async ( data : MetricasAlumnosInputs)
                              })
                              : null 
       
-    const clasesHoy : ClaseHoyRow[] |  null | undefined   = respuestaClasesHoy.code === "METRICAS_CLASES_HOY_LISTED" 
-                             ? respuestaClasesHoy.data
-                             : null                            
+    const clasesProgramadas : ClaseProgramadaRow[] | null = respuestaClasesProgramadas.code === "METRICAS_CLASES_PROGRAMADAS_LISTED"
+                             ? respuestaClasesProgramadas.data ?? null
+                             : null;
+
+    const diasMapeo = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
+    const diaActual = diasMapeo[new Date().getDay()];
+    const clasesHoy = clasesProgramadas?.filter((clase) => clase.dia_semana === diaActual) ?? null;
    
     const flayers : FlayerDataResult[] | null | undefined  = respuestaFlayers.code === "GET_FLAYERS_LISTED"
                              ? respuestaFlayers.data
                              : null;    
     
-    if (  metricasAlumnos !== undefined || clasesHoy !== undefined) {
+    if (  metricasAlumnos !== undefined || clasesProgramadas !== undefined) {
             return {
                 error: false,
                 message: "Métricas obtenidas correctamente.",
@@ -157,6 +162,7 @@ const metricasAlumnoPrincipal = async ( data : MetricasAlumnosInputs)
                 data: {
                     escuelas: metricasAlumnos,
                     clasesHoy: clasesHoy,
+                    clasesProgramadas: clasesProgramadas,
                     flayers: flayers
                 }
             };
