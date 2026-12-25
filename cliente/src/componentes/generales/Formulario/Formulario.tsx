@@ -37,6 +37,8 @@ export type InputsPropsFormulario = {
   contactPanel?: boolean;
   /** Si es true, el checkbox se presenta dentro de un panel propio. */
   checkboxPanel?: boolean;
+  /** Valor del atributo `autocomplete` del campo. */
+  autoComplete?: string;
 };
 
 interface FormularioProps {
@@ -51,6 +53,8 @@ interface FormularioProps {
   tituloFormulario: string;
   textoSubmit: string;
   cargando?: boolean;
+  /** Valor del atributo `autocomplete` del formulario. */
+  autoComplete?: string;
 }
 
 export const Formulario = (props: FormularioProps) => {
@@ -168,12 +172,6 @@ export const Formulario = (props: FormularioProps) => {
     }
   });
 
-  // Combinar: generales primero, luego contacto
-  const groupedInputs: (InputsPropsFormulario | InputsPropsFormulario[])[] = [
-    ...groupedGeneral,
-    ...groupedContacto
-  ];
-
   // Función para renderizar un solo campo
   const renderInput = (input: InputsPropsFormulario, globalIndex: number) => {
     const isSelect = input.options && input.options.length > 0;
@@ -248,6 +246,7 @@ export const Formulario = (props: FormularioProps) => {
         checked={isCheckbox ? Boolean(fieldValue) : undefined}
         onChange={props.onChange}
         readonly={input.readonly}
+        autoComplete={input.autoComplete}
         hint={input.hint}
         error={
           props.errorsZod && input.name
@@ -328,7 +327,7 @@ export const Formulario = (props: FormularioProps) => {
   const tieneContacto = groupedContacto.length > 0;
 
   return (
-    <form className="formulario" onSubmit={props.onSubmit} role="form" aria-labelledby={tituloId} aria-describedby={tieneErrorGenerico ? idErrorGenerico : undefined} noValidate>
+    <form className="formulario" onSubmit={props.onSubmit} role="form" aria-labelledby={tituloId} aria-describedby={tieneErrorGenerico ? idErrorGenerico : undefined} autoComplete={props.autoComplete} noValidate>
       <div className="formulario_titulo_container">
         <p id={tituloId} className="formulario_titulo">{props.tituloFormulario}</p>
 

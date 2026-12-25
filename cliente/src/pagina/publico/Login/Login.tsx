@@ -59,6 +59,7 @@ export const Login = () => {
           </h2>
           <Formulario
             data={inputsLogin}
+            autoComplete="off"
             textoSubmit="Iniciar Sesión"
             tituloFormulario="Iniciar Sesión"
             formData={dataLogin}

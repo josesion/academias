@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { inscripcionesDashboard } from "../../servicio/inscripciones.fetch";
 import type { InscripcionDashboard, FiltroInscripcionDashboard } from "../../tipadosTs/inscripciones";
+import { recepcionComunicacion } from "../../utils/canalComunicacion";
 
 /**
  * Hook para gestionar el listado de inscripciones del dashboard.
@@ -67,6 +68,21 @@ export function useInscripcionesDashboard() {
             }
         };
     }, [cargarInscripciones]);
+
+    useEffect(() => {
+        const unsubscribe = recepcionComunicacion({
+            nombreCanal: "canal_actualizar_metricas_principal",
+            mensaje: "ACTUALIZAR_PANEL_PRINCIPAL",
+            dispatchError: () => undefined,
+            error: "SET_ERROR_CANAL",
+            dispatchActualizar: () => cargarInscripciones(filtro),
+            actualizar: "ACTUALIZAR_INSCRIPCIONES",
+        });
+
+        return () => {
+            if (unsubscribe) unsubscribe();
+        };
+    }, [cargarInscripciones, filtro]);
 
     return {
         inscripciones,
