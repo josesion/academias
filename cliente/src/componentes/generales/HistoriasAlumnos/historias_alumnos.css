@@ -309,16 +309,56 @@
   opacity: 1;
 }
 
-.historias_visor_imagen,
-.historias_visor_fallback {
+.historias_visor_media {
   position: absolute;
   inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  container-type: size;
+  pointer-events: none;
+}
+
+.historias_visor_fondo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(24px);
+  transform: scale(1.15);
+  pointer-events: none;
+  user-select: none;
+}
+
+.historias_visor_marco {
+  position: relative;
+  width: min(100cqw, calc(100cqh * 9 / 16));
+  height: auto;
+  aspect-ratio: 9 / 16;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  background: var(--fondo-secundario);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-md);
+}
+
+@supports not (container-type: size) {
+  .historias_visor_marco {
+    width: 100%;
+  }
+}
+
+.historias_visor_imagen,
+.historias_visor_fallback {
   width: 100%;
   height: 100%;
 }
 
 .historias_visor_imagen {
-  object-fit: cover;
+  display: block;
+  object-fit: contain;
 }
 
 .historias_visor_fallback {
@@ -602,6 +642,7 @@ body.historias_visor_abierto {
 @media (prefers-reduced-motion: reduce) {
   .historias_visor_pista,
   .historias_visor_slide,
+  .historias_visor_fondo,
   .historias_burbuja_marco,
   .historias_esqueleto_burbuja,
   .historias_vacio {

@@ -31,6 +31,7 @@ import { useConfigMetricasAlumnos } from "../../../../hookNegocios/metricas.alum
 import { usePerfilRapido } from "../../../../hooks/SeccionAlumnos/usePerfilRapido";
 import { EscaneoQR } from "../../../../componentes/SeccionAlumnos/EscaneoQR/EscaneoQR";
 import "../../../../componentes/SeccionAlumnos/EscaneoQR/escaneoQR.css";
+import type { ClaseProgramadaRow, DiaSemana } from "../../../../servicio/principal.alumnos.fetch";
 
 /**
  * Normaliza el valor crudo que viene de la BD (username, handle, número)
@@ -105,6 +106,162 @@ const aItemDeGaleria = (fila: FilaAnuncioPublico): EmprendedorItem => {
   };
 };
 
+const ORDEN_DIAS_SEMANA: DiaSemana[] = [
+  "lunes",
+  "martes",
+  "miercoles",
+  "jueves",
+  "viernes",
+  "sabado",
+  "domingo",
+];
+
+const ETIQUETAS_DIA: Record<DiaSemana, string> = {
+  lunes: "Lunes",
+  martes: "Martes",
+  miercoles: "Miércoles",
+  jueves: "Jueves",
+  viernes: "Viernes",
+  sabado: "Sábado",
+  domingo: "Domingo",
+};
+
+const obtenerDiaActual = (): DiaSemana => {
+  const diasMapeo: DiaSemana[] = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
+  return diasMapeo[new Date().getDay()];
+};
+
+const SeccionClasesProgramadas = ({
+  clases,
+  cargando,
+}: {
+  clases: ClaseProgramadaRow[];
+  cargando: boolean;
+}) => {
+  const [filtroDia, setFiltroDia] = useState<DiaSemana>(obtenerDiaActual);
+  const [filtroHora, setFiltroHora] = useState("todos");
+  const [filtroEscuela, setFiltroEscuela] = useState("todos");
+
+  const diasDisponibles = useMemo(
+    () => ORDEN_DIAS_SEMANA.filter((dia) => dia === filtroDia || clases.some((clase) => clase.dia_semana === dia)),
+    [clases, filtroDia],
+  );
+
+  const horasDisponibles = useMemo(
+    () => Array.from(new Set(clases.map((clase) => clase.hora))).sort((a, b) => a.localeCompare(b)),
+    [clases],
+  );
+
+  const escuelasDeClases = useMemo(() => {
+    const escuelasUnicas = new Map<number, string>();
+    clases.forEach((clase) => escuelasUnicas.set(clase.id_escuela, clase.academia));
+    return Array.from(escuelasUnicas, ([id, nombre]) => ({ id, nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre));
+  }, [clases]);
+
+  const clasesFiltradas = useMemo(
+    () => clases.filter((clase) =>
+      clase.dia_semana === filtroDia
+      && (filtroHora === "todos" || clase.hora === filtroHora)
+      && (filtroEscuela === "todos" || String(clase.id_escuela) === filtroEscuela),
+    ),
+    [clases, filtroDia, filtroHora, filtroEscuela],
+  );
+
+  const hayClases = clases.length > 0;
+
+  return (
+    <section className="seccion-contenedor seccion-clases-hoy" aria-labelledby="clases-titulo">
+      <h2 id="clases-titulo" className="seccion-titulo">Clases programadas</h2>
+      {hayClases && (
+        <div className="clases-filtros" role="group" aria-label="Filtrar clases programadas">
+          <label className="clases-filtro" htmlFor="filtro-dia-clases">
+            <span>Día</span>
+            <select
+              id="filtro-dia-clases"
+              className="clases-filtro_select"
+              value={filtroDia}
+              onChange={(evento) => setFiltroDia(evento.target.value as DiaSemana)}
+            >
+              {diasDisponibles.map((dia) => (
+                <option key={dia} value={dia}>{ETIQUETAS_DIA[dia]}</option>
+              ))}
+            </select>
+          </label>
+
+          <label className="clases-filtro" htmlFor="filtro-hora-clases">
+            <span>Hora</span>
+            <select
+              id="filtro-hora-clases"
+              className="clases-filtro_select"
+              value={filtroHora}
+              onChange={(evento) => setFiltroHora(evento.target.value)}
+            >
+              <option value="todos">Todas las horas</option>
+              {horasDisponibles.map((hora) => (
+                <option key={hora} value={hora}>{hora}</option>
+              ))}
+            </select>
+          </label>
+
+          <label className="clases-filtro" htmlFor="filtro-escuela-clases">
+            <span>Escuela</span>
+            <select
+              id="filtro-escuela-clases"
+              className="clases-filtro_select"
+              value={filtroEscuela}
+              onChange={(evento) => setFiltroEscuela(evento.target.value)}
+            >
+              <option value="todos">Todas las escuelas</option>
+              {escuelasDeClases.map((escuela) => (
+                <option key={escuela.id} value={String(escuela.id)}>{escuela.nombre}</option>
+              ))}
+            </select>
+          </label>
+
+          <p className="clases-filtros_resultados" role="status" aria-live="polite">
+            {clasesFiltradas.length} de {clases.length} clases
+          </p>
+        </div>
+      )}
+      <div
+        className="grilla-clases"
+        role="list"
+        aria-label={hayClases ? "Clases programadas" : "Sin clases programadas"}
+      >
+        {hayClases ? (
+          clasesFiltradas.length > 0 ? clasesFiltradas.map((clase, index) => (
+            <TarjetaClaseHoy
+              carga={cargando}
+              key={`${clase.id_escuela}-${clase.dia_semana}-${clase.hora}-${clase.tipoBaile}-${index}`}
+              dia={ETIQUETAS_DIA[clase.dia_semana]}
+              hora={clase.hora}
+              academia={clase.academia}
+              tipoBaile={clase.tipoBaile}
+              nivel={clase.nivel}
+              profesor={clase.profesor}
+              sala={clase.sala}
+            />
+          )) : (
+            <EstadoVacio
+              icono={<LuCalendarX size={26} />}
+              titulo="No hay clases con estos filtros"
+              mensaje="Probá cambiar el día, la hora o la escuela seleccionada."
+              variante="compacto"
+            />
+          )
+        ) : (
+          <EstadoVacio
+            icono={<LuCalendarX size={26} />}
+            titulo="No tenés clases programadas"
+            mensaje="Los horarios de tus escuelas aparecerán acá cuando estén disponibles."
+            variante="compacto"
+          />
+        )}
+      </div>
+    </section>
+  );
+};
+
 export const PrincipalAlumnos = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const refBotonEscanerQR = useRef<HTMLButtonElement>(null);
@@ -176,7 +333,6 @@ export const PrincipalAlumnos = () => {
   }, [anuncios.hayMas, anuncios.carga.listado, cargarMas]);
 
   const hayEscuelas = data?.escuelas && data.escuelas.length > 0;
-  const hayClases = data?.clasesHoy && data.clasesHoy.length > 0;
   const cargandoInicial = state.carga.metricas;
 
   // Arrays tipados para TypeScript (evita "possibly null" en los map).
@@ -186,6 +342,7 @@ export const PrincipalAlumnos = () => {
   const escuelas = useMemo(() => data?.escuelas ?? [], [data?.escuelas]);
   const flayers = data?.flayers ?? [];
   const clasesHoy = useMemo(() => data?.clasesHoy ?? [], [data?.clasesHoy]);
+  const clasesProgramadas = useMemo(() => data?.clasesProgramadas ?? [], [data?.clasesProgramadas]);
 
   /**
    * Estados para el buscador y ordenamiento de academias.
@@ -553,37 +710,12 @@ export const PrincipalAlumnos = () => {
             </div>
           </section>
 
-          {/* 2. Sección de Clases de Hoy — movida arriba porque es info urgente */}
-          <section className="seccion-contenedor seccion-clases-hoy" aria-labelledby="clases-titulo">
-            <h2 id="clases-titulo" className="seccion-titulo">Clases Programadas para Hoy</h2>
-            <div
-              className="grilla-clases"
-              role="list"
-              aria-label={hayClases ? "Clases programadas para hoy" : "Sin clases programadas para hoy"}
-            >
-              {hayClases ? (
-                clasesHoy.map((clase, index) => (
-                  <TarjetaClaseHoy
-                    carga={state.carga.metricas}
-                    key={index}
-                    hora={clase.hora}
-                    academia={clase.academia}
-                    tipoBaile={clase.tipoBaile}
-                    nivel={clase.nivel}
-                    profesor={clase.profesor}
-                    sala={clase.sala}
-                  />
-                ))
-              ) : (
-                <EstadoVacio
-                  icono={<LuCalendarX size={26} />}
-                  titulo="No tenés clases programadas para hoy"
-                  mensaje="Revisá tus horarios para ver las próximas fechas."
-                  variante="compacto"
-                />
-              )}
-            </div>
-          </section>
+          {/* 2. Filtros locales para evitar actualizar el resto del panel al cambiarlos */}
+          <SeccionClasesProgramadas
+            key={dniAlumno ?? "sin-alumno"}
+            clases={clasesProgramadas}
+            cargando={state.carga.metricas}
+          />
 
           {/* 3. Sección de anuncios (espacio publicitario global) — movida al final */}
           <section className="seccion-contenedor seccion-anuncios-comunidad" aria-labelledby="anuncios-titulo">

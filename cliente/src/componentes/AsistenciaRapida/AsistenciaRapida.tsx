@@ -118,13 +118,7 @@ const ResultadosBusqueda = <T extends ResultadoMin>({
   onElegir: (resultado: T) => void;
 }) => (
   <>
-    {buscando && (
-      <p className="asistencia_rapida_estado_busqueda" aria-live="polite">
-        Buscando...
-      </p>
-    )}
-
-    {resultados.length > 0 && (
+    {consulta.trim().length >= 2 && !buscando && resultados.length > 0 && (
       <ul className="asistencia_rapida_resultados">
         {resultados.map((r) => (
           <li key={r.id_inscripcion}>
@@ -134,10 +128,6 @@ const ResultadosBusqueda = <T extends ResultadoMin>({
           </li>
         ))}
       </ul>
-    )}
-
-    {consulta.trim().length >= 2 && !buscando && resultados.length === 0 && (
-      <p className="asistencia_rapida_estado_busqueda">Sin resultados</p>
     )}
   </>
 );

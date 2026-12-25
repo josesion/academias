@@ -53,6 +53,12 @@ export interface ClaseHoyRow {
   sala: string;
 };
 
+export type DiaSemana = "lunes" | "martes" | "miercoles" | "jueves" | "viernes" | "sabado" | "domingo";
+
+export interface ClaseProgramadaRow extends ClaseHoyRow {
+  dia_semana: DiaSemana;
+}
+
 export interface FlayerDataResult {
     id_flayer: number;
     id_escuela: number;
@@ -64,6 +70,7 @@ export interface FlayerDataResult {
 export interface  RespuestaMetricasAlumnos {
      escuelas : EscuelaAlumnoRow[] | null ,
      clasesHoy : ClaseHoyRow[] |null  ,
+     clasesProgramadas : ClaseProgramadaRow[] | null ,
      flayers  :  FlayerDataResult[] | null // por el momento 
 };
 

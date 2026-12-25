@@ -131,6 +131,10 @@
     gap: 12px;
 }
 
+.asistencia_rapida_alumno_fila {
+    align-items: start;
+}
+
 .asistencia_rapida_alumno_fila .error_espacio:empty {
     display: none;
 }
@@ -209,13 +213,6 @@
 .asistencia_rapida_resultados li button:hover {
     background: var(--fondo-hover);
 }
-
-.asistencia_rapida_estado_busqueda {
-    margin-top: 6px;
-    font-size: var(--texto-sm);
-    color: var(--texto-secundario);
-}
-
 
 /* ============================================================
    4. FICHA DEL ALUMNO (modo individual)

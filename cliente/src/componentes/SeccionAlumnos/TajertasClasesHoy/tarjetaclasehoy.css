@@ -24,7 +24,7 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-width: 64px;
+  min-width: 76px;
   padding: 8px 10px;
   border-radius: var(--radio-sm);
   background: var(--fondo-superficie);
@@ -35,6 +35,16 @@
 
 .tarjeta_clase_hora svg {
   color: var(--color-secundario);
+}
+
+.tarjeta_clase_dia {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-secundario);
+  font-size: var(--texto-xs);
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .tarjeta_clase_cuerpo {

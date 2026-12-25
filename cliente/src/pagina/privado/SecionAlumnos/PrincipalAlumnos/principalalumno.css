@@ -380,6 +380,54 @@
   width: 100%;
 }
 
+.clases-filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  align-items: end;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-md);
+  background: var(--fondo-secundario);
+}
+
+.clases-filtro {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--texto-secundario);
+  font-size: var(--texto-sm);
+  font-weight: var(--peso-medio);
+}
+
+.clases-filtro_select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-sm);
+  color: var(--texto-principal);
+  background: var(--fondo-superficie);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 160ms var(--ease-ui), box-shadow 160ms var(--ease-ui);
+}
+
+.clases-filtro_select:focus-visible {
+  border-color: var(--color-secundario);
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.clases-filtros_resultados {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--texto-secundario);
+  font-size: var(--texto-sm);
+}
+
 /* --- ENTRADA DE LA PÁGINA ---
    Las secciones suben escalonadas al montar la ruta.
    Orden actual: 1)Selector 2)Saludo 3)Historias 4)Resumen plan 5)Mis Academias

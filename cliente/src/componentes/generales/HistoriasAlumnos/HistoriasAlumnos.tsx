@@ -509,20 +509,33 @@ export const HistoriasAlumnos = ({
                         onPointerCancel={esActiva ? reanudarAvance : undefined}
                         onPointerLeave={esActiva ? reanudarAvance : undefined}
                       >
-                        {sinImagen ? (
-                          <div className="historias_visor_fallback" aria-hidden="true">
-                            <LuImageOff size={48} />
+                        <div className="historias_visor_media">
+                          {!sinImagen && (
+                            <img
+                              className="historias_visor_fondo"
+                              src={historia.imagen_url}
+                              alt=""
+                              aria-hidden="true"
+                              decoding="async"
+                            />
+                          )}
+                          <div className="historias_visor_marco">
+                            {sinImagen ? (
+                              <div className="historias_visor_fallback" aria-hidden="true">
+                                <LuImageOff size={48} />
+                              </div>
+                            ) : (
+                              <img
+                                className="historias_visor_imagen"
+                                src={historia.imagen_url}
+                                alt=""
+                                loading="eager"
+                                decoding="async"
+                                onError={() => marcarImagenFallida(historia.id_flayer)}
+                              />
+                            )}
                           </div>
-                        ) : (
-                          <img
-                            className="historias_visor_imagen"
-                            src={historia.imagen_url}
-                            alt=""
-                            loading="eager"
-                            decoding="async"
-                            onError={() => marcarImagenFallida(historia.id_flayer)}
-                          />
-                        )}
+                        </div>
                         <div className="historias_visor_degradado" aria-hidden="true" />
 
                         {esActiva && (
