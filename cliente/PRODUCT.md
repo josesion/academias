@@ -27,6 +27,8 @@ Pendiente de definir. Se confirmó el propósito general, pero no una caracterí
 ## Capabilities and Constraints
 
 - La interfaz actual cubre gestión de alumnos e inscripciones, horarios, profesores y salas, caja, asistencias, planes y escuelas.
+- Las salas grupales de chat pertenecen a una academia; las administra su rol `usuario` y acceden alumnos con inscripción activa no vencida. Los tutores representan a menores solo con vínculo activo y elegibilidad propia del menor; el historial queda guardado y los mensajes son de texto.
+- En la primera versión del chat no se incluyen mensajes privados, salas entre academias, medios, reacciones, confirmaciones de lectura ni estado de escritura.
 - No se confirmó una métrica cuantitativa de éxito ni restricciones adicionales específicas del producto.
 
 ## Brand Commitments

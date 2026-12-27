@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { NavLink } from "react-router-dom";
 import { MdOutlineDashboard } from "react-icons/md";
+import { LuMessagesSquare } from "react-icons/lu";
 
 import { SECCIONES_USUARIO } from "../menu.config";
 import { filtrarSecciones } from "../menu.permisos";
@@ -70,6 +71,19 @@ export const VistaUsuario = ({
           <span className="menu_principal_contenido">
             <MdOutlineDashboard size={20} />
             <span>Principal</span>
+          </span>
+        </NavLink>
+      </li>
+
+      <li className="menu-item alinear menu_principal">
+        <NavLink
+          className="menu_control"
+          to="/chat/gestion"
+          onClick={cerrarMenu}
+        >
+          <span className="menu_principal_contenido">
+            <LuMessagesSquare size={20} />
+            <span>Salas de chat</span>
           </span>
         </NavLink>
       </li>

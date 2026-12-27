@@ -65,6 +65,8 @@ import { EscuchadorInactividad } from "./utils/EscuchadorInactividad";
 import { PrincipalAlumnos } from "./pagina/privado/SecionAlumnos/PrincipalAlumnos/PrincipalAlumnos";
 import { PaginaUsuarios } from "./pagina/privado/Admin/PaginaUsuarios/PaginaUsuarios";
 import { DataEscuela } from "./pagina/privado/SecionAlumnos/DataEscuela/DataEscual";
+import { ChatGestion } from "./pagina/privado/Chat/ChatGestion";
+import { ChatAlumno } from "./pagina/privado/Chat/ChatAlumno";
 
 // -----------------------------Seccion Administrador -------------------------------------
 
@@ -94,6 +96,8 @@ import { PaginaAnuncios } from "./pagina/privado/Admin/PaginaAnuncios/PaginaAnun
 
 // SEO técnico (spec 058): metadatos por ruta sin salir del cliente.
 import { GestorSeo } from "./componentes/generales/Seo/GestorSeo";
+import { EscuchadorChat } from "./componentes/Notificacion/EscuchadorChat";
+import { ChatPrivadoNoLeidosProvider } from "./contexto/ChatPrivadoNoLeidosProvider";
 
 // estilos css
 import "./app.css";
@@ -112,10 +116,12 @@ function App() {
       <ProtectRutasProv>
         <BrowserRouter>
           <NotificacionesProvider>
-            <EscuchadorSesionExpirada />
-            <EscuchadorInactividad />
-            <GestorSeo />
-            <Routes>
+            <ChatPrivadoNoLeidosProvider>
+              <EscuchadorChat />
+              <EscuchadorSesionExpirada />
+              <EscuchadorInactividad />
+              <GestorSeo />
+              <Routes>
             {/* 🔒 RUTAS CON MENÚ */}
             <Route element={<LayoutConMenu />}>
               {/* Rutas públicas (sin autenticación) */}
@@ -164,6 +170,7 @@ function App() {
                     path="/listado_asistencias"
                     element={<ListadoAsistenciasPage />}
                   />
+                  <Route path="/chat/gestion" element={<ChatGestion />} />
                 </Route>
               </Route>
 
@@ -186,6 +193,7 @@ function App() {
               <Route element={<RutasPrivadas />}>
                 <Route element={<SoloAlumno />}>
                   <Route path="/alumno_principal" element={<PrincipalAlumnos />} />
+                  <Route path="/alumno_chat" element={<ChatAlumno />} />
                   <Route path="/data_escuela" element={<DataEscuelaWrapper />} />
                 </Route>
               </Route>
@@ -223,7 +231,8 @@ function App() {
                 <Route path="*" element={<NotFound />} />
               </Route>
             </Route>
-          </Routes>
+            </Routes>
+            </ChatPrivadoNoLeidosProvider>
           </NotificacionesProvider>
         </BrowserRouter>
       </ProtectRutasProv>

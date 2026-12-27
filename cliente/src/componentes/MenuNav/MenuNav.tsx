@@ -8,6 +8,7 @@ import { useMenuNav } from "../../hooks/navegacion";
 import { VistaVisita } from "./partes/VistaVisita";
 import { VistaAdministrador } from "./partes/VistaAdministrador";
 import { VistaUsuario } from "./partes/VistaUsuario";
+import { VistaAlumno } from "./partes/VistaAlumno";
 import { BloqueMiCuenta } from "./partes/BloqueMiCuenta";
 
 import { type TipoPlan } from "./menu.types";
@@ -165,6 +166,8 @@ export const MenuNav = () => {
             cerrarMenu={cerrarMenu}
           />
         )}
+
+        {!sinSesion && rol?.rol === "alumno" && <VistaAlumno cerrarMenu={cerrarMenu} />}
 
         {mostrarMiCuenta && (
           <BloqueMiCuenta

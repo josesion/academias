@@ -27,6 +27,7 @@ describe("Layout · capas y archivos base", () => {
         "scripts",
         "Servicio",
         "squemas",
+        "tiempoReal",
         "tipados",
         "utils",
     ];

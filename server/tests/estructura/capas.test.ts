@@ -968,6 +968,7 @@ describe("Código muerto", () => {
             "scripts",
             "Servicio",
             "squemas",
+            "tiempoReal",
             "tipados",
             "utils",
         ];
