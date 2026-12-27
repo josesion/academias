@@ -62,7 +62,8 @@ export const listaPlanesSchema = z.object({
 
         limit : z.number({message:"Limit debe ser de tipo numerico"})
                 .int({ message: 'El limite debe ser un número entero.' })
-                .positive({ message: 'El limite debe ser un número positivo.' }),
+                .min(1, { message: 'El limite debe ser al menos 1.' })
+                .max(100, { message: 'El limite no puede exceder 100.' }),
 
         offset :z.number({message:"Limit debe ser de tipo numerico"})
                 .int({ message: 'El offset debe ser un número entero.' })

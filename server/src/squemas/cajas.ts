@@ -92,7 +92,8 @@ export const listaMovimientosCajaSchema = z.object({
         .positive("El ID de la caja debe ser positivo (mayor que 0)."),
     limite: z.coerce.number()
         .int("El limite debe ser un numero entero.")
-        .nonnegative("El limite no puede ser negativo.")
+        .min(1, "El limite debe ser al menos 1.")
+        .max(100, "El limite no puede exceder 100.")
         .default(20),
         
     offset: z.coerce.number()

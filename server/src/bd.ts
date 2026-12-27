@@ -15,6 +15,9 @@ const pool: Pool = mysql.createPool({
     password: process.env.DB_PASSWORD,
     database: DB_NAME_ACTUAL,
     port: Number(process.env.DB_PORT) || 3306,
+    waitForConnections: true,
+    connectionLimit: 10,
+    queueLimit: 100,
     timezone: '-03:00', // convierte Date objects al leer/escribir
     ssl: {
         rejectUnauthorized: false // Requerido para aceptar el certificado SSL de Aiven

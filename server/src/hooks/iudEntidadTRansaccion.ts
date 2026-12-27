@@ -47,8 +47,6 @@ export const iudEntidadTransaction = async <T>(
     const result = await callback(conn);
 
     await conn.commit();
-    
-    conn.release();
 
     return {
       error: false,
@@ -57,8 +55,11 @@ export const iudEntidadTransaction = async <T>(
       code: "TRANSACCION_OK"
     };
   } catch (error: any) {
-    await conn.rollback();
-    conn.release();
+    try {
+      await conn.rollback();
+    } catch (rollbackError) {
+      console.error("[TRANSACCION_ROLLBACK_FALLIDO]", rollbackError);
+    }
 
     // LOG DETALLADO para diagnosticar errores de transacción (FK, deadlock, constraints, etc.)
     console.error("[TRANSACCION_FALLIDA]", {
@@ -82,6 +83,8 @@ export const iudEntidadTransaction = async <T>(
         sqlState: error.sqlState
       }
     };
+  } finally {
+    conn.release();
   }
 };
 
