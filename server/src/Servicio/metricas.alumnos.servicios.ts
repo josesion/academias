@@ -290,8 +290,8 @@ const horarioEscuelaServicio = async ( data : IdEscuelaInputs)
  * Servicio del historial de asistencias de una inscripción.
  *
  * Valida el input con Zod (el `id_inscripcion` viaja por params como texto:
- * un `Number("abc")` da `NaN` y Zod responde 400), y traduce los códigos
- * del hook a los del MAPA.
+ * un `Number("abc")` da `NaN` y Zod responde 400), aplica la paginación por
+ * defecto y traduce los códigos del hook a los del MAPA.
  *
  * @param {AsistenciasInscripcionInputs} data - Input validado por `AsistenciasInscripcionSchema`.
  * @returns {Promise<TipadoData<AsistenciaInscripcionRow[] | null>>}
@@ -304,9 +304,13 @@ const horarioEscuelaServicio = async ( data : IdEscuelaInputs)
 const asistenciasInscripcionServicio = async ( data : AsistenciasInscripcionInputs )
 :Promise<TipadoData<AsistenciaInscripcionRow[] | null >> =>{
 
-    const validarData : AsistenciasInscripcionInputs = AsistenciasInscripcionSchema.parse( data );
+    const validarData = AsistenciasInscripcionSchema.parse( data );
 
-    const resultAsistencias = await dataMetricasAlumno.asistenciasPorInscripcion( validarData.id_inscripcion );
+    const resultAsistencias = await dataMetricasAlumno.asistenciasPorInscripcion(
+        validarData.id_inscripcion,
+        validarData.page,
+        validarData.limit
+    );
 
     // Sin filas el hook responde NO_ACTIVE_* (error true + data []).
     if ( resultAsistencias.code === "NO_ACTIVE_ASISTENCIAS_INSCRIPCION" ){

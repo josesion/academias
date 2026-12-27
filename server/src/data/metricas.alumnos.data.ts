@@ -564,15 +564,20 @@ export interface AsistenciaInscripcionRow {
  * es un historial, la clase pudo desactivarse después de que asistió.
  *
  * @param {number} id_inscripcion - Inscripción a consultar.
+ * @param {number} page - Página solicitada, empezando en 1.
+ * @param {number} limit - Cantidad máxima de asistencias por página.
  * @returns {Promise<TipadoData<AsistenciaInscripcionRow[]>>}
  * Retorna un objeto tipado con el resultado de la consulta.
  *
  * @returns.code ASISTENCIAS_INSCRIPCION_LISTED - Hay asistencias registradas.
  * @returns.code NO_ACTIVE_ASISTENCIAS_INSCRIPCION - La inscripción no tiene asistencias.
  */
-const asistenciasPorInscripcion = async ( id_inscripcion : number )
+const asistenciasPorInscripcion = async ( id_inscripcion : number, page: number, limit: number )
 :Promise<TipadoData<AsistenciaInscripcionRow[]>> => {
 
+    const offset = (page - 1) * limit;
+
+    // Revisar con EXPLAIN si idx_asistencia_inscripcion_estado también ayuda al ORDER BY por fecha.
     const sql : string = `SELECT 
                                 DATE_FORMAT(a.fecha, '%Y-%m-%d') AS fecha,
                                 hc.id AS id_horario_clase,
@@ -590,9 +595,10 @@ const asistenciasPorInscripcion = async ( id_inscripcion : number )
                             LEFT JOIN salas s ON hc.id_sala = s.id
                             WHERE a.id_inscripcion = ?
                             AND a.estado = 'presente'
-                            ORDER BY a.fecha DESC, hc.hora_inicio ASC;`;
+                            ORDER BY a.fecha DESC, hc.hora_inicio ASC, a.id_asistencia DESC
+                            LIMIT ? OFFSET ?;`;
 
-    const valor : unknown[] = [ id_inscripcion ];
+    const valor : unknown[] = [ id_inscripcion, limit, offset ];
 
     return await listarEntidadSinPaginacion({
         slqListado : sql,

@@ -37,7 +37,8 @@ const listarEscuelasPublicas = async (): Promise<TipadoData<EscuelaPublicaDBRow[
                                ON e.id_escuela = se.id_escuela
                           WHERE e.baja = 'activos'
                             AND se.estado = 'activo'
-                          ORDER BY e.razon_social ASC;`;
+                          ORDER BY e.razon_social ASC
+                          LIMIT 50;`;
 
     return await listarEntidadSinPaginacion<EscuelaPublicaDBRow>({
         slqListado: sql,

@@ -299,7 +299,8 @@ const listarAnunciosPorEmpresa = async (
                          FROM anuncios a
                          JOIN empresas e ON a.id_empresa = e.id_empresa
                          WHERE a.id_empresa = ?
-                         ORDER BY a.fecha_creacion DESC, a.id_anuncio DESC;`;
+                         ORDER BY a.fecha_creacion DESC, a.id_anuncio DESC
+                         LIMIT 50;`;
 
     const valores: unknown[] = [id_empresa];
 

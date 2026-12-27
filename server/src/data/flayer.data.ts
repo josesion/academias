@@ -106,7 +106,8 @@ const getFlayers = async ()
                                 titulo,
                                 descripcion,
                                 imagen_url
-                            FROM flyers;`;
+                            FROM flyers
+                            LIMIT 50;`;
 
     const valores : unknown[] = [];
 
@@ -159,7 +160,8 @@ const getFlayerEscuela = async ( id_escuela : number )
                                 descripcion,
                                 imagen_url
                         FROM flyers 
-                        WHERE id_escuela = ?;`;
+                        WHERE id_escuela = ?
+                        LIMIT 50;`;
 
     const valores : unknown[] = [ id_escuela];
 
@@ -236,7 +238,8 @@ const getFlayerAlumnos = async ( id_escuela : number )
                             WHERE ae.dni_alumno = ? 
                             AND ae.estado = 'activos'
                             AND e.baja = 'activos'
-                            ORDER BY f.fecha_creacion DESC;;`;
+                            ORDER BY f.fecha_creacion DESC
+                            LIMIT 50;`;
 
     const valores : unknown[] = [ id_escuela];
 

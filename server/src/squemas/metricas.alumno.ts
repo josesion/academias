@@ -37,6 +37,15 @@ export const AsistenciasInscripcionSchema = z.object({
     // --- Inscripción cuyo historial de asistencias se consulta ---
     id_inscripcion: z.number({ message: "id Inscripción debe ser numérico" })
         .min(1, { message: "El id debe ser mayor o igual a 1" }),
+    page: z.coerce.number({ message: "page debe ser numérico" })
+        .int({ message: "page debe ser un número entero." })
+        .min(1, { message: "page debe ser mayor o igual a 1." })
+        .default(1),
+    limit: z.coerce.number({ message: "limit debe ser numérico" })
+        .int({ message: "limit debe ser un número entero." })
+        .min(1, { message: "limit debe ser al menos 1." })
+        .max(50, { message: "limit no puede exceder 50." })
+        .default(50),
 });
 
 export const MisAlumnosSchema = z.object({
@@ -49,5 +58,5 @@ export const MisAlumnosSchema = z.object({
 export type MetricasAlumnosInputs = z.infer<typeof MetricasAlumnoSchema>;
 export type DataEscuelaInputs = z.infer<typeof DataEscuelaSchema>;
 export type IdEscuelaInputs = z.infer<typeof IdEscuelaSchema>;
-export type AsistenciasInscripcionInputs = z.infer<typeof AsistenciasInscripcionSchema>;
+export type AsistenciasInscripcionInputs = z.input<typeof AsistenciasInscripcionSchema>;
 export type MisAlumnosInputs = z.infer<typeof MisAlumnosSchema>;

@@ -73,7 +73,7 @@ const horarioEscuela = async ( req : Request , res : Response ) =>{
  * a `Number()`: un valor no numérico da `NaN` y lo frena el Zod del
  * Servicio con un 400 (Zod solo vive en la capa Servicio).
  *
- * @param {Request} req - Petición con `params.id_inscripcion`.
+ * @param {Request} req - Petición con `params.id_inscripcion` y `query.page`/`query.limit` opcionales.
  * @param {Response} res - Respuesta de Express.
  * @returns {Promise<void>} Resuelve tras enviar la respuesta vía `handleControladores`.
  */
@@ -81,6 +81,8 @@ const asistenciasInscripcion = async ( req : Request , res : Response ) =>{
 
     const data : AsistenciasInscripcionInputs = {
         id_inscripcion : Number(req.params.id_inscripcion),
+        page: req.query.page !== undefined ? Number(req.query.page) : undefined,
+        limit: req.query.limit !== undefined ? Number(req.query.limit) : undefined,
     };
 
     await handleControladores<AsistenciasInscripcionInputs, AsistenciaInscripcionRow[] | null>(
