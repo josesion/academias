@@ -160,6 +160,7 @@ export interface ChatSalaContexto {
 export interface ChatMensajeInput extends ChatSalaContexto {
   contenido: string;
   id_mensaje_padre?: number;
+  
 }
 
 export interface ChatAck<T = unknown> {

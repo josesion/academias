@@ -3,6 +3,7 @@
 import { useReducer, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { RutasProtegidasContext } from "../../contexto/protectRutas";
+import { useNotificaciones } from "../../contexto/notificaciones.context";
 //hooks
 import { peticionComunicacion } from "../../utils/canalComunicacion";
 import { fechaHoy, fechaVencimiento } from "../../utils/fecha";
@@ -63,6 +64,7 @@ export const useInscipcion =( config : InscripcionConfig) =>{
      
     const navegar = useNavigate();
     const { rol } = useContext( RutasProtegidasContext ); 
+    const { exito } = useNotificaciones();
 
 
     const [, dispatchMetricas] = useReducer( metricasReducer, initialStateMetricas());
@@ -321,6 +323,9 @@ const handleInscribir = async (
                 const subcripcionInsc = await servicioApiFetch( datosInscpDetalle );
                     
                 if ( subcripcionInsc.code === "INSCRIPCION_EXITOSA" ){
+                    exito("La inscripción se realizó correctamente.", {
+                        titulo: "Inscripción exitosa",
+                    });
 
                     // Notifica al módulo de caja para que actualice su listado de movimientos tras la inscripción
                     peticionComunicacion({

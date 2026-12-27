@@ -15,7 +15,9 @@ import {
 import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
 import {
+  LuArrowDown,
   LuArrowLeft,
+  LuChevronDown,
   LuCircleAlert,
   LuHash,
   LuLock,
@@ -72,12 +74,48 @@ import {
 import "./chat.css";
 import "../../../componentes/generales/Chat/chat_interfaz.css";
 
+/** Límite de la carga inicial de mensajes de sala e hilo. */
+const LIMITE_MENSAJES_INICIAL = 10;
+/** Límite de cada página de mensajes anteriores de sala e hilo. */
+const LIMITE_MENSAJES_ANTERIORES = 20;
+/** Distancia máxima al fondo (px) para considerar que el usuario lee al final. */
+const UMBRAL_CERCA_DEL_FINAL = 100;
+/** Consulta de viewport móvil usada por el layout y los paneles. */
+const CONSULTA_VIEWPORT_MOVIL = "(max-width: 760px)";
+
+/** Indica si el viewport actual está en el rango móvil del chat. */
+const esViewportMovil = (): boolean =>
+  typeof window !== "undefined" &&
+  window.matchMedia(CONSULTA_VIEWPORT_MOVIL).matches;
+
+/** Determina si un contenedor scrolleable está cerca de su final. */
+const estaCercaDelFinal = (contenedor: HTMLElement | null): boolean =>
+  !contenedor ||
+  contenedor.scrollHeight -
+    contenedor.scrollTop -
+    contenedor.clientHeight <
+    UMBRAL_CERCA_DEL_FINAL;
+
 /** Une mensajes grupales evitando duplicados y ordenados por id. */
 const unirMensajes = (
   actuales: ChatMensaje[],
   nuevos: ChatMensaje[],
 ): ChatMensaje[] => {
   const porId = new Map<number, ChatMensaje>();
+  [...actuales, ...nuevos].forEach((mensaje) =>
+    porId.set(mensaje.id_chat_mensaje, mensaje),
+  );
+  return [...porId.values()].sort(
+    (a, b) => a.id_chat_mensaje - b.id_chat_mensaje,
+  );
+};
+
+/** Une respuestas de hilo evitando duplicados y ordenadas por id. */
+const unirMensajesHilo = (
+  actuales: Omit<ChatMensaje, "id_chat_sala">[],
+  nuevos: Omit<ChatMensaje, "id_chat_sala">[],
+): Omit<ChatMensaje, "id_chat_sala">[] => {
+  const porId = new Map<number, Omit<ChatMensaje, "id_chat_sala">>();
   [...actuales, ...nuevos].forEach((mensaje) =>
     porId.set(mensaje.id_chat_mensaje, mensaje),
   );
@@ -159,12 +197,18 @@ const mensajePrivadoAVista = (
 });
 
 /**
- * Mantiene actualizada la variable CSS `--chat-alto-visible` del contenedor
- * del chat con el alto visible real (`visualViewport` si existe o
- * `window.innerHeight` como fallback) para acompañar al teclado virtual.
+ * Mantiene actualizada una variable CSS (por defecto `--chat-alto-visible`)
+ * con el alto visible real (`visualViewport` si existe o `window.innerHeight`
+ * como fallback) para acompañar al teclado virtual en el chat y en el hilo.
  */
-const useAltoVisibleChat = (contenedorRef: RefObject<HTMLElement | null>) => {
+const useAltoVisibleChat = (
+  contenedorRef: RefObject<HTMLElement | null>,
+  variableCss = "--chat-alto-visible",
+  altoMinimo = 280,
+  activo = true,
+) => {
   useEffect(() => {
+    if (!activo) return;
     const contenedor = contenedorRef.current;
     if (!contenedor) return;
     let frame = 0;
@@ -176,8 +220,8 @@ const useAltoVisibleChat = (contenedorRef: RefObject<HTMLElement | null>) => {
         if (!nodo) return;
         const altoVisible = window.visualViewport?.height ?? window.innerHeight;
         const top = nodo.getBoundingClientRect().top;
-        const alto = Math.max(280, Math.round(altoVisible - top));
-        nodo.style.setProperty("--chat-alto-visible", `${alto}px`);
+        const alto = Math.max(altoMinimo, Math.round(altoVisible - top));
+        nodo.style.setProperty(variableCss, `${alto}px`);
       });
     };
     actualizar();
@@ -193,7 +237,7 @@ const useAltoVisibleChat = (contenedorRef: RefObject<HTMLElement | null>) => {
       window.removeEventListener("resize", actualizar);
       window.removeEventListener("orientationchange", actualizar);
     };
-  }, [contenedorRef]);
+  }, [activo, altoMinimo, contenedorRef, variableCss]);
 };
 
 interface ChatPrivadoActivo extends ChatPrivadoAbierto {
@@ -273,12 +317,25 @@ export const ChatAlumno = ({
     useChatNoLeidos();
   const [searchParams, setSearchParams] = useSearchParams();
   const dniSolicitado = searchParams.get("dni_alumno") ?? "";
+  const [esMovil, setEsMovil] = useState(esViewportMovil);
   const [estado, dispatch] = useReducer(
     chatAlumnoReducer,
-    Boolean(salaTitular),
+    Boolean(salaTitular) && !esViewportMovil(),
     crearEstadoChatAlumno,
   );
   const [envioFallido, setEnvioFallido] = useState<EnvioChatFallido | null>(null);
+  const [fijadosAbiertos, setFijadosAbiertos] = useState(() => !esViewportMovil());
+  const [fijadoResaltadoId, setFijadoResaltadoId] = useState<number | null>(null);
+  const [avisoFijado, setAvisoFijado] = useState<string | null>(null);
+  const [siguienteAntesHilo, setSiguienteAntesHilo] = useState<number | null>(null);
+  const [cargandoAnterioresHilo, setCargandoAnterioresHilo] = useState(false);
+  const [errorHiloAnteriores, setErrorHiloAnteriores] = useState<string | null>(null);
+  const [lejosDelFinal, setLejosDelFinal] = useState(false);
+  const [nuevosMensajes, setNuevosMensajes] = useState(0);
+  const [lejosDelFinalPrivado, setLejosDelFinalPrivado] = useState(false);
+  const [nuevosPrivados, setNuevosPrivados] = useState(0);
+  const [lejosDelFinalHilo, setLejosDelFinalHilo] = useState(false);
+  const [nuevosHilo, setNuevosHilo] = useState(0);
   const enviosEnCursoRef = useRef(new Map<string, EnvioChatEnCurso>());
   /** Confirma o limpia el aviso al recibir la difusión del mensaje propio. */
   const confirmarEnvioDifundido = useCallback((envio: EnvioChatFallido) => {

@@ -102,14 +102,15 @@ export interface AnulacionInscripcion {
  * Filtro para el listado de inscripciones del dashboard.
  * "por_vencer" → ordenadas por vigencia ASC (las más cercanas arriba).
  * "ultimas" → ordenadas por fecha_inicio DESC (las más nuevas arriba).
- * "todos" → sin ordenamiento especial, las últimas 20 por defecto.
+ * "todos" → fecha de inicio descendente, hasta 20 resultados.
  */
 export type FiltroInscripcionDashboard = "por_vencer" | "ultimas" | "todos";
 
 /**
  * Inscripción tal como la devuelve el endpoint del dashboard
  * (GET /api/inscripciones_dashboard). Extende el listado estándar
- * con el campo calculado de días hasta vencimiento.
+ * con el campo calculado de días hasta vencimiento. `fecha_inicio` usa el
+ * formato YYYY-MM-DD y se utiliza para ordenar las inscripciones recientes.
  */
 export interface InscripcionDashboard {
     id_inscripcion: number;

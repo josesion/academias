@@ -12,6 +12,7 @@
 
 import { useContext, useCallback, useRef } from "react";
 import { RutasProtegidasContext } from "../../contexto/protectRutas";
+import { useNotificaciones } from "../../contexto/notificaciones.context";
 import { peticionComunicacion } from "../../utils/canalComunicacion";
 import { fechaHoy, fechaVencimiento } from "../../utils/fecha";
 import { InscripcionReducer, inicialState } from "../../reducers/inscripcionReducer";
@@ -46,6 +47,7 @@ export const useInscripcionRapida = ({
   onInscripcionExitosa,
 }: UseInscripcionRapidaProps) => {
   const { rol } = useContext(RutasProtegidasContext);
+  const { exito } = useNotificaciones();
 
   // Ref para evitar closures stale en los handlers asíncronos
   const onCerrarRef = useRef(onCerrar);
@@ -228,6 +230,10 @@ export const useInscripcionRapida = ({
    * resetea el formulario y cierra el modal (sin navegar).
    */
   const handleExitoInscripcion = useCallback(() => {
+    exito("La inscripción se realizó correctamente.", {
+      titulo: "Inscripción exitosa",
+    });
+
     // Notifica al módulo de caja para que actualice su listado de movimientos
     peticionComunicacion({
       nombreCanal: "canal_inscripcion_caja",
@@ -259,7 +265,7 @@ export const useInscripcionRapida = ({
     // Callbacks externos
     onInscripcionExitosaRef.current?.();
     onCerrarRef.current();
-  }, [dispatch, dispatchCaja, dispatchMetricas, resetFormulario]);
+  }, [dispatch, dispatchCaja, dispatchMetricas, resetFormulario, exito]);
 
   const handleInscribir = useCallback(
     async (

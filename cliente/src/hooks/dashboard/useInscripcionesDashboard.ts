@@ -40,7 +40,15 @@ export function useInscripcionesDashboard() {
 
             if (!controller.signal.aborted) {
                 if ('data' in respuesta) {
-                    setInscripciones(respuesta.data ?? []);
+                    const datos = respuesta.data ?? [];
+                    setInscripciones(
+                        filtroActivo === "por_vencer"
+                            ? datos
+                            : [...datos].sort((a, b) => {
+                                const ordenFecha = b.fecha_inicio.localeCompare(a.fecha_inicio);
+                                return ordenFecha || b.id_inscripcion - a.id_inscripcion;
+                            }),
+                    );
                 };
                 setCarga(false);
                 cargaInicialRef.current = false;
