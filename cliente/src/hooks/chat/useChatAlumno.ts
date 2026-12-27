@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, t
 import { useSearchParams } from "react-router-dom";
 import {
   conectarChat,
+  enviarMensajeChat,
   listarSalasAlumno,
   obtenerHistorialChat,
   type ChatMensaje,
@@ -584,18 +585,26 @@ export const useChatAlumno = ({
     if (sala) marcarGrupalLeido(sala.id_chat_sala, hastaMensajeId);
   };
 
-  const enviarMensaje = () => {
+  /** Persiste el mensaje grupal por REST y deja Socket.IO para notificaciones. */
+  const enviarMensaje = async () => {
     const contenido = borrador.trim();
     const sala = salaActiva;
-    const socket = socketRef.current;
-    if (!contenido || !sala || !socket?.connected || enviando) return;
+    if (!contenido || !sala || enviando) return;
     setEnviando(true);
     setError(null);
-    socket.emit("chat:enviar", { salaId: sala.id_chat_sala, contenido, dniAlumnoContexto }, (respuesta) => {
-      if (respuesta.error) setError(respuesta.message ?? "No se pudo enviar el mensaje.");
-      else setBorrador("");
+    try {
+      const respuesta = await enviarMensajeChat(sala.id_chat_sala, { contenido }, dniAlumnoContexto);
+      if (respuesta.error || !respuesta.data) {
+        setError(respuesta.message ?? "No se pudo enviar el mensaje.");
+        return;
+      }
+      setMensajes((actuales) => unirMensajes(actuales, [respuesta.data!]));
+      setBorrador("");
+    } catch (errorDesconocido) {
+      setError(errorDesconocido instanceof Error ? errorDesconocido.message : "No se pudo enviar el mensaje.");
+    } finally {
       setEnviando(false);
-    });
+    }
   };
 
   const abrirChatPrivado = (participante: ChatParticipanteEnLinea) => {

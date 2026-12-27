@@ -1,11 +1,14 @@
 import { useChatGestion } from "../../../hooks/chat/useChatGestion";
-import { LuMessageCircle, LuPencil, LuPlus, LuX } from "react-icons/lu";
+import { LuFolderPlus, LuHash, LuMegaphone, LuMessageCircle, LuPencil, LuPlus, LuTrash2, LuX } from "react-icons/lu";
+import { EliminarVentana } from "../../../componentes/generales/EliminarModal/EliminarModal";
+import { useModalAccesible } from "../../../hooks/useModalAccesible";
 import { ChatAlumno } from "./ChatAlumno";
 import "./chat.css";
 
 export const ChatGestion = () => {
   const {
     salas,
+    categorias,
     cargando,
     guardando,
     error,
@@ -13,16 +16,41 @@ export const ChatGestion = () => {
     formularioAbierto,
     salaEditada,
     salaConversacion,
+    salaAEliminar,
     nombre,
     descripcion,
+    idCategoria,
+    orden,
+    soloLectura,
+    formularioCategoriaAbierto,
+    categoriaEditada,
+    nombreCategoria,
+    ordenCategoria,
     setSalaConversacion,
     setNombre,
     setDescripcion,
+    setIdCategoria,
+    setOrden,
+    setSoloLectura,
+    setNombreCategoria,
+    setOrdenCategoria,
     abrirFormulario,
     cerrarFormulario,
     guardarSala,
     cerrarSala,
+    solicitarEliminarSala,
+    cancelarEliminarSala,
+    eliminarSala,
+    abrirFormularioCategoria,
+    cerrarFormularioCategoria,
+    guardarCategoria,
+    desactivarCategoria,
   } = useChatGestion();
+  const { refDialog } = useModalAccesible({
+    abierto: Boolean(salaAEliminar),
+    onCerrar: cancelarEliminarSala,
+    cerrable: !guardando,
+  });
 
   if (salaConversacion) {
     return (
@@ -30,6 +58,7 @@ export const ChatGestion = () => {
         key={salaConversacion.id_chat_sala}
         salaTitular={salaConversacion}
         salasTitular={salas}
+        categoriasTitular={categorias}
         onVolverGestion={() => setSalaConversacion(null)}
         onSeleccionarSalaTitular={setSalaConversacion}
       />
@@ -67,6 +96,83 @@ export const ChatGestion = () => {
         </p>
       )}
 
+      <section className="chat-gestion-categorias" aria-labelledby="chat-categorias-titulo">
+        <div className="chat-seccion__encabezado">
+          <div>
+            <h2 id="chat-categorias-titulo">Categorías</h2>
+            <p>Ordená los canales por tema; podés desactivar las categorías vacías.</p>
+          </div>
+          <button className="chat-boton chat-boton--secundario" onClick={() => abrirFormularioCategoria()} type="button">
+            <LuFolderPlus aria-hidden="true" size={17} />
+            Crear categoría
+          </button>
+        </div>
+        {formularioCategoriaAbierto && (
+          <form className="chat-gestion-categorias__formulario" onSubmit={guardarCategoria}>
+            <label className="chat-campo">
+              <span>Nombre de categoría</span>
+              <input
+                autoFocus
+                maxLength={100}
+                value={nombreCategoria}
+                onChange={(evento) => setNombreCategoria(evento.target.value)}
+                required
+              />
+            </label>
+            <label className="chat-campo">
+              <span>Orden</span>
+              <input
+                type="number"
+                value={ordenCategoria}
+                onChange={(evento) => setOrdenCategoria(evento.target.value)}
+              />
+            </label>
+            <div className="chat-formulario__acciones">
+              <button className="chat-boton chat-boton--secundario" onClick={cerrarFormularioCategoria} type="button" disabled={guardando}>
+                Cancelar
+              </button>
+              <button className="chat-boton chat-boton--principal" type="submit" disabled={guardando || !nombreCategoria.trim()}>
+                {guardando ? "Guardando…" : categoriaEditada ? "Guardar categoría" : "Crear categoría"}
+              </button>
+            </div>
+          </form>
+        )}
+        {categorias.length === 0 ? (
+          <p className="chat-gestion-categorias__vacio">Todavía no hay categorías. Los canales actuales aparecerán en “Otros canales”.</p>
+        ) : (
+          <ul className="chat-gestion-categorias__lista">
+            {categorias.map((categoria) => (
+              <li key={categoria.id}>
+                <span className="chat-gestion-categorias__nombre">
+                  <strong>{categoria.nombre}</strong>
+                  <span>{categoria.activo === 1 ? `Orden ${categoria.orden}` : "Desactivada"}</span>
+                </span>
+                <div>
+                  <button
+                    aria-label={`Editar ${categoria.nombre}`}
+                    className="chat-icono-boton"
+                    onClick={() => abrirFormularioCategoria(categoria)}
+                    type="button"
+                  >
+                    <LuPencil aria-hidden="true" size={16} />
+                  </button>
+                  {categoria.activo === 1 && (
+                    <button
+                      aria-label={`Desactivar ${categoria.nombre}`}
+                      className="chat-icono-boton chat-icono-boton--peligro"
+                      onClick={() => void desactivarCategoria(categoria)}
+                      type="button"
+                    >
+                      <LuTrash2 aria-hidden="true" size={16} />
+                    </button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       {formularioAbierto && (
         <section
           className="chat-formulario"
@@ -98,6 +204,36 @@ export const ChatGestion = () => {
                 required
               />
             </label>
+            <label className="chat-campo">
+              <span>Categoría</span>
+              <select
+                value={idCategoria}
+                onChange={(evento) => setIdCategoria(evento.target.value)}
+              >
+                <option value="">Sin categoría</option>
+                {categorias.filter((categoria) => categoria.activo === 1).map((categoria) => (
+                  <option key={categoria.id} value={categoria.id}>{categoria.nombre}</option>
+                ))}
+              </select>
+            </label>
+            <div className="chat-gestion-canal__opciones">
+              <label className="chat-campo">
+                <span>Orden del canal</span>
+                <input
+                  type="number"
+                  value={orden}
+                  onChange={(evento) => setOrden(evento.target.value)}
+                />
+              </label>
+              <label className="chat-gestion-canal__solo-lectura">
+                <input
+                  checked={soloLectura}
+                  onChange={(evento) => setSoloLectura(evento.target.checked)}
+                  type="checkbox"
+                />
+                <span>Canal de anuncios (solo lectura para alumnos)</span>
+              </label>
+            </div>
             <label className="chat-campo">
               <span>
                 Descripción{" "}
@@ -187,6 +323,11 @@ export const ChatGestion = () => {
                     </span>
                   </div>
                   <p>{sala.descripcion || "Sin descripción"}</p>
+                  <div className="chat-sala-gestion__metadatos">
+                    <span>{sala.categoria_nombre || "Sin categoría"}</span>
+                    <span>{sala.solo_lectura === 1 ? <><LuMegaphone aria-hidden="true" size={14} /> Anuncios</> : <><LuHash aria-hidden="true" size={14} /> Chat libre</>}</span>
+                    <span>Orden {sala.orden}</span>
+                  </div>
                 </div>
                 <div className="chat-sala-gestion__acciones">
                   {sala.estado === "activos" && (
@@ -194,6 +335,7 @@ export const ChatGestion = () => {
                       className="chat-boton chat-boton--principal"
                       type="button"
                       onClick={() => setSalaConversacion(sala)}
+                      disabled={guardando}
                     >
                       <LuMessageCircle aria-hidden="true" size={16} />
                       Ver conversación
@@ -203,6 +345,7 @@ export const ChatGestion = () => {
                     className="chat-boton chat-boton--secundario"
                     type="button"
                     onClick={() => abrirFormulario(sala)}
+                    disabled={guardando}
                   >
                     <LuPencil aria-hidden="true" size={16} />
                     Editar
@@ -212,16 +355,52 @@ export const ChatGestion = () => {
                       className="chat-boton chat-boton--peligro"
                       type="button"
                       onClick={() => void cerrarSala(sala)}
+                      disabled={guardando}
                     >
                       Cerrar sala
                     </button>
                   )}
+                  <button
+                    className="chat-boton chat-boton--peligro"
+                    type="button"
+                    onClick={() => solicitarEliminarSala(sala)}
+                    disabled={guardando}
+                    aria-label={`Eliminar definitivamente la sala ${sala.nombre}`}
+                  >
+                    <LuTrash2 aria-hidden="true" size={16} />
+                    Eliminar
+                  </button>
                 </div>
               </li>
             ))}
           </ul>
         )}
       </section>
+
+      {salaAEliminar && (
+        <div
+          className="chat-gestion-modal-overlay"
+          onClick={cancelarEliminarSala}
+        >
+          <div
+            ref={refDialog}
+            role="alertdialog"
+            aria-modal="true"
+            aria-label={`Confirmar eliminación de la sala ${salaAEliminar.nombre}`}
+            onClick={(evento) => evento.stopPropagation()}
+          >
+            <EliminarVentana
+              data={salaAEliminar}
+              accion={`¿Eliminar definitivamente la sala “${salaAEliminar.nombre}”?`}
+              nota="También se borrarán sus mensajes, respuestas y chats privados asociados. Esta acción no se puede deshacer."
+              mensaje={error}
+              cargando={guardando}
+              onSi={(sala) => void eliminarSala(sala)}
+              onCancelar={cancelarEliminarSala}
+            />
+          </div>
+        </div>
+      )}
     </section>
   );
 };

@@ -7,24 +7,41 @@ import {
   useMemo,
   useRef,
   useReducer,
+  useState,
+  type FormEvent,
   type SetStateAction,
   type RefObject,
 } from "react";
+import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
 import {
   LuArrowLeft,
   LuCircleAlert,
+  LuHash,
   LuLock,
   LuLockOpen,
+  LuMegaphone,
   LuMessageCircle,
+  LuPin,
   LuRefreshCw,
   LuUsers,
   LuWifiOff,
+  LuX,
 } from "react-icons/lu";
 import {
+  alternarReaccionChat,
   conectarChat,
-  listarSalasAlumno,
+  eliminarMensajeChat,
+  enviarMensajeChat,
+  fijarMensajeChat,
+  listarCategoriasAlumno,
+  listarFijadosChat,
+  listarSilenciosChat,
+  obtenerHiloChat,
   obtenerHistorialChat,
+  quitarSilencioChat,
+  silenciarAlumnoChat,
+  type ChatCategoria,
   type ChatMensaje,
   type ChatMensajePrivado,
   type ChatParticipanteEnLinea,
@@ -40,6 +57,7 @@ import {
 } from "../../../servicio/principal.alumnos.fetch";
 import { RutasProtegidasContext } from "../../../contexto/protectRutas";
 import { useChatNoLeidos } from "../../../contexto/chatPrivadoNoLeidos.context";
+import { useModalAccesible } from "../../../hooks/useModalAccesible";
 import {
   ListaMensajesChat,
   type MensajeChatVista,
@@ -120,6 +138,10 @@ const mensajeGrupalAVista = (mensaje: ChatMensaje): MensajeChatVista => ({
   esAdministracion: mensaje.emisor_rol === "usuario",
   representadoNombre: mensaje.representado_nombre,
   representadoApellido: mensaje.representado_apellido,
+  reacciones: mensaje.reacciones,
+  respuestas: mensaje.respuestas,
+  esFijado: mensaje.es_fijado === 1,
+  eliminado: mensaje.eliminado,
 });
 
 /** Convierte un mensaje privado del contrato de la API a la vista presentacional. */
@@ -181,13 +203,66 @@ interface ChatPrivadoActivo extends ChatPrivadoAbierto {
 interface ChatAlumnoProps {
   salaTitular?: ChatSala;
   salasTitular?: ChatSala[];
+  categoriasTitular?: ChatCategoria[];
   onVolverGestion?: () => void;
   onSeleccionarSalaTitular?: (sala: ChatSala) => void;
 }
 
+type EnvioChatFallido =
+  | { tipo: "grupal"; salaId: number; contenido: string }
+  | { tipo: "hilo"; salaId: number; mensajePadreId: number; contenido: string }
+  | { tipo: "privado"; salaId: number; chatPrivadoId: number; contenido: string };
+
+interface EnvioChatEnCurso {
+  clave: string;
+  confirmado: boolean;
+}
+
+/** Genera una clave estable para identificar un envío y su destino. */
+const claveEnvioChat = (
+  tipo: EnvioChatFallido["tipo"],
+  salaId: number,
+  contenido: string,
+  destinoId?: number,
+) => JSON.stringify([tipo, salaId, destinoId ?? null, contenido]);
+
+/** Obtiene la clave de un aviso de envío para reconciliarlo con Socket.IO. */
+const claveEnvioFallido = (envio: EnvioChatFallido | null) => {
+  if (!envio) return null;
+  const destinoId = envio.tipo === "hilo"
+    ? envio.mensajePadreId
+    : envio.tipo === "privado"
+      ? envio.chatPrivadoId
+      : undefined;
+  return claveEnvioChat(envio.tipo, envio.salaId, envio.contenido, destinoId);
+};
+
+interface AvisoEnvioFallidoProps {
+  enviando: boolean;
+  onReintentar: () => void;
+}
+
+/** Informa un fallo real de envío y reintenta el mensaje pendiente. */
+const AvisoEnvioFallido = ({ enviando, onReintentar }: AvisoEnvioFallidoProps) => (
+  <div className="chat-error chat-alerta chat-lista-error" role="alert">
+    <LuCircleAlert aria-hidden="true" size={18} />
+    <p>No se pudo enviar el mensaje.</p>
+    <button
+      className="chat-boton chat-boton--secundario"
+      type="button"
+      onClick={onReintentar}
+      disabled={enviando}
+    >
+      <LuRefreshCw aria-hidden="true" size={15} />
+      <span>Reintentar</span>
+    </button>
+  </div>
+);
+
 export const ChatAlumno = ({
   salaTitular,
   salasTitular,
+  categoriasTitular,
   onVolverGestion,
   onSeleccionarSalaTitular,
 }: ChatAlumnoProps) => {
@@ -203,6 +278,15 @@ export const ChatAlumno = ({
     Boolean(salaTitular),
     crearEstadoChatAlumno,
   );
+  const [envioFallido, setEnvioFallido] = useState<EnvioChatFallido | null>(null);
+  const enviosEnCursoRef = useRef(new Map<string, EnvioChatEnCurso>());
+  /** Confirma o limpia el aviso al recibir la difusión del mensaje propio. */
+  const confirmarEnvioDifundido = useCallback((envio: EnvioChatFallido) => {
+    const clave = claveEnvioFallido(envio);
+    const intento = enviosEnCursoRef.current.get(clave!);
+    if (intento) intento.confirmado = true;
+    setEnvioFallido((actual) => claveEnvioFallido(actual) === clave ? null : actual);
+  }, []);
   const setters = useMemo(() => {
     const establecer = <K extends keyof ChatAlumnoEstado>(campo: K) =>
       (valor: SetStateAction<ChatAlumnoEstado[K]>) => {
@@ -214,12 +298,24 @@ export const ChatAlumno = ({
       setCargandoVinculos: establecer("cargandoVinculos"),
       setErrorVinculos: establecer("errorVinculos"),
       setSalas: establecer("salas"),
+      setCategorias: establecer("categorias"),
       setCargandoSalas: establecer("cargandoSalas"),
       setSalaActiva: establecer("salaActiva"),
       setMensajes: establecer("mensajes"),
       setCargandoHistorial: establecer("cargandoHistorial"),
       setCargandoAnteriores: establecer("cargandoAnteriores"),
       setSiguienteAntes: establecer("siguienteAntes"),
+      setHiloActivo: establecer("hiloActivo"),
+      setMensajesHilo: establecer("mensajesHilo"),
+      setCargandoHilo: establecer("cargandoHilo"),
+      setBorradorHilo: establecer("borradorHilo"),
+      setErrorHilo: establecer("errorHilo"),
+      setFijados: establecer("fijados"),
+      setCargandoFijados: establecer("cargandoFijados"),
+      setSilencios: establecer("silencios"),
+      setDniSilencio: establecer("dniSilencio"),
+      setCargandoSilencios: establecer("cargandoSilencios"),
+      setErrorModeracion: establecer("errorModeracion"),
       setHistorialFallido: establecer("historialFallido"),
       setParticipantesEnLinea: establecer("participantesEnLinea"),
       setMostrarParticipantes: establecer("mostrarParticipantes"),
@@ -242,12 +338,24 @@ export const ChatAlumno = ({
     cargandoVinculos,
     errorVinculos,
     salas,
+    categorias,
     cargandoSalas,
     salaActiva,
     mensajes,
     cargandoHistorial,
     cargandoAnteriores,
     siguienteAntes,
+    hiloActivo,
+    mensajesHilo,
+    cargandoHilo,
+    borradorHilo,
+    errorHilo,
+    fijados,
+    cargandoFijados,
+    silencios,
+    dniSilencio,
+    cargandoSilencios,
+    errorModeracion,
     historialFallido,
     participantesEnLinea,
     mostrarParticipantes,
@@ -269,12 +377,24 @@ export const ChatAlumno = ({
     setCargandoVinculos,
     setErrorVinculos,
     setSalas,
+    setCategorias,
     setCargandoSalas,
     setSalaActiva,
     setMensajes,
     setCargandoHistorial,
     setCargandoAnteriores,
     setSiguienteAntes,
+    setHiloActivo,
+    setMensajesHilo,
+    setCargandoHilo,
+    setBorradorHilo,
+    setErrorHilo,
+    setFijados,
+    setCargandoFijados,
+    setSilencios,
+    setDniSilencio,
+    setCargandoSilencios,
+    setErrorModeracion,
     setHistorialFallido,
     setParticipantesEnLinea,
     setMostrarParticipantes,
@@ -293,9 +413,14 @@ export const ChatAlumno = ({
   const socketRef = useRef<ChatSocket | null>(null);
   const salaActivaRef = useRef<ChatSala | null>(null);
   const contextoDniRef = useRef<number | undefined>(undefined);
+  const hiloActivoRef = useRef<ChatMensaje | null>(null);
   const solicitudIngresoRef = useRef(0);
   const solicitudHistorialRef = useRef(0);
   const solicitudPrivadaRef = useRef(0);
+  const solicitudHiloRef = useRef(0);
+  const solicitudFijadosRef = useRef(0);
+  const solicitudSilenciosRef = useRef(0);
+  const respuestasContadasRef = useRef(new Set<number>());
   const listaMensajesRef = useRef<HTMLDivElement>(null);
   const listaMensajesPrivadosRef = useRef<HTMLDivElement>(null);
   const chatPageRef = useRef<HTMLElement>(null);
@@ -306,6 +431,28 @@ export const ChatAlumno = ({
   const alturaAntesRef = useRef(0);
   const anteponiendoRef = useRef(false);
   const bajarAlFinalRef = useRef(true);
+  const hiloAbierto = Boolean(hiloActivo);
+  /** Cierra el hilo activo y cancela cualquier carga pendiente. */
+  const cerrarHilo = () => {
+    solicitudHiloRef.current += 1;
+    setHiloActivo(null);
+    setMensajesHilo([]);
+    setErrorHilo(null);
+    setEnvioFallido((actual) => actual?.tipo === "hilo" ? null : actual);
+  };
+  const { refDialog: refDialogoHilo } = useModalAccesible({
+    abierto: hiloAbierto,
+    onCerrar: cerrarHilo,
+  });
+
+  useEffect(() => {
+    if (!hiloAbierto) return;
+    const overflowAnterior = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = overflowAnterior;
+    };
+  }, [hiloAbierto]);
 
   const marcarGrupalLeido = useCallback(
     (salaId: number, hastaMensajeId: number) => {
@@ -356,9 +503,32 @@ export const ChatAlumno = ({
   const salasDelPanel = esTitular
     ? (salasTitular ?? (salaTitular ? [salaTitular] : []))
     : salas;
+  const gruposCanales = useMemo(() => {
+    const grupos = categorias
+      .filter((categoria) => categoria.activo === 1)
+      .map((categoria) => ({
+        id: categoria.id,
+        nombre: categoria.nombre,
+        orden: categoria.orden,
+        canales: salasDelPanel.filter((sala) => sala.id_categoria === categoria.id),
+      }))
+      .filter((grupo) => grupo.canales.length > 0);
+    const idsCategoria = new Set(grupos.map((grupo) => grupo.id));
+    const sinCategoria = salasDelPanel.filter((sala) => !sala.id_categoria || !idsCategoria.has(sala.id_categoria));
+    if (sinCategoria.length > 0) {
+      grupos.push({
+        id: 0,
+        nombre: "Otros canales",
+        orden: Number.MAX_SAFE_INTEGER,
+        canales: sinCategoria,
+      });
+    }
+    return grupos.sort((a, b) => a.orden - b.orden || a.id - b.id);
+  }, [categorias, salasDelPanel]);
 
   salaActivaRef.current = salaActiva;
   contextoDniRef.current = dniAlumnoContexto;
+  hiloActivoRef.current = hiloActivo;
   chatPrivadoRef.current = chatPrivado;
   participantePrivadoRef.current = participantePrivado;
 
@@ -476,25 +646,34 @@ export const ChatAlumno = ({
       setCargandoSalas(true);
       setError(null);
       if (reiniciarConversacion) {
+        solicitudHiloRef.current += 1;
         setSalaActiva(null);
         setMensajes([]);
         setSiguienteAntes(null);
         setBorrador("");
+        setHiloActivo(null);
+        setMensajesHilo([]);
+        setErrorHilo(null);
+        setFijados([]);
+        setSilencios([]);
       }
       if (salaTitular) {
         setSalas(salasTitular ?? [salaTitular]);
+        setCategorias(categoriasTitular ?? []);
         setSalaActiva(salaTitular);
         setCargandoSalas(false);
         return;
       }
       try {
-        const respuesta = await listarSalasAlumno(dniAlumnoContexto);
+        const respuesta = await listarCategoriasAlumno(dniAlumnoContexto);
         if (respuesta.error) {
           setError(respuesta.message);
           setSalas([]);
+          setCategorias([]);
           return;
         }
-        setSalas(respuesta.data ?? []);
+        setSalas(respuesta.data?.canales ?? []);
+        setCategorias(respuesta.data?.categorias ?? []);
       } catch (errorDesconocido) {
         setError(
           errorDesconocido instanceof Error
@@ -502,6 +681,7 @@ export const ChatAlumno = ({
             : "No se pudieron cargar las salas.",
         );
         setSalas([]);
+        setCategorias([]);
       } finally {
         setCargandoSalas(false);
       }
@@ -513,10 +693,17 @@ export const ChatAlumno = ({
       setBorrador,
       setCargandoSalas,
       setError,
+      setErrorHilo,
+      setCategorias,
+      setFijados,
+      setHiloActivo,
       setMensajes,
+      setMensajesHilo,
       setSalaActiva,
       setSalas,
       setSiguienteAntes,
+      setSilencios,
+      categoriasTitular,
     ],
   );
 
@@ -702,6 +889,13 @@ export const ChatAlumno = ({
     };
     const alRecibirMensaje = (mensaje: ChatMensaje) => {
       if (mensaje.id_chat_sala !== salaActivaRef.current?.id_chat_sala) return;
+      if (mensaje.es_propio && mensaje.id_mensaje_padre === null) {
+        confirmarEnvioDifundido({
+          tipo: "grupal",
+          salaId: mensaje.id_chat_sala,
+          contenido: mensaje.contenido,
+        });
+      }
       const contenedor = listaMensajesRef.current;
       const estabaAlFinal =
         !contenedor ||
@@ -719,6 +913,99 @@ export const ChatAlumno = ({
         marcarGrupalLeido(mensaje.id_chat_sala, mensaje.id_chat_mensaje);
       }
     };
+    const alRecibirHilo = (mensaje: ChatMensaje) => {
+      if (mensaje.id_chat_sala !== salaActivaRef.current?.id_chat_sala) return;
+      if (mensaje.es_propio && mensaje.id_mensaje_padre !== null) {
+        confirmarEnvioDifundido({
+          tipo: "hilo",
+          salaId: mensaje.id_chat_sala,
+          mensajePadreId: mensaje.id_mensaje_padre,
+          contenido: mensaje.contenido,
+        });
+      }
+      if (!respuestasContadasRef.current.has(mensaje.id_chat_mensaje)) {
+        respuestasContadasRef.current.add(mensaje.id_chat_mensaje);
+        if (respuestasContadasRef.current.size > 1000) {
+          const primera = respuestasContadasRef.current.values().next().value;
+          if (primera !== undefined) respuestasContadasRef.current.delete(primera);
+        }
+        setMensajes((actuales) => actuales.map((actual) => actual.id_chat_mensaje === mensaje.id_mensaje_padre
+          ? { ...actual, respuestas: actual.respuestas + 1 }
+          : actual));
+        setHiloActivo((actual) => actual?.id_chat_mensaje === mensaje.id_mensaje_padre
+          ? { ...actual, respuestas: actual.respuestas + 1 }
+          : actual);
+      }
+      setMensajesHilo((actuales) => {
+        if (hiloActivoRef.current?.id_chat_mensaje !== mensaje.id_mensaje_padre
+          || actuales.some((actual) => actual.id_chat_mensaje === mensaje.id_chat_mensaje)) return actuales;
+        const { id_chat_sala: _idChatSala, ...mensajeHilo } = mensaje;
+        void _idChatSala;
+        return [...actuales, mensajeHilo].sort((a, b) => a.id_chat_mensaje - b.id_chat_mensaje);
+      });
+    };
+    const alRecibirFijado = (estado: { id_chat_sala: number; id_chat_mensaje: number; es_fijado: boolean }) => {
+      if (estado.id_chat_sala !== salaActivaRef.current?.id_chat_sala) return;
+      setMensajes((actuales) => actuales.map((mensaje) => mensaje.id_chat_mensaje === estado.id_chat_mensaje
+        ? { ...mensaje, es_fijado: estado.es_fijado ? 1 : 0 }
+        : mensaje));
+      setHiloActivo((actual) => actual?.id_chat_mensaje === estado.id_chat_mensaje
+        ? { ...actual, es_fijado: estado.es_fijado ? 1 : 0 }
+        : actual);
+      void listarFijadosChat(estado.id_chat_sala, contextoDniRef.current).then((respuesta) => {
+        if (!respuesta.error && salaActivaRef.current?.id_chat_sala === estado.id_chat_sala) {
+          setFijados(respuesta.data ?? []);
+        }
+      });
+    };
+    const alRecibirReaccion = (estado: {
+      id_chat_sala: number;
+      id_mensaje: number;
+      conteos: ChatMensaje["reacciones"];
+    }) => {
+      if (estado.id_chat_sala !== salaActivaRef.current?.id_chat_sala) return;
+      setMensajes((actuales) => actuales.map((mensaje) => mensaje.id_chat_mensaje === estado.id_mensaje
+        ? { ...mensaje, reacciones: estado.conteos }
+        : mensaje));
+      setMensajesHilo((actuales) => actuales.map((mensaje) => mensaje.id_chat_mensaje === estado.id_mensaje
+        ? { ...mensaje, reacciones: estado.conteos }
+        : mensaje));
+      setHiloActivo((actual) => actual?.id_chat_mensaje === estado.id_mensaje
+        ? { ...actual, reacciones: estado.conteos }
+        : actual);
+    };
+    const alRecibirModeracion = (estado: {
+      id_chat_sala: number;
+      id_chat_mensaje?: number;
+      fecha_borrado?: string;
+      dni_alumno?: number;
+    }) => {
+      if (estado.id_chat_sala !== salaActivaRef.current?.id_chat_sala) return;
+      if (esTitular && estado.dni_alumno) {
+        void listarSilenciosChat(estado.id_chat_sala).then((respuesta) => {
+          if (!respuesta.error && salaActivaRef.current?.id_chat_sala === estado.id_chat_sala) {
+            setSilencios(respuesta.data ?? []);
+          }
+        });
+      }
+      if (estado.id_chat_mensaje) {
+        const fechaBorrado = estado.fecha_borrado ?? null;
+        setMensajes((actuales) => actuales.map((mensaje) => mensaje.id_chat_mensaje === estado.id_chat_mensaje
+          ? { ...mensaje, contenido: "", eliminado: true, fecha_borrado: fechaBorrado, es_fijado: 0 }
+          : mensaje));
+        setMensajesHilo((actuales) => actuales.map((mensaje) => mensaje.id_chat_mensaje === estado.id_chat_mensaje
+          ? { ...mensaje, contenido: "", eliminado: true, fecha_borrado: fechaBorrado, es_fijado: 0 }
+          : mensaje));
+        setHiloActivo((actual) => actual?.id_chat_mensaje === estado.id_chat_mensaje
+          ? { ...actual, contenido: "", eliminado: true, fecha_borrado: fechaBorrado, es_fijado: 0 } as ChatMensaje
+          : actual);
+      }
+      void listarFijadosChat(estado.id_chat_sala, contextoDniRef.current).then((respuesta) => {
+        if (!respuesta.error && salaActivaRef.current?.id_chat_sala === estado.id_chat_sala) {
+          setFijados(respuesta.data ?? []);
+        }
+      });
+    };
     const alRecibirPresencia = ({
       salaId,
       participantes,
@@ -731,6 +1018,14 @@ export const ChatAlumno = ({
       if (!privado || mensaje.id_chat_privado !== privado.id_chat_privado)
         return;
       const salaId = salaActivaRef.current?.id_chat_sala;
+      if (mensaje.es_propio && salaId) {
+        confirmarEnvioDifundido({
+          tipo: "privado",
+          salaId,
+          chatPrivadoId: mensaje.id_chat_privado,
+          contenido: mensaje.contenido,
+        });
+      }
       if (!mensaje.es_propio && salaId && socket.connected) {
         socket.emit("chat:privado:leer", {
           salaId,
@@ -770,6 +1065,10 @@ export const ChatAlumno = ({
     socket.on("disconnect", alDesconectar);
     socket.on("connect_error", alFallarConexion);
     socket.on("chat:mensaje", alRecibirMensaje);
+    socket.on("chat:hilo", alRecibirHilo);
+    socket.on("chat:fijado", alRecibirFijado);
+    socket.on("chat:reaccion", alRecibirReaccion);
+    socket.on("chat:moderacion", alRecibirModeracion);
     socket.on("chat:presencia", alRecibirPresencia);
     socket.on("chat:privado:mensaje", alRecibirMensajePrivado);
     socket.on("chat:privado:bloqueo", alRecibirBloqueoPrivado);
@@ -782,6 +1081,10 @@ export const ChatAlumno = ({
       socket.off("disconnect", alDesconectar);
       socket.off("connect_error", alFallarConexion);
       socket.off("chat:mensaje", alRecibirMensaje);
+      socket.off("chat:hilo", alRecibirHilo);
+      socket.off("chat:fijado", alRecibirFijado);
+      socket.off("chat:reaccion", alRecibirReaccion);
+      socket.off("chat:moderacion", alRecibirModeracion);
       socket.off("chat:presencia", alRecibirPresencia);
       socket.off("chat:privado:mensaje", alRecibirMensajePrivado);
       socket.off("chat:privado:bloqueo", alRecibirBloqueoPrivado);
@@ -796,6 +1099,7 @@ export const ChatAlumno = ({
     setErrorSocket,
     setMensajes,
     setParticipantesEnLinea,
+    confirmarEnvioDifundido,
   ]);
 
   useEffect(() => {
@@ -819,6 +1123,7 @@ export const ChatAlumno = ({
     setErrorPrivado(null);
     setBorrador("");
     setError(null);
+    setEnvioFallido(null);
     const socket = socketRef.current;
     if (socket?.connected) ingresarSala(socket, salaActiva, dniAlumnoContexto);
     else socket?.connect();
@@ -850,6 +1155,12 @@ export const ChatAlumno = ({
     setParticipantePrivado,
     setParticipantesEnLinea,
     setSiguienteAntes,
+    setMensajesHilo,
+    setFijados,
+    setHiloActivo,
+    setMensajes,
+    esTitular,
+    setSilencios,
   ]);
 
   useLayoutEffect(() => {
@@ -896,12 +1207,7 @@ export const ChatAlumno = ({
     );
   };
 
-  /**
-   * Reintenta la última carga de historial fallida: si falló la carga de
-   * mensajes anteriores reutiliza su `antes`; si falló la carga inicial (o el
-   * error proviene de otra operación, como el envío) recarga el historial
-   * inicial. Los errores de envío no se resuelven desde este botón.
-   */
+  /** Reintenta la carga de historial fallida conservando su cursor, si existe. */
   const reintentarHistorial = () => {
     const sala = salaActiva;
     if (!sala) return;
@@ -932,30 +1238,287 @@ export const ChatAlumno = ({
     if (sala) marcarGrupalLeido(sala.id_chat_sala, hastaMensajeId);
   };
 
-  const enviarMensaje = () => {
-    const contenido = borrador.trim();
-    const sala = salaActiva;
-    const socket = socketRef.current;
-    if (!contenido || !sala || !socket?.connected || enviando) return;
+  const cargarFijados = useCallback(async () => {
+    const sala = salaActivaRef.current;
+    if (!sala) return;
+    const solicitud = ++solicitudFijadosRef.current;
+    setCargandoFijados(true);
+    try {
+      const respuesta = await listarFijadosChat(sala.id_chat_sala, contextoDniRef.current);
+      if (solicitudFijadosRef.current !== solicitud || salaActivaRef.current?.id_chat_sala !== sala.id_chat_sala) return;
+      if (respuesta.error) {
+        setError(respuesta.message);
+        return;
+      }
+      setFijados(respuesta.data ?? []);
+    } catch (errorDesconocido) {
+      if (solicitudFijadosRef.current === solicitud) {
+        setError(errorDesconocido instanceof Error ? errorDesconocido.message : "No se pudieron cargar los mensajes fijados.");
+      }
+    } finally {
+      if (solicitudFijadosRef.current === solicitud) setCargandoFijados(false);
+    }
+  }, [setCargandoFijados, setError, setFijados]);
 
+  const cargarSilencios = useCallback(async () => {
+    const sala = salaActivaRef.current;
+    if (!esTitular || !sala) {
+      setSilencios([]);
+      return;
+    }
+    const solicitud = ++solicitudSilenciosRef.current;
+    setCargandoSilencios(true);
+    setErrorModeracion(null);
+    try {
+      const respuesta = await listarSilenciosChat(sala.id_chat_sala);
+      if (solicitudSilenciosRef.current !== solicitud || salaActivaRef.current?.id_chat_sala !== sala.id_chat_sala) return;
+      if (respuesta.error) {
+        setErrorModeracion(respuesta.message);
+        return;
+      }
+      setSilencios(respuesta.data ?? []);
+    } catch (errorDesconocido) {
+      if (solicitudSilenciosRef.current === solicitud) {
+        setErrorModeracion(errorDesconocido instanceof Error ? errorDesconocido.message : "No se pudieron cargar los silencios.");
+      }
+    } finally {
+      if (solicitudSilenciosRef.current === solicitud) setCargandoSilencios(false);
+    }
+  }, [esTitular, setCargandoSilencios, setErrorModeracion, setSilencios]);
+
+  const silenciarAlumno = async (evento: FormEvent<HTMLFormElement>) => {
+    evento.preventDefault();
+    const sala = salaActiva;
+    const dni = Number(dniSilencio.trim());
+    if (!esTitular || !sala || !Number.isSafeInteger(dni) || dni <= 0) {
+      setErrorModeracion("Ingresá un DNI válido para aplicar el silencio.");
+      return;
+    }
+    setErrorModeracion(null);
+    const respuesta = await silenciarAlumnoChat(sala.id_chat_sala, dni);
+    if (respuesta.error) {
+      setErrorModeracion(respuesta.message);
+      return;
+    }
+    setDniSilencio("");
+    await cargarSilencios();
+  };
+
+  const levantarSilencio = async (dni: number) => {
+    const sala = salaActiva;
+    if (!esTitular || !sala) return;
+    setErrorModeracion(null);
+    const respuesta = await quitarSilencioChat(sala.id_chat_sala, dni);
+    if (respuesta.error) {
+      setErrorModeracion(respuesta.message);
+      return;
+    }
+    await cargarSilencios();
+  };
+
+  useEffect(() => {
+    if (!salaActiva) {
+      setFijados([]);
+      return;
+    }
+    void cargarFijados();
+    return () => { solicitudFijadosRef.current += 1; };
+  }, [cargarFijados, salaActiva, setFijados]);
+
+  useEffect(() => {
+    if (!esTitular || !salaActiva) {
+      setSilencios([]);
+      return;
+    }
+    void cargarSilencios();
+    return () => { solicitudSilenciosRef.current += 1; };
+  }, [cargarSilencios, esTitular, salaActiva, setSilencios]);
+
+  const enviarMensaje = async (contenidoFallido?: string) => {
+    const contenido = (contenidoFallido ?? borrador).trim();
+    const sala = salaActiva;
+    if (!contenido || !sala || enviando) return;
+
+    const envio: EnvioChatFallido = { tipo: "grupal", salaId: sala.id_chat_sala, contenido };
+    const intento: EnvioChatEnCurso = {
+      clave: claveEnvioFallido(envio)!,
+      confirmado: false,
+    };
+    enviosEnCursoRef.current.set(intento.clave, intento);
     setEnviando(true);
     setError(null);
-    socket.emit(
-      "chat:enviar",
-      {
-        salaId: sala.id_chat_sala,
-        contenido,
-        dniAlumnoContexto: dniAlumnoContexto,
-      },
-      (respuesta) => {
-        if (respuesta.error) {
-          setError(respuesta.message ?? "No se pudo enviar el mensaje.");
-        } else {
-          setBorrador("");
+    setEnvioFallido(null);
+    try {
+      const respuesta = await enviarMensajeChat(sala.id_chat_sala, { contenido }, dniAlumnoContexto);
+      if (respuesta.error) {
+        if (!intento.confirmado) setEnvioFallido(envio);
+        return;
+      }
+      if (respuesta.data) {
+        setMensajes((actuales) => unirMensajes(actuales, [respuesta.data]));
+      }
+      if (borrador.trim() === contenido) setBorrador("");
+    } catch {
+      if (!intento.confirmado) setEnvioFallido(envio);
+    } finally {
+      if (enviosEnCursoRef.current.get(intento.clave) === intento) {
+        enviosEnCursoRef.current.delete(intento.clave);
+      }
+      setEnviando(false);
+    }
+  };
+
+  const abrirHilo = async (mensajeId: number) => {
+    const sala = salaActiva;
+    const padre = mensajes.find((mensaje) => mensaje.id_chat_mensaje === mensajeId);
+    if (!sala || !padre) return;
+    const solicitud = ++solicitudHiloRef.current;
+    setHiloActivo(padre);
+    setMensajesHilo([]);
+    setCargandoHilo(true);
+    setErrorHilo(null);
+    setEnvioFallido(null);
+    try {
+      const respuesta = await obtenerHiloChat(sala.id_chat_sala, mensajeId, { dniAlumnoContexto });
+      if (solicitudHiloRef.current !== solicitud || salaActivaRef.current?.id_chat_sala !== sala.id_chat_sala) return;
+      if (respuesta.error || !respuesta.data) {
+        setErrorHilo(respuesta.message ?? "No se pudo cargar el hilo.");
+        return;
+      }
+      setHiloActivo({ ...padre, ...respuesta.data.padre, id_chat_sala: sala.id_chat_sala });
+      setMensajesHilo(respuesta.data.mensajes);
+    } catch (errorDesconocido) {
+      if (solicitudHiloRef.current === solicitud) {
+        setErrorHilo(errorDesconocido instanceof Error ? errorDesconocido.message : "No se pudo cargar el hilo.");
+      }
+    } finally {
+      if (solicitudHiloRef.current === solicitud) setCargandoHilo(false);
+    }
+  };
+
+  const enviarRespuestaHilo = async (contenidoFallido?: string) => {
+    const sala = salaActiva;
+    const padre = hiloActivo;
+    const contenido = (contenidoFallido ?? borradorHilo).trim();
+    if (!sala || !padre || !contenido || enviando || (!esTitular && sala.solo_lectura === 1)) return;
+    const envio: EnvioChatFallido = {
+      tipo: "hilo",
+      salaId: sala.id_chat_sala,
+      mensajePadreId: padre.id_chat_mensaje,
+      contenido,
+    };
+    const intento: EnvioChatEnCurso = {
+      clave: claveEnvioFallido(envio)!,
+      confirmado: false,
+    };
+    enviosEnCursoRef.current.set(intento.clave, intento);
+    setEnviando(true);
+    setErrorHilo(null);
+    setEnvioFallido(null);
+    try {
+      const respuesta = await enviarMensajeChat(
+        sala.id_chat_sala,
+        { contenido, id_mensaje_padre: padre.id_chat_mensaje },
+        dniAlumnoContexto,
+      );
+      if (respuesta.error) {
+        if (!intento.confirmado) setEnvioFallido(envio);
+        return;
+      }
+      if (respuesta.data) {
+        const { id_chat_sala: _idChatSala, ...mensajeHilo } = respuesta.data;
+        void _idChatSala;
+        const contarRespuesta = !respuestasContadasRef.current.has(respuesta.data.id_chat_mensaje);
+        respuestasContadasRef.current.add(respuesta.data.id_chat_mensaje);
+        if (respuestasContadasRef.current.size > 1000) {
+          const primera = respuestasContadasRef.current.values().next().value;
+          if (primera !== undefined) respuestasContadasRef.current.delete(primera);
         }
-        setEnviando(false);
-      },
-    );
+        setMensajesHilo((actuales) => actuales.some((actual) => actual.id_chat_mensaje === mensajeHilo.id_chat_mensaje)
+          ? actuales
+          : [...actuales, mensajeHilo].sort((a, b) => a.id_chat_mensaje - b.id_chat_mensaje));
+        if (contarRespuesta) {
+          setMensajes((actuales) => actuales.map((mensaje) => mensaje.id_chat_mensaje === padre.id_chat_mensaje
+            ? { ...mensaje, respuestas: mensaje.respuestas + 1 }
+            : mensaje));
+          setHiloActivo((actual) => actual?.id_chat_mensaje === padre.id_chat_mensaje
+            ? { ...actual, respuestas: actual.respuestas + 1 }
+            : actual);
+        }
+      }
+      if (borradorHilo.trim() === contenido) setBorradorHilo("");
+    } catch {
+      if (!intento.confirmado) setEnvioFallido(envio);
+    } finally {
+      if (enviosEnCursoRef.current.get(intento.clave) === intento) {
+        enviosEnCursoRef.current.delete(intento.clave);
+      }
+      setEnviando(false);
+    }
+  };
+
+  const reaccionarMensaje = async (mensajeId: number, emoji: string) => {
+    const sala = salaActiva;
+    if (!sala) return;
+    try {
+      const respuesta = await alternarReaccionChat(sala.id_chat_sala, mensajeId, emoji, dniAlumnoContexto);
+      if (respuesta.error || !respuesta.data) {
+        setError(respuesta.message ?? "No se pudo actualizar la reacción.");
+        return;
+      }
+      setMensajes((actuales) => actuales.map((mensaje) => mensaje.id_chat_mensaje === mensajeId
+        ? { ...mensaje, reacciones: respuesta.data!.conteos }
+        : mensaje));
+      setMensajesHilo((actuales) => actuales.map((mensaje) => mensaje.id_chat_mensaje === mensajeId
+        ? { ...mensaje, reacciones: respuesta.data!.conteos }
+        : mensaje));
+      setHiloActivo((actual) => actual?.id_chat_mensaje === mensajeId
+        ? { ...actual, reacciones: respuesta.data!.conteos }
+        : actual);
+    } catch (errorDesconocido) {
+      setError(errorDesconocido instanceof Error ? errorDesconocido.message : "No se pudo actualizar la reacción.");
+    }
+  };
+
+  const cambiarFijado = async (mensajeId: number, fijado: boolean) => {
+    const sala = salaActiva;
+    if (!esTitular || !sala) return;
+    const respuesta = await fijarMensajeChat(sala.id_chat_sala, mensajeId, fijado);
+    if (respuesta.error) {
+      setError(respuesta.message);
+      return;
+    }
+    setMensajes((actuales) => actuales.map((mensaje) => mensaje.id_chat_mensaje === mensajeId
+      ? { ...mensaje, es_fijado: fijado ? 1 : 0 }
+      : mensaje));
+    setMensajesHilo((actuales) => actuales.map((mensaje) => mensaje.id_chat_mensaje === mensajeId
+      ? { ...mensaje, es_fijado: fijado ? 1 : 0 }
+      : mensaje));
+    setHiloActivo((actual) => actual?.id_chat_mensaje === mensajeId
+      ? { ...actual, es_fijado: fijado ? 1 : 0 }
+      : actual);
+    void cargarFijados();
+  };
+
+  const eliminarMensaje = async (mensajeId: number) => {
+    const sala = salaActiva;
+    if (!esTitular || !sala || !window.confirm("¿Eliminar este mensaje? Las respuestas se conservarán.")) return;
+    const respuesta = await eliminarMensajeChat(sala.id_chat_sala, mensajeId);
+    if (respuesta.error) {
+      setError(respuesta.message);
+      return;
+    }
+    const fechaBorrado = respuesta.data?.fecha_borrado ?? null;
+    setMensajes((actuales) => actuales.map((mensaje) => mensaje.id_chat_mensaje === mensajeId
+      ? { ...mensaje, contenido: "", eliminado: true, fecha_borrado: fechaBorrado, es_fijado: 0 }
+      : mensaje));
+    setMensajesHilo((actuales) => actuales.map((mensaje) => mensaje.id_chat_mensaje === mensajeId
+      ? { ...mensaje, contenido: "", eliminado: true, fecha_borrado: fechaBorrado, es_fijado: 0 }
+      : mensaje));
+    setHiloActivo((actual) => actual?.id_chat_mensaje === mensajeId
+      ? { ...actual, contenido: "", eliminado: true, fecha_borrado: fechaBorrado, es_fijado: 0 }
+      : actual);
+    void cargarFijados();
   };
 
   const abrirChatPrivado = (participante: ChatParticipanteEnLinea) => {
@@ -970,6 +1533,7 @@ export const ChatAlumno = ({
     setCargandoPrivado(true);
     setErrorPrivado(null);
     setBorradorPrivado("");
+    setEnvioFallido(null);
     setMostrarParticipantes(false);
     socket.emit(
       "chat:privado:abrir",
@@ -1015,11 +1579,12 @@ export const ChatAlumno = ({
     setEnviandoPrivado(false);
     setBorradorPrivado("");
     setErrorPrivado(null);
+    setEnvioFallido(null);
     setMostrarParticipantes(true);
   };
 
-  const enviarMensajePrivado = () => {
-    const contenido = borradorPrivado.trim();
+  const enviarMensajePrivado = (contenidoFallido?: string) => {
+    const contenido = (contenidoFallido ?? borradorPrivado).trim();
     const sala = salaActiva;
     const socket = socketRef.current;
     const privado = chatPrivado;
@@ -1034,9 +1599,21 @@ export const ChatAlumno = ({
     )
       return;
 
+    const envio: EnvioChatFallido = {
+      tipo: "privado",
+      salaId: sala.id_chat_sala,
+      chatPrivadoId: privado.id_chat_privado,
+      contenido,
+    };
+    const intento: EnvioChatEnCurso = {
+      clave: claveEnvioFallido(envio)!,
+      confirmado: false,
+    };
+    enviosEnCursoRef.current.set(intento.clave, intento);
     const solicitud = solicitudPrivadaRef.current;
     setEnviandoPrivado(true);
     setErrorPrivado(null);
+    setEnvioFallido(null);
     socket.emit(
       "chat:privado:enviar",
       {
@@ -1045,12 +1622,18 @@ export const ChatAlumno = ({
         contenido,
       },
       (respuesta) => {
-        if (solicitudPrivadaRef.current !== solicitud) return;
-        if (respuesta.error)
-          setErrorPrivado(
-            respuesta.message ?? "No se pudo enviar el mensaje privado.",
-          );
-        else setBorradorPrivado("");
+        if (solicitudPrivadaRef.current !== solicitud) {
+          if (enviosEnCursoRef.current.get(intento.clave) === intento) {
+            enviosEnCursoRef.current.delete(intento.clave);
+          }
+          return;
+        }
+        if (respuesta.error) {
+          if (!intento.confirmado) setEnvioFallido(envio);
+        } else if (borradorPrivado.trim() === contenido) setBorradorPrivado("");
+        if (enviosEnCursoRef.current.get(intento.clave) === intento) {
+          enviosEnCursoRef.current.delete(intento.clave);
+        }
         setEnviandoPrivado(false);
       },
     );
@@ -1101,6 +1684,7 @@ export const ChatAlumno = ({
     solicitudPrivadaRef.current += 1;
     chatPrivadoRef.current = null;
     participantePrivadoRef.current = null;
+    setEnvioFallido(null);
     setChatPrivado(null);
     setParticipantePrivado(null);
     const parametros = new URLSearchParams(searchParams);
@@ -1110,14 +1694,27 @@ export const ChatAlumno = ({
   };
 
   const salaSeleccionada = (sala: ChatSala) => {
+    if (
+      salaActiva?.id_chat_sala === sala.id_chat_sala &&
+      !participantePrivado
+    )
+      return;
     solicitudIngresoRef.current += 1;
     solicitudHistorialRef.current += 1;
     solicitudPrivadaRef.current += 1;
+    solicitudHiloRef.current += 1;
+    setEnvioFallido(null);
     chatPrivadoRef.current = null;
     participantePrivadoRef.current = null;
     setChatPrivado(null);
     setParticipantePrivado(null);
     setMostrarParticipantes(true);
+    setHiloActivo(null);
+    setMensajesHilo([]);
+    setBorradorHilo("");
+    setErrorHilo(null);
+    setFijados([]);
+    setSilencios([]);
     if (esTitular && sala.id_chat_sala !== salaTitular?.id_chat_sala) {
       onSeleccionarSalaTitular?.(sala);
       return;
@@ -1136,10 +1733,15 @@ export const ChatAlumno = ({
     solicitudIngresoRef.current += 1;
     solicitudHistorialRef.current += 1;
     solicitudPrivadaRef.current += 1;
+    solicitudHiloRef.current += 1;
+    setEnvioFallido(null);
     chatPrivadoRef.current = null;
     participantePrivadoRef.current = null;
     setChatPrivado(null);
     setParticipantePrivado(null);
+    setHiloActivo(null);
+    setMensajesHilo([]);
+    setErrorHilo(null);
     if (esTitular) onVolverGestion?.();
     else setSalaActiva(null);
   };
@@ -1148,6 +1750,22 @@ export const ChatAlumno = ({
     !conectado ||
     !chatPrivado ||
     Boolean(chatPrivado?.bloqueadoPorMi || chatPrivado?.bloqueadoPorOtro);
+  const envioFallidoGrupal = envioFallido?.tipo === "grupal" &&
+    envioFallido.salaId === salaActiva?.id_chat_sala &&
+    !participantePrivado &&
+    !hiloActivo
+    ? envioFallido
+    : null;
+  const envioFallidoHilo = envioFallido?.tipo === "hilo" &&
+    envioFallido.salaId === salaActiva?.id_chat_sala &&
+    envioFallido.mensajePadreId === hiloActivo?.id_chat_mensaje
+    ? envioFallido
+    : null;
+  const envioFallidoPrivado = envioFallido?.tipo === "privado" &&
+    envioFallido.salaId === salaActiva?.id_chat_sala &&
+    envioFallido.chatPrivadoId === chatPrivado?.id_chat_privado
+    ? envioFallido
+    : null;
   const placeholderPrivado = !conectado
     ? "Sin conexión…"
     : chatPrivado?.bloqueadoPorMi || chatPrivado?.bloqueadoPorOtro
@@ -1267,6 +1885,48 @@ export const ChatAlumno = ({
             );
           })}
         </ul>
+      )}
+      {esTitular && (
+        <section className="chat-silencios" aria-labelledby="chat-silencios-titulo">
+          <h3 id="chat-silencios-titulo">Silenciar en este canal</h3>
+          <form onSubmit={silenciarAlumno}>
+            <label htmlFor="chat-dni-silencio">DNI del alumno</label>
+            <div className="chat-silencios__formulario">
+              <input
+                id="chat-dni-silencio"
+                inputMode="numeric"
+                pattern="[0-9]+"
+                value={dniSilencio}
+                onChange={(evento) => setDniSilencio(evento.target.value)}
+                required
+              />
+              <button className="chat-boton chat-boton--secundario" disabled={cargandoSilencios} type="submit">
+                Silenciar
+              </button>
+            </div>
+          </form>
+          {errorModeracion && <p className="chat-silencios__error" role="alert">{errorModeracion}</p>}
+          {cargandoSilencios ? (
+            <p className="chat-silencios__vacio" role="status">Cargando silencios…</p>
+          ) : silencios.length === 0 ? (
+            <p className="chat-silencios__vacio">No hay alumnos silenciados.</p>
+          ) : (
+            <ul className="chat-silencios__lista">
+              {silencios.map((silencio) => (
+                <li key={silencio.dni_alumno}>
+                  <span>{silencio.nombre} {silencio.apellido}</span>
+                  <button
+                    className="chat-presencia__accion"
+                    onClick={() => void levantarSilencio(silencio.dni_alumno)}
+                    type="button"
+                  >
+                    Quitar silencio
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
     </section>
   ) : null;
@@ -1390,8 +2050,15 @@ export const ChatAlumno = ({
                   </p>
                 </div>
               ) : (
-                <ul className="chat-salas-alumno">
-                  {salasDelPanel.map((sala) => {
+                <div className="chat-categorias">
+                  {gruposCanales.map((grupo) => (
+                    <details className="chat-categoria" key={grupo.id} open>
+                      <summary>
+                        <span>{grupo.nombre}</span>
+                        <span aria-label={`${grupo.canales.length} canales`}>{grupo.canales.length}</span>
+                      </summary>
+                      <ul className="chat-salas-alumno">
+                  {grupo.canales.map((sala) => {
                     const escuela = escuelasPorId.get(sala.id_escuela);
                     const nombreEscuela = escuela?.razon_social.trim();
                     const mensajesNoLeidos =
@@ -1434,6 +2101,9 @@ export const ChatAlumno = ({
                           </span>
                           <span className="chat-sala-alumno__texto">
                             <span className="chat-sala-alumno__fila">
+                              <span className="chat-sala-alumno__tipo" aria-label={sala.solo_lectura ? "Canal de anuncios" : "Canal de chat libre"}>
+                                {sala.solo_lectura ? <LuMegaphone aria-hidden="true" size={14} /> : <LuHash aria-hidden="true" size={14} />}
+                              </span>
                               <strong>{sala.nombre}</strong>
                               <span
                                 className={`chat-sala-alumno__estado${sala.estado === "activos" ? "" : " chat-sala-alumno__estado--cerrada"}`}
@@ -1467,7 +2137,10 @@ export const ChatAlumno = ({
                       </li>
                     );
                   })}
-                </ul>
+                      </ul>
+                    </details>
+                  ))}
+                </div>
               )}
             </aside>
 
@@ -1493,10 +2166,14 @@ export const ChatAlumno = ({
                       <span>{esTitular ? "Gestión" : "Salas"}</span>
                     </button>
                     <div className="chat-conversacion__titulo">
-                      <h2 id={idTituloConversacion}>{salaActiva.nombre}</h2>
-                      {salaActiva.descripcion && (
-                        <p>{salaActiva.descripcion}</p>
-                      )}
+                      <div className="chat-conversacion__canal-titulo">
+                        <h2 id={idTituloConversacion}>{salaActiva.nombre}</h2>
+                        <span className="chat-conversacion__modo">
+                          {salaActiva.solo_lectura === 1 ? <LuMegaphone aria-hidden="true" size={14} /> : <LuHash aria-hidden="true" size={14} />}
+                          {salaActiva.solo_lectura === 1 ? "Anuncios" : "Chat libre"}
+                        </span>
+                      </div>
+                      <p>{salaActiva.descripcion || salaActiva.categoria_nombre || "Canal de la escuela"}</p>
                     </div>
                     <button
                       ref={botonParticipantesRef}
@@ -1517,6 +2194,27 @@ export const ChatAlumno = ({
                       <span>Participantes</span>
                     </button>
                   </header>
+
+                  {fijados.length > 0 && (
+                    <section className="chat-fijados" aria-label="Mensajes fijados">
+                      <div className="chat-fijados__titulo">
+                        <LuPin aria-hidden="true" size={16} />
+                        <strong>Fijados</strong>
+                        <span>{fijados.length}</span>
+                      </div>
+                      <ul>
+                        {fijados.slice(0, 3).map((mensaje) => (
+                          <li key={mensaje.id_chat_mensaje}>
+                            <strong>{mensaje.emisor_nombre} {mensaje.emisor_apellido}</strong>
+                            <span>{mensaje.contenido}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+                  {cargandoFijados && (
+                    <p className="chat-fijados__cargando" role="status">Cargando mensajes fijados…</p>
+                  )}
 
                   {participantePrivado ? (
                     <section
@@ -1625,9 +2323,18 @@ export const ChatAlumno = ({
                       </div>
 
                       {avisoReconexion}
+                      {envioFallidoPrivado && (
+                        <AvisoEnvioFallido
+                          enviando={enviandoPrivado}
+                          onReintentar={() => enviarMensajePrivado(envioFallidoPrivado.contenido)}
+                        />
+                      )}
                       <CompositorChat
                         valor={borradorPrivado}
-                        onCambiarValor={setBorradorPrivado}
+                        onCambiarValor={(valor) => {
+                          setBorradorPrivado(valor);
+                          if (envioFallidoPrivado) setEnvioFallido(null);
+                        }}
                         onEnviar={enviarMensajePrivado}
                         deshabilitado={deshabilitadoPrivado}
                         enviando={enviandoPrivado}
@@ -1665,20 +2372,110 @@ export const ChatAlumno = ({
                             hayAnteriores={Boolean(siguienteAntes)}
                             cargandoAnteriores={cargandoAnteriores}
                             onCargarAnteriores={cargarAnteriores}
+                            onReaccionar={(mensajeId, emoji) => void reaccionarMensaje(mensajeId, emoji)}
+                            onResponder={(mensajeId) => void abrirHilo(mensajeId)}
+                            onFijar={(mensajeId, fijado) => void cambiarFijado(mensajeId, fijado)}
+                            onEliminar={(mensajeId) => void eliminarMensaje(mensajeId)}
+                            soloTitular={esTitular}
                           />
                           <div aria-hidden="true" />
                         </div>
                       </div>
 
+                      {hiloActivo && createPortal(
+                        <div
+                          className="chat-page--alumno chat-hilo-modal"
+                          onClick={(evento) => {
+                            if (evento.target === evento.currentTarget) cerrarHilo();
+                          }}
+                        >
+                          <div
+                            className="chat-hilo-panel"
+                            ref={refDialogoHilo}
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby={`${idTituloConversacion}-hilo`}
+                            aria-describedby={`${idTituloConversacion}-hilo-descripcion`}
+                          >
+                            <header className="chat-hilo-panel__encabezado">
+                              <div>
+                                <h2 id={`${idTituloConversacion}-hilo`}>Hilo de la sala</h2>
+                                <p id={`${idTituloConversacion}-hilo-descripcion`}>
+                                  Lo ven los participantes de esta sala · respuesta a {nombreVisibleEmisor(hiloActivo)}
+                                </p>
+                              </div>
+                              <button
+                                className="chat-icono-boton"
+                                onClick={cerrarHilo}
+                                type="button"
+                                aria-label="Cerrar hilo"
+                              >
+                                <LuX aria-hidden="true" size={17} />
+                              </button>
+                            </header>
+                            <div className="chat-hilo-panel__mensajes">
+                              <ListaMensajesChat
+                                mensajes={[
+                                  hiloActivo,
+                                  ...mensajesHilo.map((mensaje) => ({ ...mensaje, id_chat_sala: salaActiva.id_chat_sala })),
+                                ].map(mensajeGrupalAVista)}
+                                cargando={cargandoHilo}
+                                error={errorHilo}
+                                variante="grupal"
+                                textoCargando="Cargando respuestas…"
+                                textoVacio="Todavía no hay respuestas. Iniciá el hilo."
+                                textoError="No se pudo cargar el hilo."
+                                onReaccionar={(mensajeId, emoji) => void reaccionarMensaje(mensajeId, emoji)}
+                                onFijar={(mensajeId, fijado) => void cambiarFijado(mensajeId, fijado)}
+                                onEliminar={(mensajeId) => void eliminarMensaje(mensajeId)}
+                                soloTitular={esTitular}
+                              />
+                            </div>
+                            <CompositorChat
+                              valor={borradorHilo}
+                              onCambiarValor={(valor) => {
+                                setBorradorHilo(valor);
+                                if (envioFallidoHilo) setEnvioFallido(null);
+                              }}
+                              onEnviar={enviarRespuestaHilo}
+                              deshabilitado={!esTitular && salaActiva.solo_lectura === 1}
+                              enviando={enviando}
+                              placeholder={!esTitular && salaActiva.solo_lectura === 1 ? "Canal de solo lectura" : "Responder en el hilo…"}
+                              etiquetaCampo="Escribí una respuesta en el hilo"
+                              maxLength={2000}
+                              textoAyudaAtajos="Enter envía · Shift+Enter agrega un salto de línea"
+                            />
+                            {envioFallidoHilo && (
+                              <AvisoEnvioFallido
+                                enviando={enviando}
+                                onReintentar={() => void enviarRespuestaHilo(envioFallidoHilo.contenido)}
+                              />
+                            )}
+                          </div>
+                        </div>,
+                        document.body,
+                      )}
+
                       {avisoReconexion}
+                      {envioFallidoGrupal && (
+                        <AvisoEnvioFallido
+                          enviando={enviando}
+                          onReintentar={() => void enviarMensaje(envioFallidoGrupal.contenido)}
+                        />
+                      )}
                       <CompositorChat
                         valor={borrador}
-                        onCambiarValor={setBorrador}
+                        onCambiarValor={(valor) => {
+                          setBorrador(valor);
+                          if (envioFallidoGrupal) setEnvioFallido(null);
+                        }}
                         onEnviar={enviarMensaje}
-                        deshabilitado={!conectado}
+                        deshabilitado={!esTitular && salaActiva.solo_lectura === 1}
                         enviando={enviando}
                         placeholder={
-                          conectado ? "Escribí un mensaje…" : "Sin conexión…"
+                          !esTitular && salaActiva.solo_lectura === 1
+                            ? "Canal de solo lectura"
+                            : "Escribí un mensaje…"
                         }
                         etiquetaCampo="Escribí un mensaje de texto"
                         maxLength={2000}

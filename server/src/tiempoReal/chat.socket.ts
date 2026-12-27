@@ -7,7 +7,6 @@ import { method as dataUsuario } from "../data/usuario.data";
 import { ChatActor, identidadConteoChat, method as servicioChat } from "../Servicio/chat.servicio";
 import { ClientError } from "../utils/error";
 import {
-    ChatSocketMensajeSchema,
     ChatSocketPrivadoAbrirSchema,
     ChatSocketPrivadoEstadoSchema,
     ChatSocketPrivadoLeerSchema,
@@ -38,6 +37,8 @@ type SocketChat = Socket & {
         chatEnvios: number[];
     };
 };
+
+let servidorChat: Server | undefined;
 
 const obtenerTokenCookie = (cookieHeader?: string): string | undefined => {
     if (!cookieHeader) return undefined;
@@ -193,6 +194,33 @@ const actualizarPresenciaSala = async (io: Server, id_chat_sala: number): Promis
     }
 };
 
+export const difundirEventoChat = async (
+    id_chat_sala: number,
+    evento: "chat:mensaje" | "chat:hilo" | "chat:fijado" | "chat:reaccion" | "chat:moderacion",
+    datos: Record<string, unknown>,
+    emisor?: { actor: ChatActor; dniAlumnoContexto?: number }
+): Promise<void> => {
+    const io = servidorChat;
+    if (!io) return;
+    try {
+        if ((evento === "chat:mensaje" || evento === "chat:hilo")
+            && emisor
+            && typeof datos.id_chat_mensaje === "number") {
+            await emitirIncrementoConteosGrupales(
+                io,
+                id_chat_sala,
+                datos.id_chat_mensaje,
+                emisor.actor,
+                emisor.dniAlumnoContexto
+            );
+        }
+        await actualizarPresenciaSala(io, id_chat_sala);
+        io.to(salaSocket(id_chat_sala)).emit(evento, { ...datos, id_chat_sala });
+    } catch (error) {
+        console.error("No se pudo difundir el evento de la comunidad.", error);
+    }
+};
+
 const buscarSocketsPrivados = async (
     io: Server,
     salaId: number,
@@ -273,6 +301,7 @@ export const configurarChatSocket = (servidor: HttpServer): Server => {
             credentials: true
         }
     });
+    servidorChat = io;
 
     io.use(async (socket, next) => {
         try {
@@ -369,71 +398,6 @@ export const configurarChatSocket = (servidor: HttpServer): Server => {
             salas.forEach((sala) => void actualizarPresenciaSala(io, Number(sala)));
         });
 
-        socket.on("chat:enviar", (entrada: unknown, ack?: unknown) => {
-            void (async () => {
-                const datos = ChatSocketMensajeSchema.parse(entrada);
-                const contexto = socket.data.chatContextos[String(datos.salaId)];
-                if (!contexto || contexto.dniAlumnoContexto !== datos.dniAlumnoContexto) {
-                    throw new ClientError("Primero debes ingresar a la sala.", 403, "CHAT_NO_UNIDO");
-                }
-
-                validarCupoEnvio(socket);
-
-                const resultadoMensaje = await servicioChat.enviarMensaje(actorDe(socket), datos);
-                if (resultadoMensaje.error || !resultadoMensaje.data) {
-                    throw new ClientError(resultadoMensaje.message, 403, resultadoMensaje.code);
-                }
-                const mensaje = resultadoMensaje.data;
-                const sala = salaSocket(datos.salaId);
-                const miembros = await io.in(sala).fetchSockets();
-                const miembrosConContexto: Array<{ miembro: SocketChat; contexto: ContextoSala }> = [];
-                for (const miembroRaw of miembros) {
-                    const miembro = miembroRaw as unknown as SocketChat;
-                    const contextoMiembro = miembro.data.chatContextos?.[String(datos.salaId)];
-                    if (!contextoMiembro) {
-                        delete miembro.data.chatContextos?.[String(datos.salaId)];
-                        await miembro.leave(sala);
-                        continue;
-                    }
-                    miembrosConContexto.push({ miembro, contexto: contextoMiembro });
-                }
-
-                const resultadoAccesos = await servicioChat.validarAccesosSalaEnLote(
-                    datos.salaId,
-                    miembrosConContexto.map(({ miembro, contexto }) => ({
-                        actor: actorDe(miembro),
-                        dniAlumnoContexto: contexto.dniAlumnoContexto
-                    }))
-                );
-                if (resultadoAccesos.error || !resultadoAccesos.data) {
-                    throw new ClientError(resultadoAccesos.message, 503, resultadoAccesos.code);
-                }
-                const indicesAutorizados = new Set(resultadoAccesos.data.indicesAutorizados);
-                await emitirIncrementoConteosGrupales(
-                    io,
-                    datos.salaId,
-                    mensaje.id_chat_mensaje,
-                    actorDe(socket),
-                    contexto.dniAlumnoContexto
-                );
-                let miembroRevocado = false;
-                for (const [indice, { miembro }] of miembrosConContexto.entries()) {
-                    if (indicesAutorizados.has(indice)) {
-                        miembro.emit("chat:mensaje", {
-                            ...mensaje,
-                            es_propio: actorDe(miembro).id === actorDe(socket).id
-                        });
-                    } else {
-                        delete miembro.data.chatContextos[String(datos.salaId)];
-                        delete miembro.data.chatDestinos[String(datos.salaId)];
-                        await miembro.leave(sala);
-                        miembroRevocado = true;
-                    }
-                }
-                if (miembroRevocado) await actualizarPresenciaSala(io, datos.salaId);
-                if (typeof ack === "function") ack({ error: false, data: mensaje });
-            })().catch((error: unknown) => responderError(ack, error));
-        });
 
         socket.on("chat:privado:abrir", (entrada: unknown, ack?: unknown) => {
             void (async () => {

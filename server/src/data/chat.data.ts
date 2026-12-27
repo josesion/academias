@@ -4,7 +4,7 @@ import { iudEntidad } from "../hooks/iudEntidad";
 import { listarEntidadSinPaginacion } from "../hooks/funcionListarSinPag";
 import type { TipadoData } from "../tipados/tipado.data";
 import { ClientError } from "../utils/error";
-import { iud, select } from "../utils/baseDatos";
+import { iud, select, withDbConnection } from "../utils/baseDatos";
 
 export interface ChatSalaRow {
     id_chat_sala: number;
@@ -12,6 +12,10 @@ export interface ChatSalaRow {
     nombre: string;
     descripcion: string | null;
     estado: "activos" | "inactivos";
+    id_categoria: number | null;
+    orden: number;
+    solo_lectura: number;
+    categoria_nombre?: string | null;
     fecha_creacion: string | Date;
 }
 
@@ -20,12 +24,38 @@ export interface ChatMensajeRow {
     id_usuario: number;
     contenido: string;
     fecha_creacion: string;
+    id_mensaje_padre: number | null;
+    es_fijado: number;
+    fecha_borrado: string | Date | null;
+    respuestas: number;
     emisor_nombre: string;
     emisor_apellido: string;
     emisor_rol: string;
     emisor_razon_social: string | null;
     representado_nombre: string | null;
     representado_apellido: string | null;
+}
+
+export interface ChatCategoriaRow {
+    id: number;
+    id_escuela: number;
+    nombre: string;
+    orden: number;
+    activo: number;
+}
+
+export interface ChatReaccionRow {
+    id_mensaje: number;
+    emoji: string;
+    cantidad: number | string;
+    activa: number | string;
+}
+
+export interface ChatSilencioRow {
+    dni_alumno: number;
+    nombre: string;
+    apellido: string;
+    fecha_creacion: string | Date;
 }
 
 export interface ChatConversacionPrivadaRow {
@@ -99,8 +129,12 @@ export interface ChatIdentidadReceptorRow {
     representado_apellido: string | null;
 }
 
-const mensajeSelect = `SELECT m.id_chat_mensaje, m.id_usuario, m.contenido,
+const mensajeSelect = `SELECT m.id_chat_mensaje, m.id_usuario,
+                              CASE WHEN m.fecha_borrado IS NULL THEN m.contenido ELSE '' END AS contenido,
                               DATE_FORMAT(m.fecha_creacion, '%Y-%m-%d %H:%i:%s') AS fecha_creacion,
+                              m.id_mensaje_padre, m.es_fijado, m.fecha_borrado,
+                              (SELECT COUNT(*) FROM chat_mensajes respuesta
+                               WHERE respuesta.id_mensaje_padre = m.id_chat_mensaje) AS respuestas,
                               COALESCE(CASE WHEN m.dni_alumno_contexto IS NOT NULL THEN t.nombre END, u.nombre) AS emisor_nombre,
                               COALESCE(CASE WHEN m.dni_alumno_contexto IS NOT NULL THEN t.apellido END, u.apellido) AS emisor_apellido,
                               u.rol AS emisor_rol, e.razon_social AS emisor_razon_social,
@@ -124,10 +158,13 @@ interface AlumnoRow {
 
 const listarSalasGestion = async (id_escuela: number): Promise<TipadoData<ChatSalaRow[]>> => {
     return listarEntidadSinPaginacion<ChatSalaRow>({
-        slqListado: `SELECT id_chat_sala, id_escuela, nombre, descripcion, estado, fecha_creacion
-         FROM chat_salas
-         WHERE id_escuela = ?
-         ORDER BY fecha_creacion DESC, id_chat_sala DESC;`,
+        slqListado: `SELECT cs.id_chat_sala, cs.id_escuela, cs.nombre, cs.descripcion, cs.estado,
+                            cs.id_categoria, cs.orden, cs.solo_lectura, cc.nombre AS categoria_nombre,
+                            cs.fecha_creacion
+         FROM chat_salas cs
+         LEFT JOIN categorias_chats cc ON cc.id = cs.id_categoria
+         WHERE cs.id_escuela = ?
+         ORDER BY cs.orden, cs.id_chat_sala;`,
         valores: [id_escuela],
         entidad: "CHAT_SALA",
         estado: "de la academia"
@@ -137,8 +174,10 @@ const listarSalasGestion = async (id_escuela: number): Promise<TipadoData<ChatSa
 const listarSalasAlumno = async (dni_alumno: number): Promise<TipadoData<ChatSalaRow[]>> => {
     return listarEntidadSinPaginacion<ChatSalaRow>({
         slqListado: `SELECT DISTINCT cs.id_chat_sala, cs.id_escuela, cs.nombre, cs.descripcion,
-                        cs.estado, cs.fecha_creacion
+                        cs.estado, cs.id_categoria, cs.orden, cs.solo_lectura,
+                        cc.nombre AS categoria_nombre, cs.fecha_creacion
          FROM chat_salas cs
+         LEFT JOIN categorias_chats cc ON cc.id = cs.id_categoria AND cc.activo = 1
          INNER JOIN alumnos_en_escuela aee
             ON aee.id_escuela = cs.id_escuela AND aee.dni_alumno = ?
          INNER JOIN alumnos a ON a.dni_alumno = aee.dni_alumno
@@ -149,7 +188,7 @@ const listarSalasAlumno = async (dni_alumno: number): Promise<TipadoData<ChatSal
            AND aee.estado = 'activos'
            AND i.estado = 'activos'
            AND (i.fecha_fin IS NULL OR i.fecha_fin >= CURDATE())
-         ORDER BY cs.fecha_creacion DESC, cs.id_chat_sala DESC;`,
+         ORDER BY cs.orden, cs.id_chat_sala;`,
         valores: [dni_alumno],
         entidad: "CHAT_SALA",
         estado: "disponibles"
@@ -169,12 +208,29 @@ const existeSalaGestion = async (id_chat_sala: number, id_escuela: number): Prom
 };
 
 const crearSala = async (
-    datos: { id_escuela: number; id_usuario: number; nombre: string; descripcion: string | null }
+    datos: {
+        id_escuela: number;
+        id_usuario: number;
+        nombre: string;
+        descripcion: string | null;
+        id_categoria?: number | null;
+        orden?: number;
+        solo_lectura?: boolean;
+    }
 ): Promise<number> => {
     const resultado = await iudEntidad({
-        slqEntidad: `INSERT INTO chat_salas (id_escuela, creada_por, nombre, descripcion)
-                     VALUES (?, ?, ?, ?);`,
-        valores: [datos.id_escuela, datos.id_usuario, datos.nombre, datos.descripcion],
+        slqEntidad: `INSERT INTO chat_salas
+                        (id_escuela, creada_por, nombre, descripcion, id_categoria, orden, solo_lectura)
+                     VALUES (?, ?, ?, ?, ?, ?, ?);`,
+        valores: [
+            datos.id_escuela,
+            datos.id_usuario,
+            datos.nombre,
+            datos.descripcion,
+            datos.id_categoria ?? null,
+            datos.orden ?? 0,
+            datos.solo_lectura ? 1 : 0
+        ],
         entidad: "CHAT_SALA",
         metodo: "CREAR",
         datosRetorno: { id_chat_sala: 0 }
@@ -184,14 +240,36 @@ const crearSala = async (
 };
 
 const modificarSala = async (
-    datos: { id_chat_sala: number; id_escuela: number; nombre: string; descripcion: string | null }
+    datos: {
+        id_chat_sala: number;
+        id_escuela: number;
+        nombre: string;
+        descripcion: string | null;
+        id_categoria?: number | null;
+        orden?: number;
+        solo_lectura?: boolean;
+    }
 ): Promise<void> => {
+    const campos: string[] = ["nombre = ?", "descripcion = ?"];
+    const valores: unknown[] = [datos.nombre, datos.descripcion];
+    if (datos.id_categoria !== undefined) {
+        campos.push("id_categoria = ?");
+        valores.push(datos.id_categoria);
+    }
+    if (datos.orden !== undefined) {
+        campos.push("orden = ?");
+        valores.push(datos.orden);
+    }
+    if (datos.solo_lectura !== undefined) {
+        campos.push("solo_lectura = ?");
+        valores.push(datos.solo_lectura ? 1 : 0);
+    }
+    valores.push(datos.id_chat_sala, datos.id_escuela);
     try {
         await iudEntidad({
-            slqEntidad: `UPDATE chat_salas
-                         SET nombre = ?, descripcion = ?
+            slqEntidad: `UPDATE chat_salas SET ${campos.join(", ")}
                          WHERE id_chat_sala = ? AND id_escuela = ?;`,
-            valores: [datos.nombre, datos.descripcion, datos.id_chat_sala, datos.id_escuela],
+            valores,
             entidad: "CHAT_SALA",
             metodo: "MODIFICAR",
             datosRetorno: { id_chat_sala: datos.id_chat_sala }
@@ -211,6 +289,56 @@ const cerrarSala = async (id_chat_sala: number, id_escuela: number): Promise<voi
         entidad: "CHAT_SALA",
         metodo: "MODIFICAR",
         datosRetorno: { id_chat_sala }
+    });
+};
+
+/**
+ * Elimina atómicamente una sala y sus mensajes, respuestas y reacciones.
+ * @async
+ * @function eliminarSala
+ * @param {number} id_chat_sala Identificador de la sala.
+ * @param {number} id_escuela Identificador de la academia propietaria.
+ * @returns {Promise<void>} Se resuelve al confirmar la transacción.
+ * @example await eliminarSala(12, 4);
+ */
+const eliminarSala = async (id_chat_sala: number, id_escuela: number): Promise<void> => {
+    await withDbConnection(async (connection) => {
+        await connection.beginTransaction();
+        try {
+            const [salas] = await connection.execute(
+                `SELECT id_chat_sala FROM chat_salas
+                 WHERE id_chat_sala = ? AND id_escuela = ?
+                 FOR UPDATE;`,
+                [id_chat_sala, id_escuela]
+            );
+            if (!Array.isArray(salas) || salas.length === 0) {
+                throw new ClientError("La sala no existe en esta academia.", 404, "SALA_NO_EXISTE");
+            }
+            await connection.execute(
+                `DELETE mr FROM mensajes_reacciones mr
+                 INNER JOIN chat_mensajes m ON m.id_chat_mensaje = mr.id_mensaje
+                 WHERE m.id_chat_sala = ?;`,
+                [id_chat_sala]
+            );
+            await connection.execute(
+                `UPDATE chat_mensajes SET id_mensaje_padre = NULL
+                 WHERE id_chat_sala = ?;`,
+                [id_chat_sala]
+            );
+            await connection.execute(
+                `DELETE FROM chat_mensajes WHERE id_chat_sala = ?;`,
+                [id_chat_sala]
+            );
+            await connection.execute(
+                `DELETE FROM chat_salas
+                 WHERE id_chat_sala = ? AND id_escuela = ?;`,
+                [id_chat_sala, id_escuela]
+            );
+            await connection.commit();
+        } catch (error) {
+            await connection.rollback();
+            throw error;
+        }
     });
 };
 
@@ -438,6 +566,7 @@ const listarMensajesAutorizados = async (
     const resultado = await listarEntidadSinPaginacion<ChatMensajeRow>({
         slqListado: `${mensajeSelect}
          WHERE m.id_chat_sala = ?
+           AND m.id_mensaje_padre IS NULL
            AND EXISTS (
                SELECT 1
                FROM chat_salas cs
@@ -477,6 +606,7 @@ const listarMensajesGestionAutorizados = async (
     const resultado = await listarEntidadSinPaginacion<ChatMensajeRow>({
         slqListado: `${mensajeSelect}
          WHERE m.id_chat_sala = ?
+           AND m.id_mensaje_padre IS NULL
            AND EXISTS (
                SELECT 1
                FROM chat_salas cs
@@ -499,11 +629,19 @@ const crearMensaje = async (datos: {
     id_usuario: number;
     dni_alumno_contexto: number | null;
     contenido: string;
+    id_mensaje_padre?: number | null;
 }): Promise<ChatMensajeRow> => {
     const creado = await iudEntidad({
-        slqEntidad: `INSERT INTO chat_mensajes (id_chat_sala, id_usuario, dni_alumno_contexto, contenido)
-                     VALUES (?, ?, ?, ?);`,
-        valores: [datos.id_chat_sala, datos.id_usuario, datos.dni_alumno_contexto, datos.contenido],
+        slqEntidad: `INSERT INTO chat_mensajes
+                        (id_chat_sala, id_usuario, dni_alumno_contexto, contenido, id_mensaje_padre)
+                     VALUES (?, ?, ?, ?, ?);`,
+        valores: [
+            datos.id_chat_sala,
+            datos.id_usuario,
+            datos.dni_alumno_contexto,
+            datos.contenido,
+            datos.id_mensaje_padre ?? null
+        ],
         entidad: "CHAT_MENSAJE",
         metodo: "CREAR",
         datosRetorno: { id_chat_sala: datos.id_chat_sala }
@@ -862,6 +1000,297 @@ const eliminarBloqueoPrivado = async (datos: {
     }
 };
 
+const listarCategoriasGestion = async (id_escuela: number): Promise<ChatCategoriaRow[]> =>
+    select<ChatCategoriaRow>(
+        `SELECT id, id_escuela, nombre, orden, activo
+         FROM categorias_chats
+         WHERE id_escuela = ?
+         ORDER BY orden, id;`,
+        [id_escuela]
+    );
+
+const listarCategoriasAlumno = async (dni_alumno: number): Promise<ChatCategoriaRow[]> =>
+    select<ChatCategoriaRow>(
+        `SELECT DISTINCT cc.id, cc.id_escuela, cc.nombre, cc.orden, cc.activo
+         FROM categorias_chats cc
+         INNER JOIN chat_salas cs ON cs.id_categoria = cc.id AND cs.estado = 'activos'
+         INNER JOIN alumnos_en_escuela aee
+            ON aee.id_escuela = cs.id_escuela AND aee.dni_alumno = ?
+         INNER JOIN alumnos a ON a.dni_alumno = aee.dni_alumno
+         INNER JOIN inscripciones i
+            ON i.id_escuela = cs.id_escuela AND i.dni_alumno = aee.dni_alumno
+         WHERE cc.activo = 1
+           AND a.estado = 'activos'
+           AND aee.estado = 'activos'
+           AND i.estado = 'activos'
+           AND (i.fecha_fin IS NULL OR i.fecha_fin >= CURDATE())
+         ORDER BY cc.orden, cc.id;`,
+        [dni_alumno]
+    );
+
+const existeCategoriaGestion = async (id: number, id_escuela: number): Promise<boolean> => {
+    const filas = await select<{ id: number }>(
+        `SELECT id FROM categorias_chats WHERE id = ? AND id_escuela = ? LIMIT 1;`,
+        [id, id_escuela]
+    );
+    return filas.length > 0;
+};
+
+const crearCategoria = async (datos: { id_escuela: number; nombre: string; orden: number }): Promise<number> => {
+    const resultado = await iud(
+        `INSERT INTO categorias_chats (id_escuela, nombre, orden) VALUES (?, ?, ?);`,
+        [datos.id_escuela, datos.nombre, datos.orden]
+    );
+    return resultado.insertId;
+};
+
+const modificarCategoria = async (datos: {
+    id: number;
+    id_escuela: number;
+    nombre: string;
+    orden: number;
+}): Promise<void> => {
+    await iud(
+        `UPDATE categorias_chats SET nombre = ?, orden = ? WHERE id = ? AND id_escuela = ?;`,
+        [datos.nombre, datos.orden, datos.id, datos.id_escuela]
+    );
+};
+
+const categoriaTieneSalasActivas = async (id: number, id_escuela: number): Promise<boolean> => {
+    const filas = await select<{ id_chat_sala: number }>(
+        `SELECT cs.id_chat_sala
+         FROM chat_salas cs
+         INNER JOIN categorias_chats cc ON cc.id = cs.id_categoria
+         WHERE cc.id = ? AND cc.id_escuela = ? AND cs.estado = 'activos'
+         LIMIT 1;`,
+        [id, id_escuela]
+    );
+    return filas.length > 0;
+};
+
+const desactivarCategoria = async (id: number, id_escuela: number): Promise<void> => {
+    await iud(
+        `UPDATE categorias_chats SET activo = 0 WHERE id = ? AND id_escuela = ?;`,
+        [id, id_escuela]
+    );
+};
+
+const obtenerSalaComunidad = async (id_chat_sala: number): Promise<ChatSalaRow | undefined> => {
+    const filas = await select<ChatSalaRow>(
+        `SELECT cs.id_chat_sala, cs.id_escuela, cs.nombre, cs.descripcion, cs.estado,
+                cs.id_categoria, cs.orden, cs.solo_lectura, cc.nombre AS categoria_nombre, cs.fecha_creacion
+         FROM chat_salas cs
+         LEFT JOIN categorias_chats cc ON cc.id = cs.id_categoria
+         WHERE cs.id_chat_sala = ?
+         LIMIT 1;`,
+        [id_chat_sala]
+    );
+    return filas[0];
+};
+
+const obtenerMensajeSala = async (
+    id_chat_sala: number,
+    id_chat_mensaje: number
+): Promise<{ id_chat_mensaje: number; id_chat_sala: number; id_mensaje_padre: number | null; fecha_borrado: string | null } | undefined> => {
+    const filas = await select<{
+        id_chat_mensaje: number;
+        id_chat_sala: number;
+        id_mensaje_padre: number | null;
+        fecha_borrado: string | null;
+    }>(
+        `SELECT id_chat_mensaje, id_chat_sala, id_mensaje_padre, fecha_borrado
+         FROM chat_mensajes
+         WHERE id_chat_sala = ? AND id_chat_mensaje = ?
+         LIMIT 1;`,
+        [id_chat_sala, id_chat_mensaje]
+    );
+    return filas[0];
+};
+
+const obtenerMensajeCompleto = async (
+    id_chat_sala: number,
+    id_chat_mensaje: number
+): Promise<ChatMensajeRow | undefined> => {
+    const filas = await listarEntidadSinPaginacion<ChatMensajeRow>({
+        slqListado: `${mensajeSelect}
+                     WHERE m.id_chat_sala = ? AND m.id_chat_mensaje = ?
+                     LIMIT 1;`,
+        valores: [id_chat_sala, id_chat_mensaje],
+        entidad: "CHAT_MENSAJE",
+        estado: "existente"
+    });
+    return filas.data?.[0];
+};
+
+const estaSilenciado = async (id_chat_sala: number, dni_alumno: number): Promise<boolean> => {
+    const filas = await select<{ existe: number }>(
+        `SELECT EXISTS(
+            SELECT 1 FROM chat_silencios WHERE id_chat_sala = ? AND dni_alumno = ?
+         ) AS existe;`,
+        [id_chat_sala, dni_alumno]
+    );
+    return Number(filas[0]?.existe ?? 0) === 1;
+};
+
+const listarHiloAutorizado = async (
+    id_chat_sala: number,
+    id_mensaje_padre: number,
+    limite: number,
+    antes?: number
+): Promise<ChatMensajeRow[]> => {
+    const limiteSeguro = validarLimiteHistorial(limite);
+    const cursorSql = antes === undefined ? "" : "AND m.id_chat_mensaje < ?";
+    const valores: unknown[] = [id_chat_sala, id_mensaje_padre];
+    if (antes !== undefined) valores.push(antes);
+    const filas = await listarEntidadSinPaginacion<ChatMensajeRow>({
+        slqListado: `${mensajeSelect}
+                     WHERE m.id_chat_sala = ?
+                       AND m.id_mensaje_padre = ?
+                       ${cursorSql}
+                     ORDER BY m.id_chat_mensaje DESC
+                     LIMIT ${limiteSeguro};`,
+        valores,
+        entidad: "CHAT_HILO",
+        estado: "disponibles"
+    });
+    return filas.data ?? [];
+};
+
+const listarFijadosAutorizados = async (id_chat_sala: number): Promise<ChatMensajeRow[]> => {
+    const filas = await listarEntidadSinPaginacion<ChatMensajeRow>({
+        slqListado: `${mensajeSelect}
+                     WHERE m.id_chat_sala = ?
+                       AND m.es_fijado = 1
+                       AND m.fecha_borrado IS NULL
+                     ORDER BY m.id_chat_mensaje DESC;`,
+        valores: [id_chat_sala],
+        entidad: "CHAT_FIJADO",
+        estado: "disponibles"
+    });
+    return filas.data ?? [];
+};
+
+const actualizarFijado = async (datos: {
+    id_chat_sala: number;
+    id_escuela: number;
+    id_chat_mensaje: number;
+    es_fijado: boolean;
+}): Promise<void> => {
+    await iud(
+        `UPDATE chat_mensajes m
+         INNER JOIN chat_salas cs ON cs.id_chat_sala = m.id_chat_sala
+         SET m.es_fijado = ?
+         WHERE m.id_chat_sala = ? AND cs.id_escuela = ?
+           AND m.id_chat_mensaje = ? AND m.fecha_borrado IS NULL;`,
+        [datos.es_fijado ? 1 : 0, datos.id_chat_sala, datos.id_escuela, datos.id_chat_mensaje]
+    );
+};
+
+const borrarMensajeLogico = async (datos: {
+    id_chat_sala: number;
+    id_escuela: number;
+    id_chat_mensaje: number;
+    borrado_por: number;
+}): Promise<void> => {
+    await iud(
+        `UPDATE chat_mensajes m
+         INNER JOIN chat_salas cs ON cs.id_chat_sala = m.id_chat_sala
+         SET m.fecha_borrado = CURRENT_TIMESTAMP, m.borrado_por = ?, m.es_fijado = 0
+         WHERE m.id_chat_sala = ? AND cs.id_escuela = ?
+           AND m.id_chat_mensaje = ? AND m.fecha_borrado IS NULL;`,
+        [datos.borrado_por, datos.id_chat_sala, datos.id_escuela, datos.id_chat_mensaje]
+    );
+};
+
+const listarReaccionesMensajes = async (ids: number[], id_usuario: number): Promise<ChatReaccionRow[]> => {
+    if (ids.length === 0) return [];
+    const placeholders = ids.map(() => "?").join(", ");
+    return select<ChatReaccionRow>(
+        `SELECT id_mensaje, emoji, COUNT(*) AS cantidad,
+                MAX(CASE WHEN id_usuario = ? THEN 1 ELSE 0 END) AS activa
+         FROM mensajes_reacciones
+         WHERE id_mensaje IN (${placeholders})
+         GROUP BY id_mensaje, emoji
+         ORDER BY id_mensaje, emoji;`,
+        [id_usuario, ...ids]
+    );
+};
+
+const alternarReaccion = async (datos: {
+    id_chat_sala: number;
+    id_chat_mensaje: number;
+    id_usuario: number;
+    emoji: string;
+}): Promise<boolean> => {
+    return withDbConnection(async (connection) => {
+        await connection.beginTransaction();
+        try {
+            const [mensajes] = await connection.execute(
+                `SELECT id_chat_mensaje FROM chat_mensajes
+                 WHERE id_chat_sala = ? AND id_chat_mensaje = ? AND fecha_borrado IS NULL
+                 FOR UPDATE;`,
+                [datos.id_chat_sala, datos.id_chat_mensaje]
+            );
+            if (!Array.isArray(mensajes) || mensajes.length === 0) {
+                throw new ClientError("El mensaje no existe o fue eliminado.", 404, "CHAT_MENSAJE_NO_EXISTE");
+            }
+            const [reacciones] = await connection.execute(
+                `SELECT id FROM mensajes_reacciones
+                 WHERE id_mensaje = ? AND id_usuario = ? AND emoji = ?
+                 FOR UPDATE;`,
+                [datos.id_chat_mensaje, datos.id_usuario, datos.emoji]
+            );
+            const activa = !Array.isArray(reacciones) || reacciones.length === 0;
+            if (activa) {
+                await connection.execute(
+                    `INSERT INTO mensajes_reacciones (id_mensaje, id_usuario, emoji) VALUES (?, ?, ?);`,
+                    [datos.id_chat_mensaje, datos.id_usuario, datos.emoji]
+                );
+            } else {
+                await connection.execute(
+                    `DELETE FROM mensajes_reacciones WHERE id_mensaje = ? AND id_usuario = ? AND emoji = ?;`,
+                    [datos.id_chat_mensaje, datos.id_usuario, datos.emoji]
+                );
+            }
+            await connection.commit();
+            return activa;
+        } catch (error) {
+            await connection.rollback();
+            throw error;
+        }
+    });
+};
+
+const crearSilencio = async (datos: {
+    id_chat_sala: number;
+    dni_alumno: number;
+    silenciado_por: number;
+}): Promise<void> => {
+    await iud(
+        `INSERT INTO chat_silencios (id_chat_sala, dni_alumno, silenciado_por)
+         VALUES (?, ?, ?)
+         ON DUPLICATE KEY UPDATE silenciado_por = VALUES(silenciado_por);`,
+        [datos.id_chat_sala, datos.dni_alumno, datos.silenciado_por]
+    );
+};
+
+const quitarSilencio = async (id_chat_sala: number, dni_alumno: number): Promise<void> => {
+    await iud(
+        `DELETE FROM chat_silencios WHERE id_chat_sala = ? AND dni_alumno = ?;`,
+        [id_chat_sala, dni_alumno]
+    );
+};
+
+const listarSilencios = async (id_chat_sala: number): Promise<ChatSilencioRow[]> =>
+    select<ChatSilencioRow>(
+        `SELECT cs.dni_alumno, a.nombre, a.apellido, cs.fecha_creacion
+         FROM chat_silencios cs
+         INNER JOIN alumnos a ON a.dni_alumno = cs.dni_alumno
+         WHERE cs.id_chat_sala = ?
+         ORDER BY a.apellido, a.nombre;`,
+        [id_chat_sala]
+    );
+
 const buscarActorPrivado = async (id_usuario: number): Promise<ChatActorPrivadoRow | undefined> => {
     const resultado = await listarEntidadSinPaginacion<ChatActorPrivadoRow>({
         slqListado: `SELECT id_usuario, rol, id_escuela
@@ -878,10 +1307,31 @@ const buscarActorPrivado = async (id_usuario: number): Promise<ChatActorPrivadoR
 export const method = {
     listarSalasGestion: tryCatchDatos(listarSalasGestion),
     listarSalasAlumno: tryCatchDatos(listarSalasAlumno),
+    listarCategoriasGestion: tryCatchDatos(listarCategoriasGestion),
+    listarCategoriasAlumno: tryCatchDatos(listarCategoriasAlumno),
+    existeCategoriaGestion: tryCatchDatos(existeCategoriaGestion),
+    crearCategoria: tryCatchDatos(crearCategoria),
+    modificarCategoria: tryCatchDatos(modificarCategoria),
+    categoriaTieneSalasActivas: tryCatchDatos(categoriaTieneSalasActivas),
+    desactivarCategoria: tryCatchDatos(desactivarCategoria),
+    obtenerSalaComunidad: tryCatchDatos(obtenerSalaComunidad),
+    obtenerMensajeSala: tryCatchDatos(obtenerMensajeSala),
+    obtenerMensajeCompleto: tryCatchDatos(obtenerMensajeCompleto),
+    estaSilenciado: tryCatchDatos(estaSilenciado),
+    listarHiloAutorizado: tryCatchDatos(listarHiloAutorizado),
+    listarFijadosAutorizados: tryCatchDatos(listarFijadosAutorizados),
+    actualizarFijado: tryCatchDatos(actualizarFijado),
+    borrarMensajeLogico: tryCatchDatos(borrarMensajeLogico),
+    listarReaccionesMensajes: tryCatchDatos(listarReaccionesMensajes),
+    alternarReaccion: tryCatchDatos(alternarReaccion),
+    crearSilencio: tryCatchDatos(crearSilencio),
+    quitarSilencio: tryCatchDatos(quitarSilencio),
+    listarSilencios: tryCatchDatos(listarSilencios),
     existeSalaGestion: tryCatchDatos(existeSalaGestion),
     crearSala: tryCatchDatos(crearSala),
     modificarSala: tryCatchDatos(modificarSala),
     cerrarSala: tryCatchDatos(cerrarSala),
+    eliminarSala: tryCatchDatos(eliminarSala),
     obtenerAlumnoAdulto: tryCatchDatos(obtenerAlumnoAdulto),
     verificarMenorTutor: tryCatchDatos(verificarMenorTutor),
     alumnoPuedeAccederSala: tryCatchDatos(alumnoPuedeAccederSala),

@@ -1,5 +1,5 @@
 import { useId, useMemo } from "react";
-import { LuCircleAlert, LuMessageCircle, LuRefreshCw } from "react-icons/lu";
+import { LuCircleAlert, LuMessageCircle, LuPin, LuRefreshCw, LuReply, LuTrash2 } from "react-icons/lu";
 import {
   claveDiaMensajeChat,
   etiquetaDiaMensajeChat,
@@ -17,6 +17,10 @@ export interface MensajeChatVista {
   esAdministracion?: boolean;
   representadoNombre?: string | null;
   representadoApellido?: string | null;
+  reacciones?: Array<{ emoji: string; cantidad: number; activa: boolean }>;
+  respuestas?: number;
+  esFijado?: boolean;
+  eliminado?: boolean;
 }
 
 /** Mensajes consecutivos de un mismo emisor dentro de un mismo día. */
@@ -46,6 +50,12 @@ export interface ListaMensajesChatProps {
   hayAnteriores?: boolean;
   cargandoAnteriores?: boolean;
   onCargarAnteriores?: () => void;
+  onReaccionar?: (mensajeId: number, emoji: string) => void;
+  onResponder?: (mensajeId: number) => void;
+  onFijar?: (mensajeId: number, fijado: boolean) => void;
+  onEliminar?: (mensajeId: number) => void;
+  soloTitular?: boolean;
+  accionesDeshabilitadas?: boolean;
 }
 
 const MAX_DIFERENCIA_GRUPO_MS = 5 * 60 * 1000;
@@ -148,6 +158,14 @@ const fechaHoraIso = (fechaCreacion: string): string | undefined => (
   fechaCreacion ? fechaCreacion.replace(" ", "T") : undefined
 );
 
+/** Resalta menciones como texto, sin interpretar contenido como HTML. */
+const contenidoConMenciones = (contenido: string) =>
+  contenido.split(/(@todos\b|@[\p{L}\p{N}_.-]+)/giu).map((parte, indice) => (
+    parte.startsWith("@")
+      ? <span className={parte.toLowerCase() === "@todos" ? "chat-mencion chat-mencion--todos" : "chat-mencion"} key={`${parte}-${indice}`}>{parte}</span>
+      : parte
+  ));
+
 /**
  * Lista presentacional de mensajes del chat: separadores de día, agrupación
  * por emisor, burbujas propias/ajenas y estados de carga, vacío y error.
@@ -164,6 +182,12 @@ export const ListaMensajesChat = ({
   hayAnteriores = false,
   cargandoAnteriores = false,
   onCargarAnteriores,
+  onReaccionar,
+  onResponder,
+  onFijar,
+  onEliminar,
+  soloTitular = false,
+  accionesDeshabilitadas = false,
 }: ListaMensajesChatProps) => {
   const idBase = useId();
   const dias = useMemo(() => agruparMensajes(mensajes), [mensajes]);
@@ -260,7 +284,72 @@ export const ListaMensajesChat = ({
                                 {horaMensajeChat(mensaje.fechaCreacion)}
                               </time>
                             </div>
-                            <p>{mensaje.contenido}</p>
+                            <p>{mensaje.eliminado ? "Mensaje eliminado" : contenidoConMenciones(mensaje.contenido)}</p>
+                            {variante === "grupal" && (
+                              <div className="chat-mensaje__acciones" aria-label="Acciones del mensaje">
+                                {(mensaje.reacciones ?? []).map((reaccion) => (
+                                  <button
+                                    aria-label={`${reaccion.emoji}, ${reaccion.cantidad} reacciones`}
+                                    aria-pressed={reaccion.activa}
+                                    className={`chat-reaccion${reaccion.activa ? " chat-reaccion--activa" : ""}`}
+                                    disabled={accionesDeshabilitadas || mensaje.eliminado}
+                                    key={reaccion.emoji}
+                                    onClick={() => onReaccionar?.(mensaje.id, reaccion.emoji)}
+                                    type="button"
+                                  >
+                                    <span aria-hidden="true">{reaccion.emoji}</span>
+                                    <span>{reaccion.cantidad}</span>
+                                  </button>
+                                ))}
+                                {(["👍", "❤️", "😂"] as const).map((emoji) => (
+                                  <button
+                                    aria-label={`Reaccionar con ${emoji}`}
+                                    aria-pressed={Boolean(mensaje.reacciones?.some((reaccion) => reaccion.emoji === emoji && reaccion.activa))}
+                                    className="chat-reaccion-rapida"
+                                    disabled={accionesDeshabilitadas || mensaje.eliminado}
+                                    key={emoji}
+                                    onClick={() => onReaccionar?.(mensaje.id, emoji)}
+                                    type="button"
+                                  >
+                                    {emoji}
+                                  </button>
+                                ))}
+                                {onResponder && !mensaje.id && null}
+                                {onResponder && mensaje.id > 0 && (
+                                  <button
+                                    className="chat-mensaje__accion"
+                                    disabled={accionesDeshabilitadas}
+                                    onClick={() => onResponder(mensaje.id)}
+                                    type="button"
+                                  >
+                                    <LuReply aria-hidden="true" size={14} />
+                                    <span>Responder en hilo{mensaje.respuestas ? ` · ${mensaje.respuestas}` : ""}</span>
+                                  </button>
+                                )}
+                                {soloTitular && onFijar && !mensaje.eliminado && (
+                                  <button
+                                    className="chat-mensaje__accion"
+                                    disabled={accionesDeshabilitadas}
+                                    onClick={() => onFijar(mensaje.id, !mensaje.esFijado)}
+                                    type="button"
+                                  >
+                                    <LuPin aria-hidden="true" size={14} />
+                                    <span>{mensaje.esFijado ? "Quitar fijado" : "Fijar"}</span>
+                                  </button>
+                                )}
+                                {soloTitular && onEliminar && !mensaje.eliminado && (
+                                  <button
+                                    className="chat-mensaje__accion chat-mensaje__accion--peligro"
+                                    disabled={accionesDeshabilitadas}
+                                    onClick={() => onEliminar(mensaje.id)}
+                                    type="button"
+                                  >
+                                    <LuTrash2 aria-hidden="true" size={14} />
+                                    <span>Eliminar</span>
+                                  </button>
+                                )}
+                              </div>
+                            )}
                           </li>
                         );
                       }))}

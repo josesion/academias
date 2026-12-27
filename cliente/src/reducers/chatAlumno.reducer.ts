@@ -1,7 +1,9 @@
 import type {
   ChatMensaje,
   ChatParticipanteEnLinea,
+  ChatCategoria,
   ChatSala,
+  ChatSilencio,
 } from "../servicio/chat.fetch";
 import type {
   AlumnoVinculado,
@@ -28,12 +30,24 @@ export interface ChatAlumnoEstado {
   cargandoVinculos: boolean;
   errorVinculos: string | null;
   salas: ChatSala[];
+  categorias: ChatCategoria[];
   cargandoSalas: boolean;
   salaActiva: ChatSala | null;
   mensajes: ChatMensaje[];
   cargandoHistorial: boolean;
   cargandoAnteriores: boolean;
   siguienteAntes: number | null;
+  hiloActivo: ChatMensaje | null;
+  mensajesHilo: Omit<ChatMensaje, "id_chat_sala">[];
+  cargandoHilo: boolean;
+  borradorHilo: string;
+  errorHilo: string | null;
+  fijados: Omit<ChatMensaje, "id_chat_sala">[];
+  cargandoFijados: boolean;
+  silencios: ChatSilencio[];
+  dniSilencio: string;
+  cargandoSilencios: boolean;
+  errorModeracion: string | null;
   historialFallido: HistorialChatFallido | null;
   participantesEnLinea: ChatParticipanteEnLinea[];
   mostrarParticipantes: boolean;
@@ -67,12 +81,24 @@ export const crearEstadoChatAlumno = (mostrarParticipantes: boolean): ChatAlumno
   cargandoVinculos: true,
   errorVinculos: null,
   salas: [],
+  categorias: [],
   cargandoSalas: false,
   salaActiva: null,
   mensajes: [],
   cargandoHistorial: false,
   cargandoAnteriores: false,
   siguienteAntes: null,
+  hiloActivo: null,
+  mensajesHilo: [],
+  cargandoHilo: false,
+  borradorHilo: "",
+  errorHilo: null,
+  fijados: [],
+  cargandoFijados: false,
+  silencios: [],
+  dniSilencio: "",
+  cargandoSilencios: false,
+  errorModeracion: null,
   historialFallido: null,
   participantesEnLinea: [],
   mostrarParticipantes,
@@ -109,6 +135,17 @@ export const chatAlumnoReducer = (
       cargandoAnteriores: false,
       historialFallido: null,
       mensajes: [],
+      hiloActivo: null,
+      mensajesHilo: [],
+      cargandoHilo: false,
+      borradorHilo: "",
+      errorHilo: null,
+      fijados: [],
+      cargandoFijados: false,
+      silencios: [],
+      dniSilencio: "",
+      cargandoSilencios: false,
+      errorModeracion: null,
       siguienteAntes: null,
       participantesEnLinea: [],
       mostrarParticipantes: true,
@@ -127,6 +164,9 @@ export const chatAlumnoReducer = (
     return {
       ...estado,
       participantePrivado: accion.participante,
+      hiloActivo: null,
+      mensajesHilo: [],
+      errorHilo: null,
       chatPrivado: null,
       cargandoPrivado: true,
       errorPrivado: null,

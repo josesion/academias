@@ -233,6 +233,7 @@
   gap: 24px;
   padding: 18px 20px;
   border-bottom: 1px solid var(--borde);
+  transition: background-color 160ms var(--ease-ui);
 }
 
 .chat-sala-gestion:last-child {
@@ -325,6 +326,163 @@
   color: var(--texto-principal);
 }
 
+.chat-gestion-categorias {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-lg);
+  background: var(--fondo-secundario);
+}
+
+.chat-gestion-categorias__formulario {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(120px, 180px) auto;
+  align-items: end;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-md);
+  background: var(--fondo-principal);
+}
+
+.chat-gestion-categorias__lista {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-gestion-categorias__lista > li {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--borde);
+  transition: background-color 160ms var(--ease-ui);
+}
+
+.chat-gestion-categorias__lista > li > div {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+}
+
+.chat-gestion-categorias__nombre {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.chat-gestion-categorias__nombre strong {
+  overflow: hidden;
+  color: var(--texto-principal);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-gestion-categorias__nombre span,
+.chat-gestion-categorias__vacio {
+  color: var(--texto-secundario);
+  font-size: var(--texto-xs);
+}
+
+.chat-gestion-categorias__vacio {
+  margin: 0;
+}
+
+.chat-gestion-canal__opciones {
+  display: grid;
+  grid-template-columns: minmax(120px, 180px) minmax(0, 1fr);
+  align-items: end;
+  gap: 14px;
+}
+
+.chat-gestion-canal__solo-lectura {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 9px;
+  color: var(--texto-principal);
+  font-size: var(--texto-sm);
+}
+
+.chat-gestion-canal__solo-lectura input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-primario);
+}
+
+.chat-sala-gestion__metadatos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 8px;
+  color: var(--texto-secundario);
+  font-size: var(--texto-xs);
+}
+
+.chat-sala-gestion__metadatos > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.chat-gestion-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--overlay-modal);
+  backdrop-filter: blur(4px);
+}
+
+@keyframes chat-entrada-suave {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes chat-overlay-entrada {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chat-formulario,
+  .chat-gestion-categorias__formulario {
+    animation: chat-entrada-suave 180ms var(--ease-ui) both;
+  }
+
+  .chat-gestion-modal-overlay {
+    animation: chat-overlay-entrada 160ms var(--ease-ui) both;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .chat-sala-gestion:hover,
+  .chat-gestion-categorias__lista > li:hover {
+    background-color: var(--fondo-hover);
+  }
+}
+
 @media (max-width: 760px) {
   .chat-page {
     width: min(100% - 20px, 1120px);
@@ -343,6 +501,14 @@
 
   .chat-sala-gestion__acciones {
     width: 100%;
+  }
+
+  .chat-gestion-categorias__formulario {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chat-gestion-canal__opciones {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -369,6 +535,7 @@
   .chat-page *,
   .chat-page *::before,
   .chat-page *::after {
+    animation: none !important;
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }

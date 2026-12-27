@@ -2,6 +2,7 @@ import { createHmac } from "crypto";
 import { tryCatchDatos } from "../utils/tryCatchBD";
 import { method as dataChat } from "../data/chat.data";
 import type {
+    ChatCategoriaRow,
     ChatConversacionPrivadaRow,
     ChatIdentidadReceptorRow,
     ChatConteoNoLeidoRow,
@@ -9,19 +10,28 @@ import type {
     ChatMensajePrivadoRow,
     ChatMensajeRow,
     ChatReceptorLote,
-    ChatSalaRow
+    ChatReaccionRow,
+    ChatSalaRow,
+    ChatSilencioRow
 } from "../data/chat.data";
 import type { TipadoData } from "../tipados/tipado.data";
 import {
     CrearChatSalaSchema,
-    ChatSocketMensajeSchema,
     HistorialChatSchema,
     IdChatSalaSchema,
     ModificarChatSalaSchema,
     ChatSocketPrivadoMensajeSchema,
     ChatSocketPrivadoLeerSchema,
     ChatSocketPrivadoEstadoSchema,
-    ChatSocketGrupalLeerSchema
+    ChatSocketGrupalLeerSchema,
+    CrearCategoriaChatSchema,
+    CrearChatSilencioSchema,
+    CrearMensajeComunidadSchema,
+    ChatFijadoSchema,
+    ChatReaccionSchema,
+    HiloChatSchema,
+    IdCategoriaChatSchema,
+    ModificarCategoriaChatSchema
 } from "../squemas/chat";
 
 export interface ChatActor {
@@ -35,7 +45,12 @@ interface ChatReceptorContexto {
     dniAlumnoContexto?: number;
 }
 
-type ChatMensajePublico = Omit<ChatMensajeRow, "id_usuario"> & { es_propio: boolean };
+type ChatReaccionPublica = { emoji: string; cantidad: number; activa: boolean };
+type ChatMensajePublico = Omit<ChatMensajeRow, "id_usuario"> & {
+    es_propio: boolean;
+    eliminado: boolean;
+    reacciones: ChatReaccionPublica[];
+};
 type ChatMensajePrivadoPublico = Omit<ChatMensajePrivadoRow, "id_usuario" | "dni_alumno_contexto"> & { es_propio: boolean };
 
 interface ChatIdentidadPrivada {
@@ -111,11 +126,20 @@ const crearSala = async (parametros: { actor: ChatActor; entrada: unknown }): Pr
     const actor = parametros.actor;
     const errorPermiso = validarTitular(actor);
     if (errorPermiso) return errorPermiso;
+    if (datos.id_categoria !== undefined && datos.id_categoria !== null) {
+        const categorias = await dataChat.listarCategoriasGestion(actor.id_escuela);
+        if (!categorias.some((categoria) => categoria.id === datos.id_categoria && categoria.activo === 1)) {
+            return { error: true, message: "La categoría no existe o está inactiva.", code: "CHAT_CATEGORIA_NO_EXISTE" };
+        }
+    }
     const id_chat_sala = await dataChat.crearSala({
         id_escuela: actor.id_escuela,
         id_usuario: actor.id,
         nombre: datos.nombre,
-        descripcion: datos.descripcion ?? null
+        descripcion: datos.descripcion ?? null,
+        id_categoria: datos.id_categoria,
+        orden: datos.orden,
+        solo_lectura: datos.solo_lectura
     });
     if (id_chat_sala > 0) {
         return { error: false, message: "Sala creada correctamente.", data: { id_chat_sala }, code: "CHAT_SALA_CREADA" };
@@ -132,11 +156,20 @@ const modificarSala = async (parametros: { actor: ChatActor; id: unknown; entrad
     if (!await dataChat.existeSalaGestion(id_chat_sala, actor.id_escuela)) {
         return { error: true, message: "La sala no existe en esta academia.", code: "SALA_NO_EXISTE" };
     }
+    if (datos.id_categoria !== undefined && datos.id_categoria !== null) {
+        const categorias = await dataChat.listarCategoriasGestion(actor.id_escuela);
+        if (!categorias.some((categoria) => categoria.id === datos.id_categoria && categoria.activo === 1)) {
+            return { error: true, message: "La categoría no existe o está inactiva.", code: "CHAT_CATEGORIA_NO_EXISTE" };
+        }
+    }
     await dataChat.modificarSala({
         id_chat_sala,
         id_escuela: actor.id_escuela,
         nombre: datos.nombre,
-        descripcion: datos.descripcion ?? null
+        descripcion: datos.descripcion ?? null,
+        id_categoria: datos.id_categoria,
+        orden: datos.orden,
+        solo_lectura: datos.solo_lectura
     });
     if (id_chat_sala > 0) {
         return { error: false, message: "Sala modificada correctamente.", data: { id_chat_sala }, code: "CHAT_SALA_MODIFICADA" };
@@ -157,6 +190,33 @@ const cerrarSala = async (parametros: { actor: ChatActor; id: unknown }): Promis
         return { error: false, message: "Sala cerrada correctamente.", data: { id_chat_sala }, code: "CHAT_SALA_CERRADA" };
     }
     return { error: true, message: "No se pudo cerrar la sala.", code: "ERROR_SERVIDOR" };
+};
+
+/**
+ * Elimina una sala y sus conversaciones asociadas de la academia del titular.
+ * @async
+ * @function eliminarSala
+ * @param {{ actor: ChatActor; id: unknown }} parametros Actor autenticado e identificador de sala.
+ * @returns {Promise<TipadoData<{ id_chat_sala: number }>>} Resultado de la eliminación.
+ * @example await method.eliminarSala({ actor, id: 12 });
+ */
+const eliminarSala = async (parametros: { actor: ChatActor; id: unknown }): Promise<TipadoData<{ id_chat_sala: number }>> => {
+    const id_chat_sala = IdChatSalaSchema.parse(parametros.id);
+    const errorPermiso = validarTitular(parametros.actor);
+    if (errorPermiso) return errorPermiso;
+    if (!await dataChat.existeSalaGestion(id_chat_sala, parametros.actor.id_escuela)) {
+        return { error: true, message: "La sala no existe en esta academia.", code: "SALA_NO_EXISTE" };
+    }
+    await dataChat.eliminarSala(id_chat_sala, parametros.actor.id_escuela);
+    if (id_chat_sala > 0) {
+        return {
+            error: false,
+            message: "Sala eliminada permanentemente.",
+            data: { id_chat_sala },
+            code: "CHAT_SALA_ELIMINADA"
+        };
+    }
+    return { error: true, message: "No se pudo eliminar la sala.", code: "ERROR_SERVIDOR" };
 };
 
 const resolverDniAlumno = async (actor: ChatActor, dniAlumnoContexto?: number): Promise<TipadoData<{ dni_alumno: number }>> => {
@@ -503,10 +563,10 @@ const historialSala = async (parametros: { actor: ChatActor; id: unknown; query:
             query.antes
         );
     const hayMas = resultado.length > query.limite;
-    const mensajes = resultado.slice(0, query.limite).map(({ id_usuario, ...mensaje }) => ({
-        ...mensaje,
-        es_propio: id_usuario === parametros.actor.id
-    }));
+    const mensajes = await convertirMensajesPublicos(
+        resultado.slice(0, query.limite),
+        parametros.actor.id
+    );
     if (Array.isArray(mensajes)) {
         return {
             error: false,
@@ -523,37 +583,6 @@ const historialSala = async (parametros: { actor: ChatActor; id: unknown; query:
     return { error: true, message: "No se pudo cargar el historial.", code: "ERROR_SERVIDOR" };
 };
 
-const enviarMensaje = async (actor: ChatActor, entrada: unknown): Promise<TipadoData<ChatMensajePublico & { id_chat_sala: number }>> => {
-    const datos = ChatSocketMensajeSchema.parse(entrada);
-    const acceso = await validarAccesoSala(
-        actor,
-        datos.salaId,
-        datos.dniAlumnoContexto
-    );
-    if (acceso.error || !acceso.data) {
-        return { error: true, message: acceso.message, code: acceso.code };
-    }
-    const mensaje = await dataChat.crearMensaje({
-        id_chat_sala: acceso.data.id_chat_sala,
-        id_usuario: actor.id,
-        dni_alumno_contexto: datos.dniAlumnoContexto === undefined ? null : acceso.data.dni_alumno ?? null,
-        contenido: datos.contenido
-    });
-    if (mensaje.id_chat_mensaje > 0) {
-        const { id_usuario, ...mensajePublico } = mensaje;
-        return {
-            error: false,
-            message: "Mensaje enviado.",
-            data: {
-                ...mensajePublico,
-                es_propio: id_usuario === actor.id,
-                id_chat_sala: acceso.data.id_chat_sala
-            },
-            code: "CHAT_MENSAJE_CREADO"
-        };
-    }
-    return { error: true, message: "No se pudo enviar el mensaje.", code: "ERROR_SERVIDOR" };
-};
 
 const marcarSalaGrupalLeida = async (
     actor: ChatActor,
@@ -586,6 +615,33 @@ const errorPrivadoNoAutorizado = (): TipadoData<never> => ({
 });
 
 const contextoPrivado = (dniAlumnoContexto?: number): number => dniAlumnoContexto ?? 0;
+
+const convertirMensajesPublicos = async (
+    mensajes: ChatMensajeRow[],
+    id_usuario: number
+): Promise<ChatMensajePublico[]> => {
+    const reacciones = await dataChat.listarReaccionesMensajes(
+        mensajes.map((mensaje) => mensaje.id_chat_mensaje),
+        id_usuario
+    );
+    const porMensaje = new Map<number, ChatReaccionPublica[]>();
+    for (const reaccion of reacciones) {
+        const idMensaje = Number(reaccion.id_mensaje);
+        const lista = porMensaje.get(idMensaje) ?? [];
+        lista.push({
+            emoji: reaccion.emoji,
+            cantidad: Number(reaccion.cantidad),
+            activa: Number(reaccion.activa) === 1
+        });
+        porMensaje.set(idMensaje, lista);
+    }
+    return mensajes.map(({ id_usuario: idEmisor, ...mensaje }) => ({
+        ...mensaje,
+        es_propio: idEmisor === id_usuario,
+        eliminado: Boolean(mensaje.fecha_borrado),
+        reacciones: porMensaje.get(Number(mensaje.id_chat_mensaje)) ?? []
+    }));
+};
 
 const resolverActorPrivado = async (id_usuario: number): Promise<ChatActor | undefined> => {
     const fila = await dataChat.buscarActorPrivado(id_usuario);
@@ -945,11 +1001,400 @@ const desbloquearChatPrivado = async (
     return { error: true, message: "Error en el servidor: No se pudo confirmar el desbloqueo.", code: "ERROR_SERVIDOR" };
 };
 
+const listarCategoriasGestion = async (actor: ChatActor): Promise<TipadoData<{
+    categorias: ChatCategoriaRow[];
+    canales: ChatSalaRow[];
+}>> => {
+    const errorPermiso = validarTitular(actor);
+    if (errorPermiso) return errorPermiso;
+    const [categorias, resultadoCanales] = await Promise.all([
+        dataChat.listarCategoriasGestion(actor.id_escuela),
+        dataChat.listarSalasGestion(actor.id_escuela)
+    ]);
+    if (!Array.isArray(categorias) || resultadoCanales.error && !resultadoCanales.code.startsWith("NO_ACTIVE_")) {
+        return { error: true, message: "No se pudieron cargar las categorías de chat.", code: "ERROR_SERVIDOR" };
+    }
+    return {
+        error: false,
+        message: "Categorías y canales de la escuela.",
+        data: { categorias, canales: resultadoCanales.data ?? [] },
+        code: "CHAT_CATEGORIAS_LISTADAS"
+    };
+};
+
+const listarCategoriasAlumno = async (parametros: {
+    actor: ChatActor;
+    dniAlumnoContexto?: unknown;
+}): Promise<TipadoData<{ categorias: ChatCategoriaRow[]; canales: ChatSalaRow[] }>> => {
+    const contexto = HistorialChatSchema.pick({ dniAlumnoContexto: true }).parse({
+        dniAlumnoContexto: parametros.dniAlumnoContexto
+    });
+    const alumno = await resolverDniAlumno(parametros.actor, contexto.dniAlumnoContexto);
+    if (alumno.error || !alumno.data) {
+        return { error: true, message: alumno.message, code: alumno.code };
+    }
+    const [categorias, resultadoCanales] = await Promise.all([
+        dataChat.listarCategoriasAlumno(alumno.data.dni_alumno),
+        dataChat.listarSalasAlumno(alumno.data.dni_alumno)
+    ]);
+    if (!Array.isArray(categorias)) {
+        return { error: true, message: "No se pudieron cargar las categorías.", code: "ERROR_SERVIDOR" };
+    }
+    if (resultadoCanales.error && !resultadoCanales.code.startsWith("NO_ACTIVE_")) {
+        return { error: true, message: "No se pudieron cargar los canales.", code: "ERROR_SERVIDOR" };
+    }
+    return {
+        error: false,
+        message: "Categorías y canales disponibles.",
+        data: { categorias, canales: resultadoCanales.data ?? [] },
+        code: "CHAT_CATEGORIAS_LISTADAS"
+    };
+};
+
+const crearCategoria = async (parametros: {
+    actor: ChatActor;
+    entrada: unknown;
+}): Promise<TipadoData<{ id: number; nombre: string; orden: number; activo: boolean }>> => {
+    const datos = CrearCategoriaChatSchema.parse(parametros.entrada);
+    const errorPermiso = validarTitular(parametros.actor);
+    if (errorPermiso) return errorPermiso;
+    const id = await dataChat.crearCategoria({
+        id_escuela: parametros.actor.id_escuela,
+        nombre: datos.nombre,
+        orden: datos.orden
+    });
+    if (id > 0) {
+        return {
+            error: false,
+            message: "Categoría creada.",
+            data: { id, nombre: datos.nombre, orden: datos.orden, activo: true },
+            code: "CHAT_CATEGORIA_CREADA"
+        };
+    }
+    return { error: true, message: "No se pudo crear la categoría.", code: "ERROR_SERVIDOR" };
+};
+
+const modificarCategoria = async (parametros: {
+    actor: ChatActor;
+    id: unknown;
+    entrada: unknown;
+}): Promise<TipadoData<{ id: number }>> => {
+    const id = IdCategoriaChatSchema.parse(parametros.id);
+    const datos = ModificarCategoriaChatSchema.parse(parametros.entrada);
+    const errorPermiso = validarTitular(parametros.actor);
+    if (errorPermiso) return errorPermiso;
+    if (!await dataChat.existeCategoriaGestion(id, parametros.actor.id_escuela)) {
+        return { error: true, message: "La categoría no existe en esta escuela.", code: "CHAT_CATEGORIA_NO_EXISTE" };
+    }
+    await dataChat.modificarCategoria({ id, id_escuela: parametros.actor.id_escuela, ...datos });
+    return { error: false, message: "Categoría modificada.", data: { id }, code: "CHAT_CATEGORIA_MODIFICADA" };
+};
+
+const desactivarCategoria = async (parametros: {
+    actor: ChatActor;
+    id: unknown;
+}): Promise<TipadoData<{ id: number; activo: false }>> => {
+    const id = IdCategoriaChatSchema.parse(parametros.id);
+    const errorPermiso = validarTitular(parametros.actor);
+    if (errorPermiso) return errorPermiso;
+    if (!await dataChat.existeCategoriaGestion(id, parametros.actor.id_escuela)) {
+        return { error: true, message: "La categoría no existe en esta escuela.", code: "CHAT_CATEGORIA_NO_EXISTE" };
+    }
+    if (await dataChat.categoriaTieneSalasActivas(id, parametros.actor.id_escuela)) {
+        return { error: true, message: "Reasigna o cierra los canales activos antes de desactivar la categoría.", code: "CHAT_CATEGORIA_CON_SALAS" };
+    }
+    await dataChat.desactivarCategoria(id, parametros.actor.id_escuela);
+    return { error: false, message: "Categoría desactivada.", data: { id, activo: false }, code: "CHAT_CATEGORIA_DESACTIVADA" };
+};
+
+const crearMensajeComunidad = async (parametros: {
+    actor: ChatActor;
+    id: unknown;
+    query: unknown;
+    entrada: unknown;
+}): Promise<TipadoData<ChatMensajePublico & { id_chat_sala: number }>> => {
+    const id_chat_sala = IdChatSalaSchema.parse(parametros.id);
+    const query = HistorialChatSchema.pick({ dniAlumnoContexto: true }).parse(parametros.query);
+    const datos = CrearMensajeComunidadSchema.parse(parametros.entrada);
+    const acceso = await validarAccesoSala(parametros.actor, id_chat_sala, query.dniAlumnoContexto);
+    if (acceso.error || !acceso.data) {
+        return { error: true, message: acceso.message, code: acceso.code };
+    }
+    const sala = await dataChat.obtenerSalaComunidad(id_chat_sala);
+    if (!sala || sala.estado !== "activos") {
+        return { error: true, message: "El canal no está disponible.", code: "CHAT_NO_AUTORIZADO" };
+    }
+    if (parametros.actor.rol === "alumno") {
+        if (Number(sala.solo_lectura) === 1) {
+            return { error: true, message: "Este canal es de solo lectura.", code: "CHAT_SOLO_LECTURA" };
+        }
+        if (await dataChat.estaSilenciado(id_chat_sala, acceso.data.dni_alumno!)) {
+            return { error: true, message: "No puedes escribir en este canal.", code: "CHAT_USUARIO_SILENCIADO" };
+        }
+        if (/(^|\s)@todos\b/iu.test(datos.contenido)) {
+            return { error: true, message: "Solo el titular puede mencionar a todos.", code: "PROHIBIDO" };
+        }
+    }
+    if (datos.id_mensaje_padre !== undefined) {
+        const padre = await dataChat.obtenerMensajeSala(id_chat_sala, datos.id_mensaje_padre);
+        if (!padre || padre.id_mensaje_padre !== null || padre.fecha_borrado !== null) {
+            return { error: true, message: "El mensaje padre no existe en este canal o ya fue eliminado.", code: "CHAT_MENSAJE_NO_EXISTE" };
+        }
+    }
+    const mensaje = await dataChat.crearMensaje({
+        id_chat_sala,
+        id_usuario: parametros.actor.id,
+        dni_alumno_contexto: parametros.actor.rol === "alumno" ? acceso.data.dni_alumno ?? null : null,
+        contenido: datos.contenido,
+        id_mensaje_padre: datos.id_mensaje_padre ?? null
+    });
+    const [publico] = await convertirMensajesPublicos([mensaje], parametros.actor.id);
+    return {
+        error: false,
+        message: "Mensaje enviado.",
+        data: { ...publico, id_chat_sala },
+        code: "CHAT_MENSAJE_CREADO"
+    };
+};
+
+const listarHilo = async (parametros: {
+    actor: ChatActor;
+    id: unknown;
+    idMensaje: unknown;
+    query: unknown;
+}): Promise<TipadoData<{
+    padre: ChatMensajePublico;
+    mensajes: ChatMensajePublico[];
+    siguienteAntes: number | null;
+}>> => {
+    const id_chat_sala = IdChatSalaSchema.parse(parametros.id);
+    const query = HiloChatSchema.parse({ ...parametros.query as object, id_mensaje_padre: parametros.idMensaje });
+    const acceso = await validarAccesoSala(parametros.actor, id_chat_sala, query.dniAlumnoContexto);
+    if (acceso.error || !acceso.data) {
+        return { error: true, message: acceso.message, code: acceso.code };
+    }
+    const padre = await dataChat.obtenerMensajeCompleto(id_chat_sala, query.id_mensaje_padre);
+    if (!padre || padre.id_mensaje_padre !== null) {
+        return { error: true, message: "El hilo no existe en este canal.", code: "CHAT_MENSAJE_NO_EXISTE" };
+    }
+    const resultado = await dataChat.listarHiloAutorizado(
+        id_chat_sala,
+        query.id_mensaje_padre,
+        query.limite + 1,
+        query.antes
+    );
+    const hayMas = resultado.length > query.limite;
+    const [padrePublico] = await convertirMensajesPublicos([padre], parametros.actor.id);
+    const paginaCronologica = resultado.slice(0, query.limite).reverse();
+    const mensajes = await convertirMensajesPublicos(paginaCronologica, parametros.actor.id);
+    return {
+        error: false,
+        message: "Respuestas del hilo.",
+        data: {
+            padre: padrePublico,
+            mensajes,
+            siguienteAntes: hayMas && resultado.length > 0
+                ? resultado[Math.min(query.limite, resultado.length) - 1].id_chat_mensaje
+                : null
+        },
+        code: "CHAT_HILO_LISTADO"
+    };
+};
+
+const listarFijados = async (parametros: {
+    actor: ChatActor;
+    id: unknown;
+    query: unknown;
+}): Promise<TipadoData<ChatMensajePublico[]>> => {
+    const id_chat_sala = IdChatSalaSchema.parse(parametros.id);
+    const query = HistorialChatSchema.pick({ dniAlumnoContexto: true }).parse(parametros.query);
+    const acceso = await validarAccesoSala(parametros.actor, id_chat_sala, query.dniAlumnoContexto);
+    if (acceso.error || !acceso.data) return { error: true, message: acceso.message, code: acceso.code };
+    const filas = await dataChat.listarFijadosAutorizados(id_chat_sala);
+    return {
+        error: false,
+        message: "Mensajes fijados.",
+        data: await convertirMensajesPublicos(filas, parametros.actor.id),
+        code: "CHAT_FIJADOS_LISTADOS"
+    };
+};
+
+const actualizarFijado = async (parametros: {
+    actor: ChatActor;
+    id: unknown;
+    idMensaje: unknown;
+    entrada: unknown;
+}): Promise<TipadoData<{ id_chat_mensaje: number; es_fijado: boolean }>> => {
+    const id_chat_sala = IdChatSalaSchema.parse(parametros.id);
+    const id_chat_mensaje = IdChatSalaSchema.parse(parametros.idMensaje);
+    const { es_fijado } = ChatFijadoSchema.parse(parametros.entrada);
+    const errorPermiso = validarTitular(parametros.actor);
+    if (errorPermiso) return errorPermiso;
+    if (!await dataChat.existeSalaGestion(id_chat_sala, parametros.actor.id_escuela)) {
+        return { error: true, message: "El canal no existe en esta escuela.", code: "CHAT_NO_AUTORIZADO" };
+    }
+    const mensaje = await dataChat.obtenerMensajeSala(id_chat_sala, id_chat_mensaje);
+    if (!mensaje || mensaje.fecha_borrado !== null) {
+        return { error: true, message: "El mensaje no existe o fue eliminado.", code: "CHAT_MENSAJE_NO_EXISTE" };
+    }
+    await dataChat.actualizarFijado({
+        id_chat_sala,
+        id_escuela: parametros.actor.id_escuela,
+        id_chat_mensaje,
+        es_fijado
+    });
+    return {
+        error: false,
+        message: es_fijado ? "Mensaje fijado." : "Fijado quitado.",
+        data: { id_chat_mensaje, es_fijado },
+        code: "CHAT_FIJADO_ACTUALIZADO"
+    };
+};
+
+const borrarMensajeComunidad = async (parametros: {
+    actor: ChatActor;
+    id: unknown;
+    idMensaje: unknown;
+}): Promise<TipadoData<{ id_chat_mensaje: number; fecha_borrado: string }>> => {
+    const id_chat_sala = IdChatSalaSchema.parse(parametros.id);
+    const id_chat_mensaje = IdChatSalaSchema.parse(parametros.idMensaje);
+    const errorPermiso = validarTitular(parametros.actor);
+    if (errorPermiso) return errorPermiso;
+    if (!await dataChat.existeSalaGestion(id_chat_sala, parametros.actor.id_escuela)) {
+        return { error: true, message: "El canal no existe en esta escuela.", code: "CHAT_NO_AUTORIZADO" };
+    }
+    const mensaje = await dataChat.obtenerMensajeSala(id_chat_sala, id_chat_mensaje);
+    if (!mensaje || mensaje.fecha_borrado !== null) {
+        return { error: true, message: "El mensaje no existe o ya fue eliminado.", code: "CHAT_MENSAJE_NO_EXISTE" };
+    }
+    await dataChat.borrarMensajeLogico({
+        id_chat_sala,
+        id_escuela: parametros.actor.id_escuela,
+        id_chat_mensaje,
+        borrado_por: parametros.actor.id
+    });
+    return {
+        error: false,
+        message: "Mensaje eliminado.",
+        data: { id_chat_mensaje, fecha_borrado: new Date().toISOString() },
+        code: "CHAT_MENSAJE_ELIMINADO"
+    };
+};
+
+const alternarReaccion = async (parametros: {
+    actor: ChatActor;
+    id: unknown;
+    idMensaje: unknown;
+    query: unknown;
+    entrada: unknown;
+}): Promise<TipadoData<{ id_mensaje: number; emoji: string; activa: boolean; conteos: ChatReaccionPublica[] }>> => {
+    const id_chat_sala = IdChatSalaSchema.parse(parametros.id);
+    const id_chat_mensaje = IdChatSalaSchema.parse(parametros.idMensaje);
+    const query = HistorialChatSchema.pick({ dniAlumnoContexto: true }).parse(parametros.query);
+    const { emoji } = ChatReaccionSchema.parse(parametros.entrada);
+    const acceso = await validarAccesoSala(parametros.actor, id_chat_sala, query.dniAlumnoContexto);
+    if (acceso.error || !acceso.data) return { error: true, message: acceso.message, code: acceso.code };
+    const mensaje = await dataChat.obtenerMensajeSala(id_chat_sala, id_chat_mensaje);
+    if (!mensaje || mensaje.fecha_borrado !== null) {
+        return { error: true, message: "No se puede reaccionar a un mensaje eliminado.", code: "CHAT_MENSAJE_NO_EXISTE" };
+    }
+    const activa = await dataChat.alternarReaccion({
+        id_chat_sala,
+        id_chat_mensaje,
+        id_usuario: parametros.actor.id,
+        emoji
+    });
+    const reacciones: ChatReaccionRow[] = await dataChat.listarReaccionesMensajes([id_chat_mensaje], parametros.actor.id);
+    return {
+        error: false,
+        message: "Reacción actualizada.",
+        data: {
+            id_mensaje: id_chat_mensaje,
+            emoji,
+            activa,
+            conteos: reacciones.map((reaccion) => ({
+                emoji: reaccion.emoji,
+                cantidad: Number(reaccion.cantidad),
+                activa: Number(reaccion.activa) === 1
+            }))
+        },
+        code: "CHAT_REACCION_ACTUALIZADA"
+    };
+};
+
+const listarSilencios = async (parametros: { actor: ChatActor; id: unknown }): Promise<TipadoData<ChatSilencioRow[]>> => {
+    const id_chat_sala = IdChatSalaSchema.parse(parametros.id);
+    const errorPermiso = validarTitular(parametros.actor);
+    if (errorPermiso) return errorPermiso;
+    if (!await dataChat.existeSalaGestion(id_chat_sala, parametros.actor.id_escuela)) {
+        return { error: true, message: "El canal no existe en esta escuela.", code: "CHAT_NO_AUTORIZADO" };
+    }
+    return {
+        error: false,
+        message: "Alumnos silenciados en el canal.",
+        data: await dataChat.listarSilencios(id_chat_sala),
+        code: "CHAT_SILENCIOS_LISTADOS"
+    };
+};
+
+const crearSilencio = async (parametros: {
+    actor: ChatActor;
+    id: unknown;
+    entrada: unknown;
+}): Promise<TipadoData<{ id_chat_sala: number; dni_alumno: number; activo: true }>> => {
+    const id_chat_sala = IdChatSalaSchema.parse(parametros.id);
+    const { dni_alumno } = CrearChatSilencioSchema.parse(parametros.entrada);
+    const errorPermiso = validarTitular(parametros.actor);
+    if (errorPermiso) return errorPermiso;
+    if (!await dataChat.existeSalaGestion(id_chat_sala, parametros.actor.id_escuela)
+        || !await dataChat.alumnoPuedeAccederSala(id_chat_sala, dni_alumno)) {
+        return { error: true, message: "El alumno no tiene acceso vigente a este canal de la escuela.", code: "CHAT_NO_AUTORIZADO" };
+    }
+    await dataChat.crearSilencio({
+        id_chat_sala,
+        dni_alumno,
+        silenciado_por: parametros.actor.id
+    });
+    return {
+        error: false,
+        message: "Alumno silenciado en este canal.",
+        data: { id_chat_sala, dni_alumno, activo: true },
+        code: "CHAT_SILENCIO_ACTUALIZADO"
+    };
+};
+
+const quitarSilencio = async (parametros: {
+    actor: ChatActor;
+    id: unknown;
+    dniAlumno: unknown;
+}): Promise<TipadoData<{ id_chat_sala: number; dni_alumno: number; activo: false }>> => {
+    const id_chat_sala = IdChatSalaSchema.parse(parametros.id);
+    const { dni_alumno } = CrearChatSilencioSchema.pick({ dni_alumno: true }).parse({ dni_alumno: parametros.dniAlumno });
+    const errorPermiso = validarTitular(parametros.actor);
+    if (errorPermiso) return errorPermiso;
+    if (!await dataChat.existeSalaGestion(id_chat_sala, parametros.actor.id_escuela)) {
+        return { error: true, message: "El canal no existe en esta escuela.", code: "CHAT_NO_AUTORIZADO" };
+    }
+    await dataChat.quitarSilencio(id_chat_sala, dni_alumno);
+    return {
+        error: false,
+        message: "Silencio quitado.",
+        data: { id_chat_sala, dni_alumno, activo: false },
+        code: "CHAT_SILENCIO_ACTUALIZADO"
+    };
+};
+
 export const method = {
     listarSalasGestion: tryCatchDatos(listarSalasGestion),
+    listarCategoriasGestion: tryCatchDatos(listarCategoriasGestion),
+    listarCategoriasAlumno: tryCatchDatos(listarCategoriasAlumno),
     crearSala: tryCatchDatos(crearSala),
     modificarSala: tryCatchDatos(modificarSala),
+    eliminarSala: tryCatchDatos(eliminarSala),
     cerrarSala: tryCatchDatos(cerrarSala),
+    crearCategoria: tryCatchDatos(crearCategoria),
+    modificarCategoria: tryCatchDatos(modificarCategoria),
+    desactivarCategoria: tryCatchDatos(desactivarCategoria),
     listarSalasAlumno: tryCatchDatos(listarSalasAlumno),
     listarConteosNoLeidos: tryCatchDatos(listarConteosNoLeidos),
     marcarSalaGrupalLeida: tryCatchDatos(marcarSalaGrupalLeida),
@@ -958,7 +1403,15 @@ export const method = {
     listarDestinatariosConteoGrupal: tryCatchDatos(listarDestinatariosConteoGrupal),
     listarParticipantesEnLinea: tryCatchDatos(listarParticipantesEnLinea),
     historialSala: tryCatchDatos(historialSala),
-    enviarMensaje: tryCatchDatos(enviarMensaje),
+    crearMensajeComunidad: tryCatchDatos(crearMensajeComunidad),
+    listarHilo: tryCatchDatos(listarHilo),
+    listarFijados: tryCatchDatos(listarFijados),
+    actualizarFijado: tryCatchDatos(actualizarFijado),
+    borrarMensajeComunidad: tryCatchDatos(borrarMensajeComunidad),
+    alternarReaccion: tryCatchDatos(alternarReaccion),
+    listarSilencios: tryCatchDatos(listarSilencios),
+    crearSilencio: tryCatchDatos(crearSilencio),
+    quitarSilencio: tryCatchDatos(quitarSilencio),
     abrirChatPrivado: tryCatchDatos(abrirChatPrivado),
     historialChatPrivado: tryCatchDatos(historialChatPrivado),
     marcarChatPrivadoLeido: tryCatchDatos(marcarChatPrivadoLeido),
