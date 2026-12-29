@@ -275,3 +275,16 @@ type MetodoPagoTipo = "efectivo" | "transferencia" | "credito" | "debito";
     descripcion: string;
   }
 
+export interface MovimientoLibroDiario {
+  id_movimiento: number;
+  usuario: string;
+  id_caja: number;
+  fecha: string;
+  hora: string;
+  categoria: string;
+  descripcion: string | null;
+  tipo: "ingreso" | "egreso";
+  cuenta: string;
+  monto: number;
+}
+

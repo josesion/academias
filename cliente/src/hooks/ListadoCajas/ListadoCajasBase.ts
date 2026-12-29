@@ -221,6 +221,7 @@ useEffect(()=>{
             resumenDetalle,
 
             stateListadoCaja, abrirLibroDiario : resumenDetalle.abrirLibroDiario, cerrarLibroDiario : resumenDetalle.cerrarLibroDiario,
+            estaCerrando : resumenDetalle.estaCerrando, manejarCierreConAnimacion : resumenDetalle.manejarCierreConAnimacion,
             cachearUsuario, cachearEstado, cachearFechaD, cachearFechaH,
             handlePaginaCambiada,
             abrirModalGlobal, cerrarModalGlobal,

@@ -8,14 +8,16 @@ import {
   Cell,
 } from "recharts";
 import { ComponenteCargando } from "../../generales/Cargando/Cargando";
+import {
+  formatearMontoTooltip,
+  generarAriaLabel,
+  TITULO_POR_DEFECTO_METODOS_PAGO,
+} from "./graficos.funciones";
+import type { MetodoPagoData } from "./graficos.funciones";
+
+export type { MetodoPagoData } from "./graficos.funciones";
 
 import "./graficos.css";
-
-export interface MetodoPagoData {
-  metodo: string;
-  total: number;
-  color?: string;
-}
 
 interface MetodosPagoProps {
   carga?: boolean; // ? es por el momento hasta hacer el metodo de pargo de una caja por pcaja
@@ -28,36 +30,7 @@ interface MetodosPagoProps {
   titulo?: string;
 }
 
-/** Título por defecto del gráfico (si el call site no pasa `titulo`). */
-export const TITULO_POR_DEFECTO_METODOS_PAGO = "Totales por Método de Pago";
-
-/**
- * Genera el `aria-label` dinámico del gráfico.
- *
- * El texto incluye el **título** del gráfico (para que el lector de voz
- * diga qué métrica se está mostrando) y el porcentaje de cada método.
- *
- * @param {MetodoPagoData[]} data - Datos a graficar (método y total).
- * @param {string} titulo - Título del gráfico.
- * @returns {string} Etiqueta accesible del gráfico.
- */
-const generarAriaLabel = (data: MetodoPagoData[], titulo: string): string => {
-  if (!data || data.length === 0) {
-    return `${titulo}: sin datos`;
-  }
-  // Los montos llegan como DECIMAL (texto) desde el server: se normalizan a número
-  const total = data.reduce(
-    (sum, item) => sum + (Number(item.total) || 0),
-    0,
-  );
-  const partes = data.map((item) => {
-    const monto = Number(item.total) || 0;
-    const pct = total > 0 ? Math.round((monto / total) * 100) : 0;
-    return `${item.metodo} ${pct}%`;
-  });
-  return `${titulo}: ${partes.join(", ")}`;
-};
-
+/** Presenta los totales por método de pago en un gráfico de barras. */
 export const GraficoMetodosPago = ({ carga, props, titulo }: MetodosPagoProps) => {
   const tituloGrafico = titulo ?? TITULO_POR_DEFECTO_METODOS_PAGO;
   const ariaLabel = generarAriaLabel(props, tituloGrafico);
@@ -98,9 +71,7 @@ export const GraficoMetodosPago = ({ carga, props, titulo }: MetodosPagoProps) =
                   fontSize: "13px",
                   fontWeight: "600",
                 }}
-                formatter={(value) =>
-                  `$${Number(value).toLocaleString("es-AR")}`
-                }
+                formatter={formatearMontoTooltip}
               />
 
               {/* `minPointSize` dibuja una barra mínima para los valores en 0:

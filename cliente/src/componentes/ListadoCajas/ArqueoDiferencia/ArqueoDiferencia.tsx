@@ -1,8 +1,13 @@
-import { useMemo } from "react";
-
 import type {
   ArqueoCajaResumen,
 } from "../../../servicio/historial.cajas.fetch";
+import {
+  formatearDiferencia,
+  formatearMonto,
+  prepararArqueoVista,
+  textoDiferencia,
+  varianteDiferencia,
+} from "./arqueoDiferencia.funciones";
 
 import "./arqueodiferencia.css";
 
@@ -13,63 +18,6 @@ interface ArqueoDiferenciaProps {
    */
   data: ArqueoCajaResumen | null;
 }
-
-/**
- * Formatea un monto con el formato `es-AR` (punto para miles, coma para
- * decimales), igual que el resto de la pantalla.
- *
- * @param {number} valor - Monto a formatear.
- * @returns {string} El monto formateado (sin símbolo de moneda).
- */
-const formatearMonto = (valor: number): string =>
-  Number(valor || 0).toLocaleString("es-AR", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-
-/**
- * Formatea una diferencia con el **signo adelante** del símbolo (`+$500,00`,
- * `-$500,00`) y sin `+$0` cuando es exactamente cero.
- *
- * @param {number} diferencia - Diferencia a formatear.
- * @returns {string} La diferencia formateada con signo explícito.
- */
-const formatearDiferencia = (diferencia: number): string => {
-  if (diferencia > 0) {
-    return `+$${formatearMonto(diferencia)}`;
-  }
-
-  if (diferencia < 0) {
-    return `-$${formatearMonto(Math.abs(diferencia))}`;
-  }
-
-  return `$${formatearMonto(0)}`;
-};
-
-/**
- * Devuelve el texto que acompaña siempre al color de la diferencia
- * (la diferencia nunca se comunica sólo con color).
- *
- * @param {number} diferencia - Diferencia de la cuenta.
- * @returns {"Sobrante" | "Faltante" | "Exacto"} El texto descriptivo de la diferencia.
- */
-const textoDiferencia = (diferencia: number): "Sobrante" | "Faltante" | "Exacto" => {
-  if (diferencia > 0) return "Sobrante";
-  if (diferencia < 0) return "Faltante";
-  return "Exacto";
-};
-
-/**
- * Devuelve la variante visual del badge de la diferencia.
- *
- * @param {number} diferencia - Diferencia de la cuenta.
- * @returns {"positivo" | "negativo" | "ok"} La variante de la clase del badge.
- */
-const varianteDiferencia = (diferencia: number): "positivo" | "negativo" | "ok" => {
-  if (diferencia > 0) return "positivo";
-  if (diferencia < 0) return "negativo";
-  return "ok";
-};
 
 /**
  * Sección "Diferencia por método de pago" del modal "Libro diario".
@@ -88,40 +36,9 @@ const varianteDiferencia = (diferencia: number): "positivo" | "negativo" | "ok" 
  * renderiza nada: no se muestra un bloque vacío.
  */
 export const ArqueoDiferencia = ({ data }: ArqueoDiferenciaProps) => {
-  const detalle = useMemo(() => data?.detalle ?? [], [data]);
+  const vista = prepararArqueoVista(data);
 
-  /** Filas del desglose con la diferencia ya calculada (`real − sistema`). */
-  const filas = useMemo(
-    () =>
-      detalle.map((item) => {
-        const sistema = Number(item.sistema) || 0;
-        const real = Number(item.real) || 0;
-
-        return {
-          id_cuenta: item.id_cuenta,
-          nombre_cuenta: item.nombre_cuenta,
-          sistema,
-          real,
-          diferencia: real - sistema,
-        };
-      }),
-    [detalle],
-  );
-
-  /** Suma de las diferencias de las filas (el "total del desglose"). */
-  const sumaDesglose = useMemo(
-    () => filas.reduce((acc, fila) => acc + fila.diferencia, 0),
-    [filas],
-  );
-
-  if (!data || detalle.length === 0) {
-    return null;
-  }
-
-  const diferenciaTotal = Number(data.diferencia_total) || 0;
-  const hayDesajuste = Math.abs(sumaDesglose - diferenciaTotal) > 0.01;
-
-  return (
+  return vista ? (
     <section
       className="arqueo_diferencia"
       aria-labelledby="titulo_arqueo_diferencia"
@@ -148,7 +65,7 @@ export const ArqueoDiferencia = ({ data }: ArqueoDiferenciaProps) => {
           </thead>
 
           <tbody>
-            {filas.map((fila) => (
+            {vista.filas.map((fila) => (
               <tr key={fila.id_cuenta} className="arqueo_diferencia_fila">
                 <td
                   className="arqueo_diferencia_cuenta"
@@ -196,29 +113,29 @@ export const ArqueoDiferencia = ({ data }: ArqueoDiferenciaProps) => {
             <tr className="arqueo_diferencia_fila_totales">
               <td colSpan={3}>Total del desglose</td>
               <td className="arqueo_diferencia_num">
-                {formatearDiferencia(sumaDesglose)}
+                {formatearDiferencia(vista.sumaDesglose)}
               </td>
             </tr>
 
             <tr className="arqueo_diferencia_fila_total_caja">
               <td colSpan={3}>Diferencia total de la caja</td>
               <td className="arqueo_diferencia_num">
-                {formatearDiferencia(diferenciaTotal)}
+                {formatearDiferencia(vista.diferenciaTotal)}
               </td>
             </tr>
           </tfoot>
         </table>
       </div>
 
-      {hayDesajuste && (
+      {vista.hayDesajuste && (
         <p className="arqueo_diferencia_nota" aria-live="polite">
           El desglose guardado no coincide con la diferencia total de la caja
-          (total del desglose: {formatearDiferencia(sumaDesglose)}; diferencia
-          total de la caja: {formatearDiferencia(diferenciaTotal)}). Suele
+          (total del desglose: {formatearDiferencia(vista.sumaDesglose)}; diferencia
+          total de la caja: {formatearDiferencia(vista.diferenciaTotal)}). Suele
           ocurrir con las cajas cerradas antes de la corrección del guardado
           del arqueo.
         </p>
       )}
     </section>
-  );
+  ) : null;
 };

@@ -1,59 +1,28 @@
-import { useMemo } from "react";
 import { BookOpen, ArrowDownLeft, ArrowUpRight } from "lucide-react";
 
 import "./librodiario.css";
 
-export interface MovimientoLibroDiario {
-  id_movimiento: number;
-  usuario: string;
-  id_caja: number;
-  fecha: string;
-  hora: string;
-  categoria: string;
-  descripcion: string | null;
-  tipo: "ingreso" | "egreso";
-  cuenta: string;
-  monto: number;
-}
+import type { MovimientoLibroDiario } from "../../../tipadosTs/caja.typado";
+import {
+  calcularTotales,
+  codigoAsiento,
+  formatearMoneda,
+} from "./libroDiario.funciones";
 
 interface LibroDiarioProps {
   movimientos: MovimientoLibroDiario[];
 }
 
-const formatearMoneda = (valor: number) =>
-  valor.toLocaleString("es-AR", {
-    minimumFractionDigits: 0,
-  });
-
-const codigoAsiento = (id: number) => String(id).padStart(4, "0");
-
+/** Presenta los movimientos cronológicos y los totales del libro diario. */
 export const LibroDiarioGeneral = ({ movimientos }: LibroDiarioProps) => {
-  const totales = useMemo(() => {
-    const debe = movimientos
-      .filter((m) => m.tipo === "ingreso")
-      .reduce((acc, m) => acc + Number(m.monto), 0);
+  const totales = calcularTotales(movimientos);
 
-    const haber = movimientos
-      .filter((m) => m.tipo === "egreso")
-      .reduce((acc, m) => acc + Number(m.monto), 0);
-
-    return {
-      debe,
-      haber,
-      total: debe - haber,
-    };
-  }, [movimientos]);
-
-  if (!movimientos || movimientos.length === 0) {
-    return (
-      <div className="libro_diario_vacio">
-        <BookOpen size={28} />
-        <p>Todavía no hay movimientos registrados.</p>
-      </div>
-    );
-  }
-
-  return (
+  return !movimientos || movimientos.length === 0 ? (
+    <div className="libro_diario_vacio">
+      <BookOpen size={28} />
+      <p>Todavía no hay movimientos registrados.</p>
+    </div>
+  ) : (
     <section className="libro_diario_contenedor">
       {/* =====================================================
           TABLA

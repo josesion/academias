@@ -858,7 +858,7 @@ export const PrincipalAlumnos = () => {
           </section>
 
           {/* 2. Filtros locales para evitar actualizar el resto del panel al cambiarlos */}
-          <h1>hola</h1>
+
           <SeccionClasesProgramadas
             key={dniAlumno ?? "sin-alumno"}
             clases={clasesProgramadas}

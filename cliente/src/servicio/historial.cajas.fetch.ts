@@ -1,5 +1,6 @@
 import { PAGINA } from "./variables.globales";
 import { apiFetch ,type ApiResponse  } from "../utils/apiFetch";
+import type { MovimientoLibroDiario } from "../tipadosTs/caja.typado";
 
 
 export interface DataEstadoResult{
@@ -137,19 +138,6 @@ export const usuariosEscuelas = async ()
 
 export interface DataResumen {
     id_caja : number
-};
-
-interface MovimientoLibroDiario {
-  id_movimiento: number;
-  usuario: string;
-  id_caja: number;
-  fecha: string;
-  hora: string;
-  categoria: string;
-  descripcion: string | null;
-  tipo: "ingreso" | "egreso";
-  cuenta: string;
-  monto: number;
 };
 
 

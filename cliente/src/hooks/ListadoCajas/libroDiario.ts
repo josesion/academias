@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from "react";
+
 import { coloresSobrios } from "./ListadoCajasBase";
 
 import { type ListadoCajas , type ListadoCajaAction} from "../../reducers/listadoCajaReducer";
@@ -18,6 +20,19 @@ interface LibroDiarioCongif {
 export const libroDiario = ( config : LibroDiarioCongif) => {
 
     const { dispatchLibroDiario } = config;
+
+    /** Estado de salida del modal para dejar correr la animación CSS de cierre. */
+    const [estaCerrando, setEstaCerrando] = useState(false);
+    const timeoutCierreRef = useRef<number | null>(null);
+
+    // Limpia el timeout del cierre animado si el componente se desmonta.
+    useEffect(() => {
+      return () => {
+        if (timeoutCierreRef.current !== null) {
+          window.clearTimeout(timeoutCierreRef.current);
+        }
+      };
+    }, []);
 
     /**
      * Pide el libro diario de la caja y guarda el resultado en el estado.
@@ -73,8 +88,21 @@ export const libroDiario = ( config : LibroDiarioCongif) => {
       dispatchLibroDiario({ type : "SET_CARGA_DETALLE", payload : false });
     };
 
+    /**
+     * Cierra el modal del libro diario esperando la animación de salida (300 ms).
+     */
+    const manejarCierreConAnimacion = () => {
+      setEstaCerrando(true);
+      timeoutCierreRef.current = window.setTimeout(() => {
+        cerrarLibroDiario();
+        setEstaCerrando(false);
+        timeoutCierreRef.current = null;
+      }, 300);
+    };
+
 
  return{
     abrirLibroDiario, cerrarLibroDiario,
+    estaCerrando, manejarCierreConAnimacion,
  }   
 };
