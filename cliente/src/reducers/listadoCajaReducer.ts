@@ -12,6 +12,7 @@ interface Paginacion {
 
 
 export interface ListadoCajas{
+    filtrosAbiertos : boolean,
     modal :{
         libroDiario : boolean,
         modalGraficos : boolean,
@@ -55,10 +56,12 @@ export const initialStateListadoCaja = () : ListadoCajas =>({
         idCajaActual : null,
     },
 
+    filtrosAbiertos : false,
+
     carga : {
-        encabezado : false,
-        historial  : false,
-        usuarios   : false,
+        encabezado : true,
+        historial  : true,
+        usuarios   : true,
         detalle    : false,
     },
 
@@ -70,11 +73,7 @@ export const initialStateListadoCaja = () : ListadoCajas =>({
 
     estadoCaja : null, 
 
-    historialCajas :{
-        dataDetalle : null,
-        dataMetodo : null,
-        paginacion : null
-    },
+    historialCajas : null,
 
     filtrosBusqueda : {
         idUsuarioFiltro :  null,
@@ -99,6 +98,7 @@ export const initialStateListadoCaja = () : ListadoCajas =>({
 
 export type ListadoCajaAction =
 
+   | { type : "TOGGLE_FILTROS_BUSQUEDA" }
    | { type : "SET_MODAL_LIBRO_DIARIO" , payload : boolean}
    | { type : "SET_MODAL_GRFICOS_GLOBALES" , payload : boolean}
    | { type : "SET_ID_CAJA_ACTUAL" , payload : number | null}
@@ -147,6 +147,12 @@ export const listadoCajaReducer = ( state : ReturnType< typeof initialStateLista
 :ReturnType< typeof initialStateListadoCaja> =>{
 
     switch( action.type ){
+
+        case "TOGGLE_FILTROS_BUSQUEDA" :
+            return {
+                ...state,
+                filtrosAbiertos : !state.filtrosAbiertos
+            }
 
         case "SET_MODAL_LIBRO_DIARIO" :
             return {

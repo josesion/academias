@@ -1,6 +1,7 @@
 import { ItemGenerico } from "../ItemGenerico/ItemGenerico";
 import { ComponenteCargando } from "../../generales/Cargando/Cargando";
 import { SinResultado } from "../../generales/SinItemsListado/SinResultado";
+import { CompoError } from "../../generales/Error/Error";
 
 import "./listaMolde.css";
 
@@ -9,6 +10,8 @@ type ListadoMoldeProps<T extends object> = {
   carga: boolean;
   statusCode: number;
   error: boolean;
+  errorCode: string | null;
+  errorMessage: string | null;
   botonEstado: string;
   onEditar?: (data: T) => void;
   onEliminar?: (data: T) => void;
@@ -23,6 +26,9 @@ export function ListadoMolde<T extends object>({
   items,
   carga,
   statusCode,
+  error,
+  errorCode,
+  errorMessage,
   onEditar,
   onEliminar,
   botonEstado,
@@ -33,9 +39,16 @@ export function ListadoMolde<T extends object>({
       role="list"
       aria-label="Listado de registros"
     >
-      {carga === true ? (
-        <ComponenteCargando />
-      ) : statusCode === 404 ? (
+      {carga ? (
+        <ComponenteCargando local />
+      ) : error &&
+        !errorCode?.startsWith("NO_ACTIVE_") &&
+        !errorCode?.startsWith("SIN_LISTADO_") &&
+        errorCode !== "ALUMNO_LISTADO_VACIO" &&
+        errorCode !== "LISTADO_PROFESORES_VACIO" &&
+        errorCode !== "PLANES_LISTADO_VACIO" ? (
+        <CompoError mensaje={errorMessage ?? "No se pudo cargar el listado."} />
+      ) : statusCode === 404 || items.length === 0 || error ? (
         <SinResultado />
       ) : (
         <>

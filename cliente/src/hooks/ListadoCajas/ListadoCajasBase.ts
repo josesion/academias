@@ -87,6 +87,11 @@ export const useListaCajaBase = ( config : HistorialCajasConfig ) => {
       dispatchListadoCaja({type : "SET_FILTRO_BUSQUEDA_FECHAH", payload : event.target.value})
  };
 
+  /** Alterna la apertura del panel de filtros del historial de cajas. */
+  const alternarFiltrosBusqueda = () => {
+      dispatchListadoCaja({ type : "TOGGLE_FILTROS_BUSQUEDA" });
+  };
+
   const handlePaginaCambiada = (pagina: number) => {
        dispatchListadoCaja({type : "ACTUALIAR_PAGINA" , payload : pagina });
   };
@@ -127,9 +132,11 @@ export const useListaCajaBase = ( config : HistorialCajasConfig ) => {
 useEffect(()=>{
     const controlador = new AbortController();
     const signal = controlador.signal;
+    let vigente = true;
     
     // 1. Configuración del Timeout: Si la petición tarda más de 10s, se aborta y se notifica al usuario
     const timeoutId = setTimeout(() => {
+        if (!vigente) return;
         controlador.abort();
         dispatchListadoCaja({ 
           type : "SET_ERROR_HISTORIAL_CAJA", 
@@ -154,6 +161,7 @@ useEffect(()=>{
           // 4. Ejecución del servicio de historial de cajas pasando la señal de aborto
           const historialCajas = config.servicios.historialCajas;
           const resultHistorial = await historialCajas(data, signal);
+          if (!vigente) return;
 
           // 4.1. apiFetch no lanza: los fallos vuelven como valor de retorno.
           // Un abort manual no pisa ni datos ni error; un fallo real se muestra y corta el flujo.
@@ -196,13 +204,15 @@ useEffect(()=>{
 
         }catch(e: any){
           // 8. Manejo de errores: Ignoramos si fue cancelado intencionalmente por el AbortController
-          if (e.name !== 'AbortError') {
+          if (vigente && e.name !== 'AbortError') {
              dispatchListadoCaja({type : "SET_ERROR_HISTORIAL_CAJA", payload : "Error en el servidor, historial cajas."});
           }
         }finally{
           // 9. Limpieza final: Apagamos el timeout y desactivamos la bandera de carga
           clearTimeout(timeoutId);
-          dispatchListadoCaja({type : "SET_CARGA_HISTORIAL", payload : false});
+          if (vigente) {
+            dispatchListadoCaja({type : "SET_CARGA_HISTORIAL", payload : false});
+          }
         };
     };
 
@@ -211,6 +221,7 @@ useEffect(()=>{
 
     return () => {
         // 10. Cleanup del Hook: Limpia el timer y aborta fetch pendientes si cambian las dependencias o se desvanece el componente
+        vigente = false;
         clearTimeout(timeoutId);
         controlador.abort(); 
     };        
@@ -223,6 +234,7 @@ useEffect(()=>{
             stateListadoCaja, abrirLibroDiario : resumenDetalle.abrirLibroDiario, cerrarLibroDiario : resumenDetalle.cerrarLibroDiario,
             estaCerrando : resumenDetalle.estaCerrando, manejarCierreConAnimacion : resumenDetalle.manejarCierreConAnimacion,
             cachearUsuario, cachearEstado, cachearFechaD, cachearFechaH,
+            alternarFiltrosBusqueda,
             handlePaginaCambiada,
             abrirModalGlobal, cerrarModalGlobal,
         };

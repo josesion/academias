@@ -21,6 +21,7 @@ export const AmbProfesorUsuarios = () => {
     formData,
     barraPaginacion,
     carga,
+    cargandoFormulario,
     enProceso,
     estadoListado,
     filtroData,
@@ -73,6 +74,7 @@ export const AmbProfesorUsuarios = () => {
       // Manejo de Errores y Validación
       errorsZod={errorsZod}
       errorGenerico={errorGenerico}
+      cargandoFormulario={cargandoFormulario}
       // Handlers de Formulario
       onHandleCancelar={handleCancelar}
       onHandleChangeFormulario={handleChangeFormulario}
@@ -89,6 +91,8 @@ export const AmbProfesorUsuarios = () => {
       enProceso={enProceso}
       error={estadoListado.error} // Usando el error del estadoListado
       statuscode={estadoListado.statuscode} // Usando el statuscode del estadoListado
+      errorCodeListado={estadoListado.code}
+      errorMessageListado={estadoListado.message}
       // Acciones de la tabla
       onEliminar={handleEliminar}
       onModificar={handleModificar}

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Search, ChevronRight } from "lucide-react";
 
 import { FiltroFechas } from "../generales/FiltrosFechas/FiltrosFechas";
@@ -26,6 +25,10 @@ export interface FiltrosBusqueda {
 interface PropsBuscador {
   filtros: FiltrosBusqueda;
   usuario: UsuarioOption[] | null;
+  abierto: boolean;
+  onAlternar: () => void;
+  cargaUsuarios: boolean;
+  errorUsuarios: string | null;
   cachearUsuario: (e: React.ChangeEvent<HTMLSelectElement>) => void;
   cachearEstado: (e: React.ChangeEvent<HTMLSelectElement>) => void;
   cachearFechaD: (event: React.ChangeEvent<HTMLInputElement>) => void;
@@ -41,24 +44,26 @@ const listaEstadosCaja: EstadoCajaOption[] = [
   { idEstado: "con_diferencia", descripcion: "Con diferencia" },
 ];
 
+/** Presenta los filtros laterales y el estado de la consulta de usuarios. */
 export const BuscadorLateral = ({
   filtros,
   usuario,
+  abierto,
+  onAlternar,
+  cargaUsuarios,
+  errorUsuarios,
   cachearUsuario,
   cachearEstado,
   cachearFechaD,
   cachearFechaH,
   ariaControls = "filtros-busqueda-panel",
 }: PropsBuscador) => {
-  const [abierto, setAbierto] = useState(false);
-  const listaUsusarios = usuario === null ? [] : usuario;
-
   return (
     <div className={`buscador_lateral_panel ${abierto ? "abierto" : ""}`}>
       <button
         type="button"
         className="buscador_lateral_lengueta"
-        onClick={() => setAbierto((prev) => !prev)}
+        onClick={onAlternar}
         aria-expanded={abierto}
         aria-label={abierto ? "Ocultar filtros" : "Mostrar filtros"}
         aria-controls={ariaControls}
@@ -77,13 +82,21 @@ export const BuscadorLateral = ({
         <div className="buscador_lateral_fila">
           <div className="buscador_lateral_campo">
             <SelectorOpt<UsuarioOption>
-              categorias={listaUsusarios}
+              categorias={usuario ?? []}
               itemKey="id_usuario"
               itemLabel="usuario"
               onChangeSelector={cachearUsuario}
               name="idUsuarioFiltro"
-              labelDefault="Usuarios"
+              labelDefault={
+                cargaUsuarios
+                  ? "Cargando usuarios..."
+                  : !usuario?.length
+                    ? "Sin usuarios"
+                    : "Usuarios"
+              }
               value={filtros.idUsuarioFiltro ?? ""}
+              disabled={cargaUsuarios || Boolean(errorUsuarios)}
+              error={errorUsuarios}
             />
           </div>
 

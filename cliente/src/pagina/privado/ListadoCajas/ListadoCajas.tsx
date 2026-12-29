@@ -29,6 +29,7 @@ export const ListadoCajas = () => {
     cachearEstado,
     cachearFechaD,
     cachearFechaH,
+    alternarFiltrosBusqueda,
     handlePaginaCambiada,
     estaCerrando,
     manejarCierreConAnimacion,
@@ -40,6 +41,7 @@ export const ListadoCajas = () => {
     carga,
     error,
     filtrosBusqueda,
+    filtrosAbiertos,
     usuariosEscuela,
     detalleCaja,
     modal,
@@ -62,28 +64,28 @@ export const ListadoCajas = () => {
       <BuscadorLateral
         filtros={filtrosBusqueda}
         usuario={usuariosEscuela}
+        abierto={filtrosAbiertos}
+        onAlternar={alternarFiltrosBusqueda}
+        cargaUsuarios={carga.usuarios}
+        errorUsuarios={error.usuarios}
         cachearUsuario={cachearUsuario}
         cachearEstado={cachearEstado}
         cachearFechaD={cachearFechaD}
         cachearFechaH={cachearFechaH}
       />
 
-      {estadoCaja ? (
+      {error.encabezado ? (
+        <CompoError mensaje={error.encabezado} />
+      ) : estadoCaja || carga.encabezado ? (
         <EstadoCaja
           carga={carga.encabezado}
-          id_caja={estadoCaja ? estadoCaja.id_caja : 0}
-          usuario={estadoCaja ? estadoCaja.cajero : "Sin Cajero"}
-          fecha_apertura={estadoCaja ? estadoCaja.fecha_apertura : ""}
-          hora_apertura={estadoCaja ? estadoCaja.fecha_apertura : ""}
-          estado={
-            estadoCaja
-              ? estadoCaja.estado
-              : ("cerrada" as "abierta" | "cerrada")
-          }
-          total={estadoCaja ? estadoCaja.total : 0}
-          totales={
-            estadoCaja ? estadoCaja.totales : { efectivo: 0, virtual: 0 }
-          }
+          id_caja={estadoCaja?.id_caja ?? 0}
+          usuario={estadoCaja?.cajero ?? "Sin Cajero"}
+          fecha_apertura={estadoCaja?.fecha_apertura ?? ""}
+          hora_apertura={estadoCaja?.fecha_apertura ?? ""}
+          estado={estadoCaja?.estado ?? "cerrada"}
+          total={estadoCaja?.total ?? 0}
+          totales={estadoCaja?.totales ?? { efectivo: 0, virtual: 0 }}
         />
       ) : (
         <EstadoCajaCerrada />
@@ -91,19 +93,12 @@ export const ListadoCajas = () => {
 
       {/* 2. Sección Inferior: Detalle de Cajas (ancho completo) */}
       <div className="listado_cajas_panel">
-        {error.historial && <CompoError mensaje={error.historial} />}
-
-        {historialCajas ? (
-          <DetalleCajas
-            carga={carga.historial}
-            props={
-              historialCajas.dataDetalle ? historialCajas.dataDetalle : []
-            }
-            onAbrirLibroDiario={abrirLibroDiario}
-          />
-        ) : (
-          "Sin cajas"
-        )}
+        <DetalleCajas
+          carga={carga.historial}
+          error={error.historial}
+          props={historialCajas?.dataDetalle ?? []}
+          onAbrirLibroDiario={abrirLibroDiario}
+        />
       </div>
 
       <div>

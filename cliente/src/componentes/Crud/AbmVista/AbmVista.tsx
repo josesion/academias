@@ -29,6 +29,8 @@ interface AmbViewProps {
   cargandoFormulario?: boolean;
   error: boolean;
   statuscode: number;
+  errorCodeListado: string | null;
+  errorMessageListado: string | null;
 
   accionEliminar: string;
   tipoFormulario: "alta" | "modificar";
@@ -71,6 +73,8 @@ export const AmbVistas: React.FC<AmbViewProps> = (props) => {
     cargandoFormulario = false,
     error,
     statuscode,
+    errorCodeListado,
+    errorMessageListado,
     tipoFormulario,
     accionEliminar,
     botonTexto,
@@ -196,6 +200,8 @@ export const AmbVistas: React.FC<AmbViewProps> = (props) => {
             carga={carga}
             error={error}
             statusCode={statuscode}
+            errorCode={errorCodeListado}
+            errorMessage={errorMessageListado}
             botonEstado={botonTexto}
           />
         </section>

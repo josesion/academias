@@ -21,7 +21,12 @@ export const SinResultado = ({
   const ariaLabel = `${mensaje}. ${submensaje}`;
 
   return (
-    <div className="sin_resultado_contenedor" role="status" aria-live="polite" aria-label={ariaLabel}>
+    <div
+      className="sin_resultado_contenedor"
+      role="status"
+      aria-live="polite"
+      aria-label={ariaLabel}
+    >
       <div className="sin_resultado_card">
         {/* Sección de la animación sobria */}
         <div className="escena_busqueda">

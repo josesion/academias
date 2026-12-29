@@ -1,4 +1,4 @@
-import { useState , useEffect, useContext} from "react";
+import { useReducer, useEffect, useContext, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 // Seccion de typados
 import type { PaginacionProps } from "../tipadosTs/genericos";
@@ -9,6 +9,11 @@ import { transformErrores } from "./erroresZod";
 import { peticiones } from "../utils/peticiones";
 import { RutasProtegidasContext } from "../contexto/protectRutas";
 import { useNotificaciones } from "../contexto/notificaciones.context";
+import {
+    crearEstadoAbmGenerico,
+    reducirEstadoAbmGenerico,
+} from "../reducers/abmGenericoReducer";
+import type { EstadoAbmGenerico } from "../reducers/abmGenericoReducer";
 
 /**
  * @typedef {function(data: any, signal?: AbortSignal): Promise<any>} ServicioCrud
@@ -64,36 +69,59 @@ export const useAbmGenerico = <TData>( config : AbmConfig) =>{
     const { exito, error, info } = useNotificaciones();
     const navegar = useNavigate();
 
-// --- Estado para actulizar el estado al entrar en focus
-    const [actualizarGenerico , setActualizarGernerico ] = useState<number>(0);
-// --- Estados de Control de UI (Modales, Carga, Mensajes) ---
-    const [ modal , setModal]  = useState<boolean>(false);         // Controla la visibilidad del modal de Alta/Modificar.
-    const [ modalEliminar , setModalEliminar] = useState<boolean>(false); // Controla la visibilidad del modal de confirmación de Eliminar.
-    const [ accionEliminar , setAccionEliminar] = useState<string >("") ; // Texto dinámico para el modal de eliminación.
-    const [ textoboton , setTextoBoton] = useState<"Eliminar" | "Restaurar" >("Eliminar") // Texto del botón de acción en la tabla (según el estado).
-    const [ estadoUrl , setEstadoUrl ] = useState<"activos" | "inactivos">("inactivos"); // Estado de la entidad (para la URL de eliminación/restauración).
-    const [ tipoFormulario , setTipoFormulario] = useState<"alta" | "modificar">("alta"); // Determina el modo del formulario.
-    const [ carga , setCarga] = useState<boolean>(true);         // Estado de carga/loading para peticiones.
-    const [enProceso, setEnProceso] = useState<boolean>(false);
-    
-// --- Estados de Datos y Errores ---
-    const [dataListado, setDataListado] = useState<TData[]>([]);              // Almacena el listado de entidades.
-    const [ errorsZod, setErrorsZod] = useState<Record<string, string | null>>({ }); // Errores de validación del backend (Zod).
-    const [ errorGenerico, setErrorGenerico] = useState<string | null>(null);   // Mensajes de error generales del backend/conexión.
-    const [ actualizarListado , setActualizarListado] = useState<number>(0);   // Contador para forzar la actualización del listado.
-    const [ estadoListado , setEstadoListado] = useState({ error : false , statuscode : 0}); // Estado y código de la última respuesta del listado.
-  
-// --- Estados del Formulario y Filtros ---
-    const [ formData , setFormData ] = useState<any>({   // Datos del formulario de alta/modificación.
-        ...config.inicialFormData
-    });
-    const [ barraPaginacion , setBarraPaginacion ] = useState<PaginacionProps>(config.paginacion); // Datos de la paginación (total de páginas, etc.).
-    const [filtroData , setFiltroData] =  useState<any>({ // Datos del filtro de búsqueda (incluye paginación y estado).
-        ... config.inicialFiltros ,
-        estado : "activos" ,
-        pagina : config.paginacion.pagina,
-        limite : config.paginacion.limite
-        } );
+    const [estado, dispatch] = useReducer(
+        reducirEstadoAbmGenerico<TData>,
+        config,
+        crearEstadoAbmGenerico<TData>,
+    );
+    const {
+        actualizarGenerico,
+        modal,
+        modalEliminar,
+        accionEliminar,
+        textoboton,
+        estadoUrl,
+        tipoFormulario,
+        carga,
+        enProceso,
+        cargandoFormulario,
+        dataListado,
+        errorsZod,
+        errorGenerico,
+        actualizarListado,
+        estadoListado,
+        formData,
+        barraPaginacion,
+        filtroData,
+    } = estado;
+
+    /** Crea un adaptador tipado para actualizar un campo del estado centralizado. */
+    const crearSetterEstado = <K extends keyof EstadoAbmGenerico<TData>>(campo: K) =>
+        (valor: EstadoAbmGenerico<TData>[K]) => {
+            dispatch({
+                type: "ACTUALIZAR_ESTADO",
+                payload: { [campo]: valor } as Partial<EstadoAbmGenerico<TData>>,
+            });
+        };
+
+    const setModal = crearSetterEstado("modal");
+    const setModalEliminar = crearSetterEstado("modalEliminar");
+    const setAccionEliminar = crearSetterEstado("accionEliminar");
+    const setTextoBoton = crearSetterEstado("textoboton");
+    const setEstadoUrl = crearSetterEstado("estadoUrl");
+    const setTipoFormulario = crearSetterEstado("tipoFormulario");
+    const setCarga = crearSetterEstado("carga");
+    const setEnProceso = crearSetterEstado("enProceso");
+    const setCargandoFormulario = crearSetterEstado("cargandoFormulario");
+    const setDataListado = crearSetterEstado("dataListado");
+    const setErrorsZod = crearSetterEstado("errorsZod");
+    const setErrorGenerico = crearSetterEstado("errorGenerico");
+    const setEstadoListado = crearSetterEstado("estadoListado");
+    const setFormData = crearSetterEstado("formData");
+    const setBarraPaginacion = crearSetterEstado("barraPaginacion");
+    const setFiltroData = crearSetterEstado("filtroData");
+
+    const envioFormularioEnCurso = useRef(false);
 
 
 
@@ -219,7 +247,14 @@ export const useAbmGenerico = <TData>( config : AbmConfig) =>{
 /** Maneja el envío del formulario de Alta o Modificación. */
   const handleSubmit   = async(e : React.FormEvent<HTMLFormElement>) =>{ 
         e.preventDefault();
-    
+        if (envioFormularioEnCurso.current) return;
+
+        envioFormularioEnCurso.current = true;
+        setCargandoFormulario(true);
+        setErrorGenerico(null);
+
+        try {
+
         // Selecciona el servicio correcto (registro o modificar)
         const servicioApiFetch = tipoFormulario === "alta"
             ? config.servicios.registro
@@ -266,7 +301,7 @@ export const useAbmGenerico = <TData>( config : AbmConfig) =>{
         exito(mensajeFinal);
         setErrorGenerico(null);
         setErrorsZod({null : null });
-        setActualizarListado( actualizarListado + 1 );
+        dispatch({ type: "INCREMENTAR_ACTUALIZACION_LISTADO" });
         setFormData({
             ... config.inicialFormData
         });
@@ -279,7 +314,13 @@ export const useAbmGenerico = <TData>( config : AbmConfig) =>{
             console.error(`Error en el canal de comunicación para ${config.recursoSingular}`);
         };
         
-        return setModal(false)
+        setModal(false);
+        } catch {
+            setErrorGenerico("Ocurrió un error inesperado al guardar los datos.");
+        } finally {
+            envioFormularioEnCurso.current = false;
+            setCargandoFormulario(false);
+        }
     };
 
 /** Maneja el envío de la confirmación de Eliminación/Restauración. */
@@ -305,7 +346,7 @@ const handleSubmitEliminar = async () => {
                 console.error(`Error en el canal de comunicación para ${config.recursoSingular}`);
             };            
             await new Promise(resolve => setTimeout(resolve, 800));
-            setActualizarListado(actualizarListado + 1);
+            dispatch({ type: "INCREMENTAR_ACTUALIZACION_LISTADO" });
             setModalEliminar(false);
             exito(resultado.message);
         }
@@ -362,16 +403,33 @@ const handleSubmitEliminar = async () => {
             if (!listado_alumnos.error && listado_alumnos.data && listado_alumnos.paginacion) {
                 setDataListado(listado_alumnos.data);
                 setBarraPaginacion(listado_alumnos.paginacion);
-                setEstadoListado({ error: listado_alumnos.error, statuscode: listado_alumnos.statusCode })
+                setEstadoListado({
+                    error: false,
+                    statuscode: listado_alumnos.statusCode,
+                    code: listado_alumnos.code ?? null,
+                    message: listado_alumnos.message ?? null,
+                });
             }else{  
                 // Error o lista vacía: Limpia los datos y resetea la paginación a 1.
-                setEstadoListado({ error: listado_alumnos.error , statuscode: 404 }); 
+                setEstadoListado({
+                    error: listado_alumnos.error === true,
+                    statuscode: listado_alumnos.statusCode ?? 404,
+                    code: listado_alumnos.code ?? null,
+                    message: listado_alumnos.message ?? null,
+                });
                 setDataListado([]); 
                 setBarraPaginacion({ ...config.paginacion, contadorPagina: 1 }); 
-            }
+           }
         } catch (error) {
             // Manejo de errores de conexión/aborto.
-            setErrorGenerico('Ocurrió un error inesperado al cargar los datos.');
+            setEstadoListado({
+                error: true,
+                statuscode: 0,
+                code: "REQUEST_FAILED",
+                message: "Ocurrió un error inesperado al cargar los datos.",
+            });
+            setDataListado([]);
+            setBarraPaginacion({ ...config.paginacion, contadorPagina: 1 });
         } finally {
             clearTimeout(timeoutId);
             setCarga(false);
@@ -403,7 +461,7 @@ useEffect(() => {
     canalComunicacion.onmessage = (event) => {
         if (event && event.data !== undefined && event.data !== null) {
             // Forzamos la actualización de la tabla/listado ejecutando tu state
-            setActualizarGernerico((prev) => prev + 1); 
+            dispatch({ type: "INCREMENTAR_ACTUALIZACION_GENERICA" });
         }
     };
 
@@ -419,7 +477,7 @@ useEffect(() => {
 // Efecto para poder actualizar los estados al volver a tener el foco
     useEffect(() => {
         const handleFocus = () => {
-            setActualizarGernerico(prev => prev + 1);
+            dispatch({ type: "INCREMENTAR_ACTUALIZACION_GENERICA" });
         };
 
         window.addEventListener("focus", handleFocus);
@@ -446,8 +504,9 @@ useEffect(() => {
         formData,
         filtroData,
         barraPaginacion,
-        carga,
+        carga,
         enProceso,
+        cargandoFormulario,
         estadoListado,
         errorsZod, errorGenerico,
         tipoFormulario, accionEliminar, textoboton,
