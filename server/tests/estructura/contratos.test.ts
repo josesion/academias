@@ -365,3 +365,17 @@ describe("Registro gratuito · prevalidación de credenciales", () => {
         expect(flujoRegistro).toMatch(/inputs\.usuario, contrasenaValidada/);
     });
 });
+
+describe("Métricas de alumno · paginación del historial de asistencias", () => {
+    it("envía limit y offset como texto en la consulta preparada", () => {
+        const data = sinComentarios(leerSrc("data/metricas.alumnos.data.ts"));
+        const inicio = data.indexOf("const asistenciasPorInscripcion");
+        const fin = data.indexOf("\n};", inicio);
+        const consulta = data.slice(inicio, fin);
+
+        expect(consulta).toMatch(/LIMIT \? OFFSET \?/);
+        expect(consulta).toMatch(
+            /const valor\s*:\s*unknown\[\]\s*=\s*\[\s*id_inscripcion,\s*String\(limit\),\s*String\(offset\)\s*\]/,
+        );
+    });
+});

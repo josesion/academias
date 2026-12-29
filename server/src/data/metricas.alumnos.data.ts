@@ -598,7 +598,7 @@ const asistenciasPorInscripcion = async ( id_inscripcion : number, page: number,
                             ORDER BY a.fecha DESC, hc.hora_inicio ASC, a.id_asistencia DESC
                             LIMIT ? OFFSET ?;`;
 
-    const valor : unknown[] = [ id_inscripcion, limit, offset ];
+    const valor : unknown[] = [ id_inscripcion, String(limit), String(offset) ];
 
     return await listarEntidadSinPaginacion({
         slqListado : sql,

@@ -265,7 +265,7 @@ const horarioEscuelaServicio = async ( data : IdEscuelaInputs)
     const infoHorario :  HorarioClaseData[] | null | undefined  = resultHorario.code === 'HORARIO_ESCUELA_LISTED' 
                         ?  resultHorario.data
                         : null;
-
+  
     if ( infoHorario !== undefined ){
         return {
             error : false, 
