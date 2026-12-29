@@ -10,7 +10,7 @@
  * - **Rol "intermedio"**: inscribe con método de pago y registra movimiento de caja.
  */
 
-import { useContext, useCallback, useRef } from "react";
+import { useCallback, useContext, useMemo, useReducer, useRef } from "react";
 import { RutasProtegidasContext } from "../../contexto/protectRutas";
 import { useNotificaciones } from "../../contexto/notificaciones.context";
 import { peticionComunicacion } from "../../utils/canalComunicacion";
@@ -18,7 +18,6 @@ import { fechaHoy, fechaVencimiento } from "../../utils/fecha";
 import { InscripcionReducer, inicialState } from "../../reducers/inscripcionReducer";
 import type { CampoInscripcion } from "../../reducers/inscripcionReducer";
 import { initialStateMetricas, metricasReducer } from "../../reducers/metricasReducer";
-import { useReducer } from "react";
 import { useCajaBase } from "../caja/useCajaBase";
 import { useEntidadesExternasCaja } from "../caja/useEntidadesExternasCaja";
 
@@ -55,22 +54,22 @@ export const useInscripcionRapida = ({
   onCerrarRef.current = onCerrar;
   onInscripcionExitosaRef.current = onInscripcionExitosa;
 
-  const config = {
+  const config = useMemo(() => ({
     usuario: rol?.usuario || "Usuario",
     servicios: {
       listaAlumnosPaginado: listadoAlumnos,
       listaPlanPaginado: listadoPlanesUsuarios,
       listadoAlumnosBusqueda: listadoAlumnoSinPag,
       listadoPlanesBusqueda: listadoPlaneSinPag,
-      listadoCategoriaCaja: listadoCategoriaCaja,
-      listadoTipoCuentas: listadoTipoCuentas,
-      abrirCaja: abrirCaja,
-      cerrarCaja: cerrarCaja,
+      listadoCategoriaCaja,
+      listadoTipoCuentas,
+      abrirCaja,
+      cerrarCaja,
       metodoInscripcion: incripcion,
       registroMovimiento: registrarMovimientoCaja,
       inscripcionCategoriaCaja: buscarInscripcionCategoria,
-      obtenerIdCaja: obtenerIdCaja,
-      cuentasSesion: cuentasSesion,
+      obtenerIdCaja,
+      cuentasSesion,
     },
     paginacion: {
       pagina: 1,
@@ -86,7 +85,7 @@ export const useInscripcionRapida = ({
     inicialFiltroPlan: {
       descripcion: "",
     },
-  };
+  }), [rol?.usuario]);
 
   const [, dispatchMetricas] = useReducer(metricasReducer, initialStateMetricas());
 
@@ -120,6 +119,18 @@ export const useInscripcionRapida = ({
     },
     paginacion: config.paginacion,
   }));
+
+  const planRef = useRef<HTMLInputElement>(null);
+  const alumnoRef = useRef<HTMLInputElement>(null);
+  const metodoPagoRef = useRef<HTMLSelectElement>(null);
+  const referenciasCampos = { plan: planRef, alumno: alumnoRef, metodoPago: metodoPagoRef };
+
+  /** Enfoca el campo de inscripción que requiere atención. */
+  const enfocarCampo = useCallback((campo: CampoInscripcion) => {
+    if (campo === "plan") planRef.current?.focus();
+    else if (campo === "alumno") alumnoRef.current?.focus();
+    else metodoPagoRef.current?.focus();
+  }, []);
 
   // ─────────────────────────────
   // INFO ALUMNOS
@@ -207,8 +218,8 @@ export const useInscripcionRapida = ({
     cajaApertura.dispatch({ type: "CARGA_MOVIEMENTO_APERTURA", payload: true });
     let idCajaActual = idCajaApertura;
     try {
-      const cajaConsultada = await config.servicios.obtenerIdCaja({});
-      if (cajaConsultada.code === "ID_CAJA_OK" && cajaConsultada.data) {
+      const cajaConsultada = await config.servicios.obtenerIdCaja();
+      if (!cajaConsultada.error && cajaConsultada.code === "ID_CAJA_OK") {
         idCajaActual = cajaConsultada.data.id_caja;
       }
     } catch {
@@ -219,7 +230,10 @@ export const useInscripcionRapida = ({
 
     dispatch({
       type: "SET_MOVIMIENTOS_IDS",
-      payload: { id_caja: idCajaActual },
+      payload: {
+        id_caja: idCajaActual,
+        id_categoria: state.detalleMovimientoIds.id_categoria,
+      },
     });
     dispatch({ type: "SET_ESTADO_CONSULTA_CAJA", payload: "abierta" });
     dispatch({ type: "SET_ETAPA_CAJA_INSCRIPCION", payload: "formulario" });
@@ -268,10 +282,7 @@ export const useInscripcionRapida = ({
   }, [dispatch, dispatchCaja, dispatchMetricas, resetFormulario, exito]);
 
   const handleInscribir = useCallback(
-    async (
-      e: React.FormEvent<HTMLFormElement>,
-      enfocarCampo: (campo: CampoInscripcion) => void,
-    ) => {
+    async (e: React.FormEvent<HTMLFormElement>) => {
       e.preventDefault();
 
       const esIntermedio = rol?.tipo === "intermedio";
@@ -293,9 +304,13 @@ export const useInscripcionRapida = ({
 
       if (primerCampoInvalido) {
         dispatch({ type: "SET_ERROR_GENERICO", payload: null });
-        window.setTimeout(() => enfocarCampo(primerCampoInvalido), 0);
+        enfocarCampo(primerCampoInvalido);
         return;
       }
+
+      const alumnoSeleccionado = state.alumno;
+      const planSeleccionado = state.plan;
+      if (alumnoSeleccionado === null || planSeleccionado === null) return;
 
       dispatch({ type: "SET_ERROR_GENERICO", payload: null });
       dispatch({ type: "INICIAR_OPERACION_INSCRIPCION" });
@@ -304,9 +319,9 @@ export const useInscripcionRapida = ({
       try {
         if (esIntermedio) {
           dispatch({ type: "SET_ESTADO_CONSULTA_CAJA", payload: "consultando" });
-          let cajaConsultada;
+          let cajaConsultada: Awaited<ReturnType<typeof obtenerIdCaja>>;
           try {
-            cajaConsultada = await config.servicios.obtenerIdCaja({});
+            cajaConsultada = await config.servicios.obtenerIdCaja();
           } catch {
             dispatch({ type: "SET_ESTADO_CONSULTA_CAJA", payload: "error" });
             dispatch({
@@ -316,11 +331,14 @@ export const useInscripcionRapida = ({
             return;
           }
 
-          if (cajaConsultada.code === "ID_CAJA_OK" && cajaConsultada.data) {
+          if (!cajaConsultada.error && cajaConsultada.code === "ID_CAJA_OK") {
             idCajaActual = cajaConsultada.data.id_caja;
             dispatch({
               type: "SET_MOVIMIENTOS_IDS",
-              payload: { id_caja: idCajaActual },
+              payload: {
+                id_caja: idCajaActual,
+                id_categoria: state.detalleMovimientoIds.id_categoria,
+              },
             });
             dispatch({ type: "SET_ESTADO_CONSULTA_CAJA", payload: "abierta" });
           } else {
@@ -338,7 +356,7 @@ export const useInscripcionRapida = ({
               type: "SET_ERROR_ENTIDAD",
               payload: { entidad: "metodoPago", mensaje: "Selecciona un método de pago." },
             });
-            window.setTimeout(() => enfocarCampo("metodoPago"), 0);
+            enfocarCampo("metodoPago");
             return;
           }
         }
@@ -347,20 +365,20 @@ export const useInscripcionRapida = ({
         const servicioApiFetch = config.servicios.metodoInscripcion;
 
         // Usar DNI si existe, sino usar email como identificador del alumno
-        const dniAlumno = state.alumno.Dni 
-            ? Number(state.alumno.Dni) 
+        const dniAlumno = alumnoSeleccionado.Dni
+            ? Number(alumnoSeleccionado.Dni)
             : undefined;
-        const emailAlumno = state.alumno.email || undefined;
+        const emailAlumno = alumnoSeleccionado.email || undefined;
 
         const datosInscpDetalle = {
-          id_plan: state.plan.id,
+          id_plan: planSeleccionado.id,
           dni_alumno: dniAlumno,
           email_alumno: emailAlumno,
           fecha_inicio: fechaHoy(),
-          fecha_fin: fechaVencimiento(state.plan.meses),
-          monto: Number(state.plan.monto),
-          meses_asignados_inscritos: state.plan.meses,
-          clases_asignadas_inscritas: state.plan.clases,
+          fecha_fin: fechaVencimiento(planSeleccionado.meses),
+          monto: Number(planSeleccionado.monto),
+          meses_asignados_inscritos: planSeleccionado.meses,
+          clases_asignadas_inscritas: planSeleccionado.clases,
           id_caja: idCajaActual,
           id_categoria: state.detalleMovimientoIds.id_categoria,
           id_cuenta: state.cuenta,
@@ -380,7 +398,7 @@ export const useInscripcionRapida = ({
         dispatch({ type: "FINALIZAR_OPERACION_INSCRIPCION" });
       }
     },
-    [rol, state, config, dispatch, handleExitoInscripcion],
+    [rol, state, config, dispatch, enfocarCampo, handleExitoInscripcion],
   );
 
   /**
@@ -404,6 +422,7 @@ export const useInscripcionRapida = ({
     handleTextAreaNotas: metodoPago.handleTextAreaNotas,
 
     handleInscribir,
+    referenciasCampos,
     handleCancelar,
     handleConfirmarAperturaCaja,
     handleCancelarAperturaCaja,

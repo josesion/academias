@@ -26,6 +26,7 @@ export const InscripcionPage = () => {
     handleCachearAlumno,
     handleCachearMetodoPago,
     handleTextAreaNotas,
+    referenciasCampos,
     handleInscribir,
     handleCancelar,
     handleConfirmarAperturaCaja,
@@ -64,6 +65,8 @@ export const InscripcionPage = () => {
         <InscripcionForm
           errorGenerico={state.errorGenerico}
           errorEntidades={state.errorEntidades}
+          cargaEntidades={state.cargaEntidades}
+          referenciasCampos={referenciasCampos}
           listadoPlan={state.listadoPlan}
           busquedaAlumno={state.filtrosBusqueda.filtroBusquedaAlumno.busqueda ?? ""}
           plan={state.plan}

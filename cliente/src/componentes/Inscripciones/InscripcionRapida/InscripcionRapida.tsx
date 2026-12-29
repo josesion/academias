@@ -42,6 +42,7 @@ export const InscripcionRapida = ({
     handleCachearAlumno,
     handleCachearMetodoPago,
     handleTextAreaNotas,
+    referenciasCampos,
     handleInscribir,
     handleCancelar,
     handleConfirmarAperturaCaja,
@@ -91,6 +92,8 @@ export const InscripcionRapida = ({
           <InscripcionForm
             errorGenerico={state.errorGenerico}
             errorEntidades={state.errorEntidades}
+            cargaEntidades={state.cargaEntidades}
+            referenciasCampos={referenciasCampos}
             plan={state.plan}
             alumno={state.alumno}
             notas={state.notas}

@@ -1,6 +1,6 @@
 
 
-import { useReducer, useContext } from "react";
+import { useReducer, useContext, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { RutasProtegidasContext } from "../../contexto/protectRutas";
 import { useNotificaciones } from "../../contexto/notificaciones.context";
@@ -20,6 +20,7 @@ import { InscripcionMetodoPago } from "./InscripcionMetodoPago";
 
 // Typados 
 import {type PaginacionProps } from "../../tipadosTs/genericos";
+import type { ApiResponse } from "../../utils/apiFetch";
 
 
 
@@ -49,7 +50,7 @@ interface InscripcionConfig {
         registroMovimiento  : ServicioCrud,
 
         inscripcionCategoriaCaja : ServicioCrud,  
-        obtenerIdCaja :  ServicioCrud,
+        obtenerIdCaja : () => Promise<ApiResponse<{ id_caja: number }>>,
 
         cuentasSesion : ServicioCrud,
     },
@@ -103,6 +104,17 @@ export const useInscipcion =( config : InscripcionConfig) =>{
 
             paginacion : config.paginacion
      }));
+
+    const referenciasCampos = {
+        plan: useRef<HTMLInputElement>(null),
+        alumno: useRef<HTMLInputElement>(null),
+        metodoPago: useRef<HTMLSelectElement>(null),
+    };
+
+    /** Enfoca el campo de inscripción que requiere atención. */
+    const enfocarCampo = (campo: CampoInscripcion) => {
+        referenciasCampos[campo].current?.focus();
+    };
 
     // ─────────────────────────────
     // INFO ALUMNOS
@@ -198,8 +210,8 @@ const handleAbrirCajaInscripcion = async () => {
     cajaApertura.dispatch({ type: "CARGA_MOVIEMENTO_APERTURA", payload: true });
     let idCajaActual = idCajaApertura;
     try {
-        const cajaConsultada = await config.servicios.obtenerIdCaja({});
-        if (cajaConsultada.code === "ID_CAJA_OK" && cajaConsultada.data) {
+        const cajaConsultada = await config.servicios.obtenerIdCaja();
+        if (!cajaConsultada.error && cajaConsultada.code === "ID_CAJA_OK") {
             idCajaActual = cajaConsultada.data.id_caja;
         }
     } catch {
@@ -210,23 +222,26 @@ const handleAbrirCajaInscripcion = async () => {
 
     dispatch({
         type: "SET_MOVIMIENTOS_IDS",
-        payload: { id_caja: idCajaActual },
+        payload: {
+            id_caja: idCajaActual,
+            id_categoria: state.detalleMovimientoIds.id_categoria,
+        },
     });
     dispatch({ type: "SET_ESTADO_CONSULTA_CAJA", payload: "abierta" });
     dispatch({ type: "SET_ETAPA_CAJA_INSCRIPCION", payload: "formulario" });
 };
 
 
-const handleInscribir = async (
-    e: React.FormEvent<HTMLFormElement>,
-    enfocarCampo: (campo: CampoInscripcion) => void,
-) => {
+/** Valida el formulario y envía la inscripción al backend. */
+const handleInscribir = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
 
         const esIntermedio = rol?.tipo === "intermedio";
+        const alumnoSeleccionado = state.alumno;
+        const planSeleccionado = state.plan;
         const errores: Record<CampoInscripcion, string | null> = {
-            plan: state.plan === null ? "Selecciona un plan." : null,
-            alumno: state.alumno === null ? "Selecciona un alumno." : null,
+            plan: planSeleccionado === null ? "Selecciona un plan." : null,
+            alumno: alumnoSeleccionado === null ? "Selecciona un alumno." : null,
             metodoPago: null,
         };
 
@@ -242,9 +257,11 @@ const handleInscribir = async (
 
         if (primerCampoInvalido) {
             dispatch({ type: "SET_ERROR_GENERICO", payload: null });
-            window.setTimeout(() => enfocarCampo(primerCampoInvalido), 0);
+            enfocarCampo(primerCampoInvalido);
             return;
         }
+
+        if (alumnoSeleccionado === null || planSeleccionado === null) return;
 
         dispatch({ type: "SET_ERROR_GENERICO", payload: null });
         dispatch({type : "INICIAR_OPERACION_INSCRIPCION"});
@@ -255,7 +272,7 @@ const handleInscribir = async (
                     dispatch({ type: "SET_ESTADO_CONSULTA_CAJA", payload: "consultando" });
                     let cajaConsultada;
                     try {
-                        cajaConsultada = await config.servicios.obtenerIdCaja({});
+                        cajaConsultada = await config.servicios.obtenerIdCaja();
                     } catch {
                         dispatch({ type: "SET_ESTADO_CONSULTA_CAJA", payload: "error" });
                         dispatch({
@@ -265,11 +282,14 @@ const handleInscribir = async (
                         return;
                     }
 
-                    if (cajaConsultada.code === "ID_CAJA_OK" && cajaConsultada.data) {
+                    if (!cajaConsultada.error && cajaConsultada.code === "ID_CAJA_OK") {
                         idCajaActual = cajaConsultada.data.id_caja;
                         dispatch({
                             type: "SET_MOVIMIENTOS_IDS",
-                            payload: { id_caja: idCajaActual },
+                            payload: {
+                                id_caja: idCajaActual,
+                                id_categoria: state.detalleMovimientoIds.id_categoria,
+                            },
                         });
                         dispatch({ type: "SET_ESTADO_CONSULTA_CAJA", payload: "abierta" });
                     } else {
@@ -287,7 +307,7 @@ const handleInscribir = async (
                             type: "SET_ERROR_ENTIDAD",
                             payload: { entidad: "metodoPago", mensaje: "Selecciona un método de pago." },
                         });
-                        window.setTimeout(() => enfocarCampo("metodoPago"), 0);
+                        enfocarCampo("metodoPago");
                         return;
                     }
                 }
@@ -297,21 +317,21 @@ const handleInscribir = async (
                 const servicioApiFetch = config.servicios.metodoInscripcion;
                 
                 // Usar DNI si existe, sino usar email como identificador del alumno
-                const dniAlumno = state.alumno.Dni 
-                    ? Number(state.alumno.Dni) 
+                const dniAlumno = alumnoSeleccionado.Dni
+                    ? Number(alumnoSeleccionado.Dni)
                     : undefined;
-                const emailAlumno = state.alumno.email || undefined;
+                const emailAlumno = alumnoSeleccionado.email || undefined;
 
                 const datosInscpDetalle = {
                     //id_escuela : state.inscripcionData.id_escuela,
-                    id_plan    : state.plan.id,
+                    id_plan    : planSeleccionado.id,
                     dni_alumno : dniAlumno,
                     email_alumno: emailAlumno,
                     fecha_inicio :fechaHoy(),
-                    fecha_fin    : fechaVencimiento(state.plan.meses),
-                    monto  : Number(state.plan.monto),
-                    meses_asignados_inscritos : state.plan.meses,
-                    clases_asignadas_inscritas : state.plan.clases,
+                    fecha_fin    : fechaVencimiento(planSeleccionado.meses),
+                    monto  : Number(planSeleccionado.monto),
+                    meses_asignados_inscritos : planSeleccionado.meses,
+                    clases_asignadas_inscritas : planSeleccionado.clases,
 
                     id_caja : idCajaActual,
                     id_categoria : state.detalleMovimientoIds.id_categoria,
@@ -382,6 +402,7 @@ const handleCancelar = (e : React.MouseEvent<HTMLButtonElement>) =>{
         handleTextAreaNotas : metedoPago.handleTextAreaNotas,
 
         handleInscribir,
+        referenciasCampos,
         handleCancelar,
         handleConfirmarAperturaCaja,
         handleCancelarAperturaCaja,

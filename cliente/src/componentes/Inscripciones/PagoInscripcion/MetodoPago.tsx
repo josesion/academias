@@ -18,6 +18,7 @@ interface MetodoPagoProps {
   handleCachearMetodoPago: (e: React.ChangeEvent<HTMLSelectElement>) => void;
   handleTextAreaNotas: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
   error?: string | null;
+  cargando?: boolean;
   inputRef?: React.Ref<HTMLSelectElement>;
 }
 
@@ -31,13 +32,21 @@ export const MetodoPagoInscripcion: React.FC<MetodoPagoProps> = (props) => {
         {/* Usamos las clases de la tarjeta para los selectores */}
 
         <div className="contenedor_selectores">
+          {props.cargando && (
+            <p role="status" aria-live="polite">Cargando métodos de pago...</p>
+          )}
+          {!props.cargando && !props.error && props.listaMetodoPago.length === 0 && (
+            <p role="status">No hay métodos de pago disponibles.</p>
+          )}
           <SelectorOpt
             categorias={props.listaMetodoPago}
             itemKey="id_metodo"
             itemLabel="descripcion_cuenta"
             name="metodo_pago"
+            labelDefault="Seleccionar método de pago"
             onChangeSelector={handleCachearMetodoPago}
             value={props.valueMetodoPago ?? ""}
+            disabled={props.cargando || Boolean(props.error) || props.listaMetodoPago.length === 0}
             error={props.error}
             inputRef={props.inputRef}
           />

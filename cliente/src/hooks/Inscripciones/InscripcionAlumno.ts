@@ -17,6 +17,7 @@ interface AlumnoInscripciones {
 };
 
 
+/** Coordina la búsqueda y selección de alumnos para la inscripción. */
 export const InscripcionAlumno = ( config : AlumnoInscripciones ) => {
 
     const { state , dispatch} = config;
@@ -25,6 +26,9 @@ export const InscripcionAlumno = ( config : AlumnoInscripciones ) => {
     // ──────────────────────────────────────────────────────────────
     /** Busca al alumno por DNI, nombre, apellido o correo y cachea la selección. */
     const handleCachearAlumno = (e: React.ChangeEvent<HTMLInputElement>) =>{
+
+        dispatch({ type: "SET_CARGANDO_ENTIDAD", payload: { entidad: "alumno", bandera: true } });
+        dispatch({ type: "SET_ERROR_ENTIDAD", payload: { entidad: "alumno", mensaje: null } });
 
         dispatch({type : "SET_FILTROS_ALUMNO", payload : {
             ...state.filtrosBusqueda.filtroBusquedaAlumno,
@@ -73,10 +77,23 @@ export const InscripcionAlumno = ( config : AlumnoInscripciones ) => {
     // Listado de alumnos  con paginacion y sin paginacion  
     // ──────────────────────────────────────────────────────────────
     useEffect(()=>{
+            let vigente = true;
+            dispatch({ type: "SET_CARGANDO_ENTIDAD", payload: { entidad: "alumno", bandera: true } });
+            dispatch({ type: "SET_ERROR_ENTIDAD", payload: { entidad: "alumno", mensaje: null } });
+            dispatch({ type: "SET_LISTADO_ALUMNO", payload: [] });
+
             const { signal, timeoutId, controlador} = peticiones({
                 tiempo : 5,
-                setErrorGenerico : (mensaje) => dispatch({ type: 'SET_ERROR_GENERICO', payload: mensaje }),
-                setCarga: () => dispatch({ type: 'FINALIZAR_OPERACION' })
+                setErrorGenerico : (mensaje) => {
+                    if (vigente) {
+                        dispatch({ type: "SET_ERROR_ENTIDAD", payload: { entidad: "alumno", mensaje } });
+                    }
+                },
+                setCarga: (bandera) => {
+                    if (vigente) {
+                        dispatch({ type: "SET_CARGANDO_ENTIDAD", payload: { entidad: "alumno", bandera } });
+                    }
+                }
             });
         const listadoAlumnoPaginacion = async() => {
 
@@ -84,6 +101,7 @@ export const InscripcionAlumno = ( config : AlumnoInscripciones ) => {
                     // Si hay búsqueda, cargar todas las coincidencias para el selector.
                     const { busqueda = "", email = "", apellido = "" } = state.filtrosBusqueda.filtroBusquedaAlumno;
 
+                    /** Normaliza las claves del backend para el selector de alumnos. */
                     const normalizarAlumno = (item: AlumnosResponse) => ({
                         Dni: item.Dni === undefined ? undefined : String(item.Dni),
                         Nombre: item.Nombre,
@@ -102,37 +120,59 @@ export const InscripcionAlumno = ( config : AlumnoInscripciones ) => {
                             limite: state.filtrosBusqueda.filtroBusquedaAlumno.limite ?? 10,
                         };
                         const listado = await listaAlumnosPaginado(filtrosPaginados, signal);
+                        if (!vigente || signal.aborted) return;
 
                         if( listado.error === false) {
                             dispatch({ type : "SET_LISTADO_ALUMNO", payload : listado.data.map(normalizarAlumno)});
                         } else if (String(listado.code || "").startsWith("NO_ACTIVE_")) {
                             dispatch({ type: "SET_LISTADO_ALUMNO", payload: [] });
-                        };
+                        } else {
+                            dispatch({ type: "SET_LISTADO_ALUMNO", payload: [] });
+                            dispatch({
+                                type: "SET_ERROR_ENTIDAD",
+                                payload: { entidad: "alumno", mensaje: listado.message || "No se pudieron cargar los alumnos." },
+                            });
+                        }
                     } else {
                         // Con filtro: búsqueda sin paginación
                         const listadoFiltro = await listadoAlumnosBusqueda(state.filtrosBusqueda.filtroBusquedaAlumno, signal);
+                        if (!vigente || signal.aborted) return;
 
                         if (listadoFiltro.error === false){
                             dispatch({type : "SET_LISTADO_ALUMNO" , payload : listadoFiltro.data.map(normalizarAlumno)});                    
                         } else if (String(listadoFiltro.code || "").startsWith("NO_ACTIVE_")) {
                             dispatch({ type: "SET_LISTADO_ALUMNO", payload: [] });
-                        };
+                        } else {
+                            dispatch({ type: "SET_LISTADO_ALUMNO", payload: [] });
+                            dispatch({
+                                type: "SET_ERROR_ENTIDAD",
+                                payload: { entidad: "alumno", mensaje: listadoFiltro.message || "No se pudieron cargar los alumnos." },
+                            });
+                        }
                     };
 
-                } catch (error) {
+                } catch (error: unknown) {
+                    if (!vigente || signal.aborted) return;
+                    dispatch({ type: "SET_LISTADO_ALUMNO", payload: [] });
                     dispatch({
-                        type: 'SET_ERROR_GENERICO',
-                        payload: error instanceof Error ? error.message : 'Ocurrió un error al cargar los alumnos.'
+                        type: "SET_ERROR_ENTIDAD",
+                        payload: {
+                            entidad: "alumno",
+                            mensaje: error instanceof Error ? error.message : "Ocurrió un error al cargar los alumnos.",
+                        },
                     });
                 }finally{
                     clearTimeout(timeoutId);
-                    dispatch({ type: "FINALIZAR_OPERACION"})
+                    if (vigente) {
+                        dispatch({ type: "SET_CARGANDO_ENTIDAD", payload: { entidad: "alumno", bandera: false } });
+                    }
                 }
             };
 
             listadoAlumnoPaginacion();    
 
             return () =>{
+                vigente = false;
                 controlador.abort();
                 clearTimeout(timeoutId);
             };

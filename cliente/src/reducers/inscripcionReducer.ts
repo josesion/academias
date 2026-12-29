@@ -132,9 +132,9 @@ export const inicialState = ( config: {
     enviando : false,
 
      cargaEntidades : {
-        alumno : false, 
-        plan : false,
-        metodoPago : false
+        alumno : true,
+        plan : true,
+        metodoPago : true
      },   
 
     errorGenerico: null  ,
@@ -216,6 +216,14 @@ export const InscripcionReducer = (state: ReturnType<typeof inicialState>, actio
                 errorEntidades: {
                     ...state.errorEntidades,
                     [action.payload.entidad]: action.payload.mensaje,
+                },
+            };
+        case "SET_CARGANDO_ENTIDAD":
+            return {
+                ...state,
+                cargaEntidades: {
+                    ...state.cargaEntidades,
+                    [action.payload.entidad]: action.payload.bandera,
                 },
             };
        case "RESET_ERROR_ENTIDAD" :
