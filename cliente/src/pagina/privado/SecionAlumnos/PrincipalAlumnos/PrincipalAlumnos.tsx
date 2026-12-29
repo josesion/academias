@@ -23,7 +23,10 @@ import {
   type EmprendedorItem,
 } from "../../../../componentes/SeccionAlumnos/Publicidad/BanerPublicitario";
 import { useAmbAnunciosPublicos } from "../../../../hookNegocios/abmAnunciosPublicos";
-import type { FilaAnuncioPublico, TipoContacto } from "../../../../servicio/anuncios.publico.fetch";
+import type {
+  FilaAnuncioPublico,
+  TipoContacto,
+} from "../../../../servicio/anuncios.publico.fetch";
 
 import "./principalalumno.css";
 
@@ -31,7 +34,10 @@ import { useConfigMetricasAlumnos } from "../../../../hookNegocios/metricas.alum
 import { usePerfilRapido } from "../../../../hooks/SeccionAlumnos/usePerfilRapido";
 import { EscaneoQR } from "../../../../componentes/SeccionAlumnos/EscaneoQR/EscaneoQR";
 import "../../../../componentes/SeccionAlumnos/EscaneoQR/escaneoQR.css";
-import type { ClaseProgramadaRow, DiaSemana } from "../../../../servicio/principal.alumnos.fetch";
+import type {
+  ClaseProgramadaRow,
+  DiaSemana,
+} from "../../../../servicio/principal.alumnos.fetch";
 
 /**
  * Normaliza el valor crudo que viene de la BD (username, handle, número)
@@ -41,7 +47,10 @@ import type { ClaseProgramadaRow, DiaSemana } from "../../../../servicio/princip
  * @param valor - Valor crudo de la BD (puede ser null, username, o ya una URL)
  * @returns URL completa lista para usar en `href`, o `undefined` si no hay valor
  */
-const normalizarUrlRed = (tipo: TipoContacto, valor: string | null): string | undefined => {
+const normalizarUrlRed = (
+  tipo: TipoContacto,
+  valor: string | null,
+): string | undefined => {
   if (!valor || !valor.trim()) return undefined;
 
   const limpio = valor.trim();
@@ -127,7 +136,15 @@ const ETIQUETAS_DIA: Record<DiaSemana, string> = {
 };
 
 const obtenerDiaActual = (): DiaSemana => {
-  const diasMapeo: DiaSemana[] = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
+  const diasMapeo: DiaSemana[] = [
+    "domingo",
+    "lunes",
+    "martes",
+    "miercoles",
+    "jueves",
+    "viernes",
+    "sabado",
+  ];
   return diasMapeo[new Date().getDay()];
 };
 
@@ -143,47 +160,74 @@ const SeccionClasesProgramadas = ({
   const [filtroEscuela, setFiltroEscuela] = useState("todos");
 
   const diasDisponibles = useMemo(
-    () => ORDEN_DIAS_SEMANA.filter((dia) => dia === filtroDia || clases.some((clase) => clase.dia_semana === dia)),
+    () =>
+      ORDEN_DIAS_SEMANA.filter(
+        (dia) =>
+          dia === filtroDia || clases.some((clase) => clase.dia_semana === dia),
+      ),
     [clases, filtroDia],
   );
 
   const horasDisponibles = useMemo(
-    () => Array.from(new Set(clases.map((clase) => clase.hora))).sort((a, b) => a.localeCompare(b)),
+    () =>
+      Array.from(new Set(clases.map((clase) => clase.hora))).sort((a, b) =>
+        a.localeCompare(b),
+      ),
     [clases],
   );
 
   const escuelasDeClases = useMemo(() => {
     const escuelasUnicas = new Map<number, string>();
-    clases.forEach((clase) => escuelasUnicas.set(clase.id_escuela, clase.academia));
-    return Array.from(escuelasUnicas, ([id, nombre]) => ({ id, nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre));
+    clases.forEach((clase) =>
+      escuelasUnicas.set(clase.id_escuela, clase.academia),
+    );
+    return Array.from(escuelasUnicas, ([id, nombre]) => ({ id, nombre })).sort(
+      (a, b) => a.nombre.localeCompare(b.nombre),
+    );
   }, [clases]);
 
   const clasesFiltradas = useMemo(
-    () => clases.filter((clase) =>
-      clase.dia_semana === filtroDia
-      && (filtroHora === "todos" || clase.hora === filtroHora)
-      && (filtroEscuela === "todos" || String(clase.id_escuela) === filtroEscuela),
-    ),
+    () =>
+      clases.filter(
+        (clase) =>
+          clase.dia_semana === filtroDia &&
+          (filtroHora === "todos" || clase.hora === filtroHora) &&
+          (filtroEscuela === "todos" ||
+            String(clase.id_escuela) === filtroEscuela),
+      ),
     [clases, filtroDia, filtroHora, filtroEscuela],
   );
 
   const hayClases = clases.length > 0;
 
   return (
-    <section className="seccion-contenedor seccion-clases-hoy" aria-labelledby="clases-titulo">
-      <h2 id="clases-titulo" className="seccion-titulo">Clases programadas</h2>
+    <section
+      className="seccion-contenedor seccion-clases-hoy"
+      aria-labelledby="clases-titulo"
+    >
+      <h2 id="clases-titulo" className="seccion-titulo">
+        Clases programadas
+      </h2>
       {hayClases && (
-        <div className="clases-filtros" role="group" aria-label="Filtrar clases programadas">
+        <div
+          className="clases-filtros"
+          role="group"
+          aria-label="Filtrar clases programadas"
+        >
           <label className="clases-filtro" htmlFor="filtro-dia-clases">
             <span>Día</span>
             <select
               id="filtro-dia-clases"
               className="clases-filtro_select"
               value={filtroDia}
-              onChange={(evento) => setFiltroDia(evento.target.value as DiaSemana)}
+              onChange={(evento) =>
+                setFiltroDia(evento.target.value as DiaSemana)
+              }
             >
               {diasDisponibles.map((dia) => (
-                <option key={dia} value={dia}>{ETIQUETAS_DIA[dia]}</option>
+                <option key={dia} value={dia}>
+                  {ETIQUETAS_DIA[dia]}
+                </option>
               ))}
             </select>
           </label>
@@ -198,7 +242,9 @@ const SeccionClasesProgramadas = ({
             >
               <option value="todos">Todas las horas</option>
               {horasDisponibles.map((hora) => (
-                <option key={hora} value={hora}>{hora}</option>
+                <option key={hora} value={hora}>
+                  {hora}
+                </option>
               ))}
             </select>
           </label>
@@ -213,12 +259,18 @@ const SeccionClasesProgramadas = ({
             >
               <option value="todos">Todas las escuelas</option>
               {escuelasDeClases.map((escuela) => (
-                <option key={escuela.id} value={String(escuela.id)}>{escuela.nombre}</option>
+                <option key={escuela.id} value={String(escuela.id)}>
+                  {escuela.nombre}
+                </option>
               ))}
             </select>
           </label>
 
-          <p className="clases-filtros_resultados" role="status" aria-live="polite">
+          <p
+            className="clases-filtros_resultados"
+            role="status"
+            aria-live="polite"
+          >
             {clasesFiltradas.length} de {clases.length} clases
           </p>
         </div>
@@ -229,19 +281,21 @@ const SeccionClasesProgramadas = ({
         aria-label={hayClases ? "Clases programadas" : "Sin clases programadas"}
       >
         {hayClases ? (
-          clasesFiltradas.length > 0 ? clasesFiltradas.map((clase, index) => (
-            <TarjetaClaseHoy
-              carga={cargando}
-              key={`${clase.id_escuela}-${clase.dia_semana}-${clase.hora}-${clase.tipoBaile}-${index}`}
-              dia={ETIQUETAS_DIA[clase.dia_semana]}
-              hora={clase.hora}
-              academia={clase.academia}
-              tipoBaile={clase.tipoBaile}
-              nivel={clase.nivel}
-              profesor={clase.profesor}
-              sala={clase.sala}
-            />
-          )) : (
+          clasesFiltradas.length > 0 ? (
+            clasesFiltradas.map((clase, index) => (
+              <TarjetaClaseHoy
+                carga={cargando}
+                key={`${clase.id_escuela}-${clase.dia_semana}-${clase.hora}-${clase.tipoBaile}-${index}`}
+                dia={ETIQUETAS_DIA[clase.dia_semana]}
+                hora={clase.hora}
+                academia={clase.academia}
+                tipoBaile={clase.tipoBaile}
+                nivel={clase.nivel}
+                profesor={clase.profesor}
+                sala={clase.sala}
+              />
+            ))
+          ) : (
             <EstadoVacio
               icono={<LuCalendarX size={26} />}
               titulo="No hay clases con estos filtros"
@@ -266,7 +320,8 @@ export const PrincipalAlumnos = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const refBotonEscanerQR = useRef<HTMLButtonElement>(null);
   const dniAlumno = searchParams.get("dni_alumno") || undefined;
-  const { state, alumnosVinculados, errorAlumnosVinculados } = useConfigMetricasAlumnos(dniAlumno);
+  const { state, alumnosVinculados, errorAlumnosVinculados } =
+    useConfigMetricasAlumnos(dniAlumno);
   const { data } = state;
   const { perfil } = usePerfilRapido();
 
@@ -325,7 +380,7 @@ export const PrincipalAlumnos = () => {
           cargarMas();
         }
       },
-      { rootMargin: "200px" }
+      { rootMargin: "200px" },
     );
 
     observador.observe(centinela);
@@ -342,13 +397,18 @@ export const PrincipalAlumnos = () => {
   const escuelas = useMemo(() => data?.escuelas ?? [], [data?.escuelas]);
   const flayers = data?.flayers ?? [];
   const clasesHoy = useMemo(() => data?.clasesHoy ?? [], [data?.clasesHoy]);
-  const clasesProgramadas = useMemo(() => data?.clasesProgramadas ?? [], [data?.clasesProgramadas]);
+  const clasesProgramadas = useMemo(
+    () => data?.clasesProgramadas ?? [],
+    [data?.clasesProgramadas],
+  );
 
   /**
    * Estados para el buscador y ordenamiento de academias.
    */
   const [busquedaEscuelas, setBusquedaEscuelas] = useState("");
-  const [ordenEscuelas, setOrdenEscuelas] = useState<"nombre" | "estado" | "dias">("nombre");
+  const [ordenEscuelas, setOrdenEscuelas] = useState<
+    "nombre" | "estado" | "dias"
+  >("nombre");
   const [ordenAscendente, setOrdenAscendente] = useState(true);
 
   /**
@@ -361,7 +421,7 @@ export const PrincipalAlumnos = () => {
     if (busquedaEscuelas.trim()) {
       const termino = busquedaEscuelas.toLowerCase().trim();
       resultado = resultado.filter((e) =>
-        e.razon_social.toLowerCase().includes(termino)
+        e.razon_social.toLowerCase().includes(termino),
       );
     }
 
@@ -374,8 +434,10 @@ export const PrincipalAlumnos = () => {
             : b.razon_social.localeCompare(a.razon_social);
         case "estado": {
           const estadoOrden = { activos: 0, suspendido: 1, vencidos: 2 };
-          const aEstado = estadoOrden[a.estado_inscripcion as keyof typeof estadoOrden] ?? 3;
-          const bEstado = estadoOrden[b.estado_inscripcion as keyof typeof estadoOrden] ?? 3;
+          const aEstado =
+            estadoOrden[a.estado_inscripcion as keyof typeof estadoOrden] ?? 3;
+          const bEstado =
+            estadoOrden[b.estado_inscripcion as keyof typeof estadoOrden] ?? 3;
           return ordenAscendente ? aEstado - bEstado : bEstado - aEstado;
         }
         case "dias": {
@@ -400,12 +462,16 @@ export const PrincipalAlumnos = () => {
     if (!clasesHoy.length) return null;
 
     // Ordenar por hora (ascendente)
-    const ordenadas = [...clasesHoy].sort((a, b) => a.hora.localeCompare(b.hora));
+    const ordenadas = [...clasesHoy].sort((a, b) =>
+      a.hora.localeCompare(b.hora),
+    );
 
     // Hora actual en formato HH:mm para comparar
     const ahora = new Date();
     const horaActual =
-      String(ahora.getHours()).padStart(2, "0") + ":" + String(ahora.getMinutes()).padStart(2, "0");
+      String(ahora.getHours()).padStart(2, "0") +
+      ":" +
+      String(ahora.getMinutes()).padStart(2, "0");
 
     // Buscar la primera clase cuya hora sea mayor o igual a la hora actual
     const siguiente = ordenadas.find((c) => c.hora >= horaActual);
@@ -418,9 +484,7 @@ export const PrincipalAlumnos = () => {
    */
   const resumenPlan = useMemo(() => {
     // Filtrar solo las academias con inscripción activa
-    const activas = escuelas.filter(
-      (e) => e.estado_inscripcion === "activos"
-    );
+    const activas = escuelas.filter((e) => e.estado_inscripcion === "activos");
 
     const academiasActivas = activas.length;
 
@@ -446,9 +510,12 @@ export const PrincipalAlumnos = () => {
     }
 
     // Porcentaje general de consumo de clases
-    const porcentajeConsumo = clasesTotales > 0
-      ? Math.round(((clasesTotales - clasesDisponibles) / clasesTotales) * 100)
-      : 0;
+    const porcentajeConsumo =
+      clasesTotales > 0
+        ? Math.round(
+            ((clasesTotales - clasesDisponibles) / clasesTotales) * 100,
+          )
+        : 0;
 
     return {
       academiasActivas,
@@ -469,13 +536,16 @@ export const PrincipalAlumnos = () => {
       </header>
 
       {/* Modal de escaneo QR */}
-      {mostrarEscaneoQR && (
-        <EscaneoQR onClose={cerrarEscaneoQR} />
-      )}
+      {mostrarEscaneoQR && <EscaneoQR onClose={cerrarEscaneoQR} />}
 
       {/* Indicador de carga global (solo en carga inicial) */}
       {cargandoInicial && (
-        <div className="carga-global" role="status" aria-live="polite" aria-label="Cargando panel del alumno">
+        <div
+          className="carga-global"
+          role="status"
+          aria-live="polite"
+          aria-label="Cargando panel del alumno"
+        >
           <div className="carga-global_spinner" aria-hidden="true" />
           <span className="carga-global_texto">Cargando tu panel…</span>
         </div>
@@ -484,28 +554,44 @@ export const PrincipalAlumnos = () => {
       {!cargandoInicial && (
         <>
           {alumnosVinculados.length > 0 && (
-            <section className="seccion-contenedor" aria-label="Seleccionar alumno">
+            <section
+              className="seccion-contenedor"
+              aria-label="Seleccionar alumno"
+            >
               <label className="seccion-titulo" htmlFor="alumno-activo">
                 Consultar información de
               </label>
               <select
                 id="alumno-activo"
                 className="escuelas-toolbar_buscar_input"
-                value={alumnosVinculados.some((alumno) => String(alumno.dni_alumno) === dniAlumno) ? dniAlumno : ""}
+                value={
+                  alumnosVinculados.some(
+                    (alumno) => String(alumno.dni_alumno) === dniAlumno,
+                  )
+                    ? dniAlumno
+                    : ""
+                }
                 onChange={(evento) => cambiarAlumno(evento.target.value)}
               >
                 <option value="" disabled>
-                  {dniAlumno ? "El alumno no pertenece a esta cuenta" : "Seleccioná un alumno"}
+                  {dniAlumno
+                    ? "El alumno no pertenece a esta cuenta"
+                    : "Seleccioná un alumno"}
                 </option>
                 {alumnosVinculados.map((alumno) => (
-                  <option key={alumno.dni_alumno} value={String(alumno.dni_alumno)}>
+                  <option
+                    key={alumno.dni_alumno}
+                    value={String(alumno.dni_alumno)}
+                  >
                     {alumno.nombre} {alumno.apellido} — DNI {alumno.dni_alumno}
                   </option>
                 ))}
               </select>
             </section>
           )}
-          {errorAlumnosVinculados && <p role="alert">{errorAlumnosVinculados}</p>}
+          {errorAlumnosVinculados && (
+            <p role="alert">{errorAlumnosVinculados}</p>
+          )}
 
           {/* Saludo chico: nombre, correo y la próxima clase en formato compacto */}
           {perfil && (
@@ -515,19 +601,21 @@ export const PrincipalAlumnos = () => {
                   <h2 className="saludo-titulo">
                     Bienvenido/a, {perfil.nombre} {perfil.apellido}
                   </h2>
-                  <p className="saludo-correo">
-                    {perfil.correo}
-                  </p>
+                  <p className="saludo-correo">{perfil.correo}</p>
                 </div>
 
                 {proximaClase && (
-                  <div className="saludo-proxima-clase" aria-label="Próxima clase">
+                  <div
+                    className="saludo-proxima-clase"
+                    aria-label="Próxima clase"
+                  >
                     <span className="saludo-proxima-label">Próxima clase</span>
                     <span className="saludo-proxima-detalle">
                       {proximaClase.tipoBaile} — {proximaClase.nivel}
                     </span>
                     <span className="saludo-proxima-lugar">
-                      {proximaClase.hora} · {proximaClase.profesor} · {proximaClase.academia} · {proximaClase.sala}
+                      {proximaClase.hora} · {proximaClase.profesor} ·{" "}
+                      {proximaClase.academia} · {proximaClase.sala}
                     </span>
                   </div>
                 )}
@@ -536,8 +624,16 @@ export const PrincipalAlumnos = () => {
           )}
 
           {/* Historias de flyers de las academias — reemplaza visualmente al carrusel */}
-          <section className="seccion-contenedor seccion-historias" aria-labelledby="historias-titulo">
-            <h2 id="historias-titulo" className="seccion-titulo visually-hidden">Novedades y Flyers</h2>
+          <section
+            className="seccion-contenedor seccion-historias"
+            aria-labelledby="historias-titulo"
+          >
+            <h2
+              id="historias-titulo"
+              className="seccion-titulo visually-hidden"
+            >
+              Novedades y Flyers
+            </h2>
             <HistoriasAlumnos
               flayers={flayers}
               escuelas={escuelas}
@@ -555,7 +651,10 @@ export const PrincipalAlumnos = () => {
               <PanelClima compacto />
               {perfil && (
                 <>
-                  <span className="barra-clima-qr_separador" aria-hidden="true" />
+                  <span
+                    className="barra-clima-qr_separador"
+                    aria-hidden="true"
+                  />
                   <button
                     type="button"
                     className="barra-clima-qr_boton"
@@ -574,7 +673,10 @@ export const PrincipalAlumnos = () => {
 
           {/* Resumen del plan — métricas generales de todas las inscripciones */}
           {resumenPlan.academiasActivas > 0 && (
-            <section className="resumen-plan-seccion seccion-resumen-plan" aria-label="Resumen del plan">
+            <section
+              className="resumen-plan-seccion seccion-resumen-plan"
+              aria-label="Resumen del plan"
+            >
               <div className="resumen-plan-contenido">
                 <h3 className="resumen-plan-titulo">Resumen de tus planes</h3>
                 <div className="resumen-plan-grid">
@@ -583,8 +685,12 @@ export const PrincipalAlumnos = () => {
                       <LuSchool size={20} />
                     </div>
                     <div className="resumen-plan_info">
-                      <span className="resumen-plan_valor">{resumenPlan.academiasActivas}</span>
-                      <span className="resumen-plan_label">Academias activas</span>
+                      <span className="resumen-plan_valor">
+                        {resumenPlan.academiasActivas}
+                      </span>
+                      <span className="resumen-plan_label">
+                        Academias activas
+                      </span>
                     </div>
                   </div>
 
@@ -593,8 +699,12 @@ export const PrincipalAlumnos = () => {
                       <LuClipboardList size={20} />
                     </div>
                     <div className="resumen-plan_info">
-                      <span className="resumen-plan_valor">{resumenPlan.clasesDisponibles}</span>
-                      <span className="resumen-plan_label">Clases disponibles</span>
+                      <span className="resumen-plan_valor">
+                        {resumenPlan.clasesDisponibles}
+                      </span>
+                      <span className="resumen-plan_label">
+                        Clases disponibles
+                      </span>
                     </div>
                   </div>
 
@@ -605,16 +715,28 @@ export const PrincipalAlumnos = () => {
                     <div className="resumen-plan_info">
                       <span className="resumen-plan_valor">
                         {resumenPlan.proximoVencimiento
-                          ? resumenPlan.proximoVencimiento.split('-').reverse().join('/')
+                          ? resumenPlan.proximoVencimiento
+                              .split("-")
+                              .reverse()
+                              .join("/")
                           : "—"}
                       </span>
-                      <span className="resumen-plan_label">Próximo vencimiento</span>
+                      <span className="resumen-plan_label">
+                        Próximo vencimiento
+                      </span>
                     </div>
                   </div>
                 </div>
 
                 {/* Barra de progreso general */}
-                <div className="resumen-plan_barra" role="progressbar" aria-valuenow={resumenPlan.porcentajeConsumo} aria-valuemin={0} aria-valuemax={100} aria-label={`Consumo de clases: ${resumenPlan.porcentajeConsumo}%`}>
+                <div
+                  className="resumen-plan_barra"
+                  role="progressbar"
+                  aria-valuenow={resumenPlan.porcentajeConsumo}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label={`Consumo de clases: ${resumenPlan.porcentajeConsumo}%`}
+                >
                   <div
                     className="resumen-plan_barra_fill"
                     style={{ width: `${resumenPlan.porcentajeConsumo}%` }}
@@ -625,14 +747,26 @@ export const PrincipalAlumnos = () => {
           )}
 
           {/* 1. Sección de Escuelas */}
-          <section className="seccion-contenedor seccion-academias" aria-labelledby="escuelas-titulo">
-            <h2 id="escuelas-titulo" className="seccion-titulo">Mis Academias</h2>
+          <section
+            className="seccion-contenedor seccion-academias"
+            aria-labelledby="escuelas-titulo"
+          >
+            <h2 id="escuelas-titulo" className="seccion-titulo">
+              Mis Academias
+            </h2>
 
             {hayEscuelas && (
-              <div className="escuelas-toolbar" role="search" aria-label="Buscar y ordenar academias">
+              <div
+                className="escuelas-toolbar"
+                role="search"
+                aria-label="Buscar y ordenar academias"
+              >
                 {/* Buscador */}
                 <div className="escuelas-toolbar_buscar">
-                  <span className="escuelas-toolbar_buscar_icono" aria-hidden="true">
+                  <span
+                    className="escuelas-toolbar_buscar_icono"
+                    aria-hidden="true"
+                  >
                     <LuSearch size={16} />
                   </span>
                   <input
@@ -660,7 +794,11 @@ export const PrincipalAlumnos = () => {
                   <select
                     className="escuelas-toolbar_orden_select"
                     value={ordenEscuelas}
-                    onChange={(e) => setOrdenEscuelas(e.target.value as "nombre" | "estado" | "dias")}
+                    onChange={(e) =>
+                      setOrdenEscuelas(
+                        e.target.value as "nombre" | "estado" | "dias",
+                      )
+                    }
                     aria-label="Ordenar por"
                   >
                     <option value="nombre">Nombre</option>
@@ -671,8 +809,12 @@ export const PrincipalAlumnos = () => {
                     type="button"
                     className="escuelas-toolbar_orden_dir"
                     onClick={() => setOrdenAscendente((prev) => !prev)}
-                    aria-label={ordenAscendente ? "Orden descendente" : "Orden ascendente"}
-                    title={ordenAscendente ? "Ascendente (A→Z)" : "Descendente (Z→A)"}
+                    aria-label={
+                      ordenAscendente ? "Orden descendente" : "Orden ascendente"
+                    }
+                    title={
+                      ordenAscendente ? "Ascendente (A→Z)" : "Descendente (Z→A)"
+                    }
                   >
                     <LuChevronsUpDown size={16} />
                   </button>
@@ -680,7 +822,8 @@ export const PrincipalAlumnos = () => {
 
                 {/* Contador de resultados */}
                 <p className="escuelas-toolbar_resultados">
-                  {escuelasFiltradas.length} de {escuelas.length} academia{escuelas.length !== 1 ? "s" : ""}
+                  {escuelasFiltradas.length} de {escuelas.length} academia
+                  {escuelas.length !== 1 ? "s" : ""}
                 </p>
               </div>
             )}
@@ -688,7 +831,11 @@ export const PrincipalAlumnos = () => {
             <div
               className="grilla-escuelas"
               role="list"
-              aria-label={hayEscuelas ? "Lista de academias donde estás inscripto" : "Sin academias inscriptas"}
+              aria-label={
+                hayEscuelas
+                  ? "Lista de academias donde estás inscripto"
+                  : "Sin academias inscriptas"
+              }
             >
               {hayEscuelas ? (
                 escuelasFiltradas.map((escuela) => (
@@ -711,6 +858,7 @@ export const PrincipalAlumnos = () => {
           </section>
 
           {/* 2. Filtros locales para evitar actualizar el resto del panel al cambiarlos */}
+          <h1>hola</h1>
           <SeccionClasesProgramadas
             key={dniAlumno ?? "sin-alumno"}
             clases={clasesProgramadas}
@@ -718,8 +866,13 @@ export const PrincipalAlumnos = () => {
           />
 
           {/* 3. Sección de anuncios (espacio publicitario global) — movida al final */}
-          <section className="seccion-contenedor seccion-anuncios-comunidad" aria-labelledby="anuncios-titulo">
-            <h2 id="anuncios-titulo" className="seccion-titulo visually-hidden">Espacio Publicitario</h2>
+          <section
+            className="seccion-contenedor seccion-anuncios-comunidad"
+            aria-labelledby="anuncios-titulo"
+          >
+            <h2 id="anuncios-titulo" className="seccion-titulo visually-hidden">
+              Espacio Publicitario
+            </h2>
             <GaleriaComunidad
               items={itemsDeGaleria}
               cargando={anuncios.carga.listado}
@@ -731,9 +884,12 @@ export const PrincipalAlumnos = () => {
 
             {/* Centinela invisible: marca el final del carrusel para el
                 IntersectionObserver (spec 018). */}
-            <div ref={centinelaRef} className="anuncios_centinela" aria-hidden="true" />
+            <div
+              ref={centinelaRef}
+              className="anuncios_centinela"
+              aria-hidden="true"
+            />
           </section>
-
         </>
       )}
     </div>

@@ -1,5 +1,14 @@
-import { useId, useMemo } from "react";
-import { LuCircleAlert, LuMessageCircle, LuPin, LuRefreshCw, LuReply, LuTrash2 } from "react-icons/lu";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  LuCircleAlert,
+  LuCopy,
+  LuEllipsis,
+  LuMessageCircle,
+  LuPin,
+  LuRefreshCw,
+  LuReply,
+  LuTrash2,
+} from "react-icons/lu";
 import {
   claveDiaMensajeChat,
   etiquetaDiaMensajeChat,
@@ -54,8 +63,11 @@ export interface ListaMensajesChatProps {
   onResponder?: (mensajeId: number) => void;
   onFijar?: (mensajeId: number, fijado: boolean) => void;
   onEliminar?: (mensajeId: number) => void;
+  onCopiar?: (mensaje: MensajeChatVista) => void | Promise<unknown>;
   soloTitular?: boolean;
   accionesDeshabilitadas?: boolean;
+  mensajeResaltadoId?: number | null;
+  claveConversacion?: string | number | null;
 }
 
 const MAX_DIFERENCIA_GRUPO_MS = 5 * 60 * 1000;
@@ -166,6 +178,15 @@ const contenidoConMenciones = (contenido: string) =>
       : parte
   ));
 
+/** Devuelve el foco al botón que abrió el menú de acciones del mensaje. */
+const enfocarBotonMenu = (raiz: HTMLElement | null, mensajeId: number) => {
+  requestAnimationFrame(() => {
+    raiz
+      ?.querySelector<HTMLButtonElement>(`[data-chat-menu-boton="${mensajeId}"]`)
+      ?.focus();
+  });
+};
+
 /**
  * Lista presentacional de mensajes del chat: separadores de día, agrupación
  * por emisor, burbujas propias/ajenas y estados de carga, vacío y error.
@@ -186,16 +207,67 @@ export const ListaMensajesChat = ({
   onResponder,
   onFijar,
   onEliminar,
+  onCopiar,
   soloTitular = false,
   accionesDeshabilitadas = false,
+  mensajeResaltadoId = null,
+  claveConversacion = null,
 }: ListaMensajesChatProps) => {
   const idBase = useId();
+  const raizRef = useRef<HTMLDivElement>(null);
+  const [menuAbiertoId, setMenuAbiertoId] = useState<number | null>(null);
   const dias = useMemo(() => agruparMensajes(mensajes), [mensajes]);
   const hayMensajes = mensajes.length > 0;
   const detalleError = error || textoError || "No se pudieron cargar los mensajes.";
+  const mostrarAcciones = variante === "grupal" || Boolean(onCopiar);
+
+  /** Cierra el menú abierto y, si corresponde, devuelve el foco a su botón. */
+  const cerrarMenu = useCallback((devolverFoco = true) => {
+    const mensajeId = menuAbiertoId;
+    setMenuAbiertoId(null);
+    if (devolverFoco && mensajeId !== null) {
+      enfocarBotonMenu(raizRef.current, mensajeId);
+    }
+  }, [menuAbiertoId]);
+
+  useEffect(() => {
+    setMenuAbiertoId(null);
+  }, [claveConversacion]);
+
+  useEffect(() => {
+    if (menuAbiertoId === null) return;
+
+    const alPulsarFuera = (evento: Event) => {
+      const objetivo = evento.target;
+      if (!(objetivo instanceof Node)) return;
+      const menu = raizRef.current?.querySelector(`[data-chat-menu="${menuAbiertoId}"]`);
+      const boton = raizRef.current?.querySelector(`[data-chat-menu-boton="${menuAbiertoId}"]`);
+      if (menu?.contains(objetivo) || boton?.contains(objetivo)) return;
+      cerrarMenu();
+    };
+
+    const alTeclear = (evento: KeyboardEvent) => {
+      if (evento.key !== "Escape") return;
+      evento.preventDefault();
+      evento.stopPropagation();
+      cerrarMenu();
+    };
+
+    document.addEventListener("mousedown", alPulsarFuera);
+    document.addEventListener("touchstart", alPulsarFuera);
+    document.addEventListener("keydown", alTeclear, true);
+    return () => {
+      document.removeEventListener("mousedown", alPulsarFuera);
+      document.removeEventListener("touchstart", alPulsarFuera);
+      document.removeEventListener("keydown", alTeclear, true);
+    };
+  }, [menuAbiertoId, cerrarMenu]);
 
   return (
-    <div className={`chat-lista-contenido chat-lista-contenido--${variante}`}>
+    <div
+      className={`chat-lista-contenido chat-lista-contenido--${variante}`}
+      ref={raizRef}
+    >
       {hayAnteriores && onCargarAnteriores && (
         <button
           className="chat-cargar-anteriores"
@@ -261,10 +333,23 @@ export const ListaMensajesChat = ({
                         const representado = [mensaje.representadoNombre, mensaje.representadoApellido]
                           .filter(Boolean)
                           .join(" ");
+                        const menuAbierto = menuAbiertoId === mensaje.id;
+                        const reaccionActiva = (emoji: string) => Boolean(
+                          mensaje.reacciones?.some((reaccion) => reaccion.emoji === emoji && reaccion.activa),
+                        );
+                        const ejecutarEnMenu = (accion: () => void) => {
+                          accion();
+                          cerrarMenu();
+                        };
+                        const etiquetaResponder = mensaje.respuestas
+                          ? `Responder en hilo, ${mensaje.respuestas} respuestas`
+                          : "Responder en hilo";
                         return (
                           <li
-                            className={`chat-mensaje${mensaje.esPropio ? " chat-mensaje--propio" : ""}${esInicioGrupo ? " chat-mensaje--inicio-grupo" : ""}`}
+                            className={`chat-mensaje${mensaje.esPropio ? " chat-mensaje--propio" : ""}${esInicioGrupo ? " chat-mensaje--inicio-grupo" : ""}${mensajeResaltadoId === mensaje.id ? " chat-mensaje--resaltado" : ""}`}
+                            data-chat-mensaje-id={mensaje.id > 0 ? mensaje.id : undefined}
                             key={mensaje.id}
+                            tabIndex={mensaje.id > 0 ? -1 : undefined}
                           >
                             <div className={`chat-mensaje__emisor${esInicioGrupo ? "" : " chat-mensaje__emisor--continuacion"}`}>
                               {esInicioGrupo && (
@@ -285,70 +370,173 @@ export const ListaMensajesChat = ({
                               </time>
                             </div>
                             <p>{mensaje.eliminado ? "Mensaje eliminado" : contenidoConMenciones(mensaje.contenido)}</p>
-                            {variante === "grupal" && (
-                              <div className="chat-mensaje__acciones" aria-label="Acciones del mensaje">
-                                {(mensaje.reacciones ?? []).map((reaccion) => (
-                                  <button
-                                    aria-label={`${reaccion.emoji}, ${reaccion.cantidad} reacciones`}
-                                    aria-pressed={reaccion.activa}
-                                    className={`chat-reaccion${reaccion.activa ? " chat-reaccion--activa" : ""}`}
-                                    disabled={accionesDeshabilitadas || mensaje.eliminado}
-                                    key={reaccion.emoji}
-                                    onClick={() => onReaccionar?.(mensaje.id, reaccion.emoji)}
-                                    type="button"
+                            {mostrarAcciones && (
+                              <>
+                                <div className="chat-mensaje__acciones" aria-label="Acciones del mensaje">
+                                  {variante === "grupal" && (mensaje.reacciones ?? []).map((reaccion) => (
+                                    <button
+                                      aria-label={`${reaccion.emoji}, ${reaccion.cantidad} reacciones`}
+                                      aria-pressed={reaccion.activa}
+                                      className={`chat-reaccion${reaccion.activa ? " chat-reaccion--activa" : ""}`}
+                                      disabled={accionesDeshabilitadas || mensaje.eliminado}
+                                      key={reaccion.emoji}
+                                      onClick={() => onReaccionar?.(mensaje.id, reaccion.emoji)}
+                                      type="button"
+                                    >
+                                      <span aria-hidden="true">{reaccion.emoji}</span>
+                                      <span>{reaccion.cantidad}</span>
+                                    </button>
+                                  ))}
+                                  {variante === "grupal" && (["👍", "❤️", "😂"] as const).map((emoji) => (
+                                    <button
+                                      aria-label={`Reaccionar con ${emoji}`}
+                                      aria-pressed={reaccionActiva(emoji)}
+                                      className="chat-reaccion-rapida chat-acciones-solo-escritorio"
+                                      disabled={accionesDeshabilitadas || mensaje.eliminado}
+                                      key={emoji}
+                                      onClick={() => onReaccionar?.(mensaje.id, emoji)}
+                                      type="button"
+                                    >
+                                      {emoji}
+                                    </button>
+                                  ))}
+                                  {variante === "grupal" && onResponder && mensaje.id > 0 && (
+                                    <button
+                                      aria-label={etiquetaResponder}
+                                      className="chat-mensaje__accion chat-mensaje__accion--responder"
+                                      disabled={accionesDeshabilitadas}
+                                      onClick={() => onResponder(mensaje.id)}
+                                      type="button"
+                                    >
+                                      <LuReply aria-hidden="true" size={14} />
+                                      <span className="chat-mensaje__accion-texto">
+                                        Responder en hilo{mensaje.respuestas ? ` · ${mensaje.respuestas}` : ""}
+                                      </span>
+                                      {mensaje.respuestas ? (
+                                        <span className="chat-mensaje__accion-contador" aria-hidden="true">
+                                          {mensaje.respuestas}
+                                        </span>
+                                      ) : null}
+                                    </button>
+                                  )}
+                                  {variante === "grupal" && soloTitular && onFijar && !mensaje.eliminado && (
+                                    <button
+                                      className="chat-mensaje__accion chat-acciones-solo-escritorio"
+                                      disabled={accionesDeshabilitadas}
+                                      onClick={() => onFijar(mensaje.id, !mensaje.esFijado)}
+                                      type="button"
+                                    >
+                                      <LuPin aria-hidden="true" size={14} />
+                                      <span>{mensaje.esFijado ? "Quitar fijado" : "Fijar"}</span>
+                                    </button>
+                                  )}
+                                  {variante === "grupal" && soloTitular && onEliminar && !mensaje.eliminado && (
+                                    <button
+                                      className="chat-mensaje__accion chat-mensaje__accion--peligro chat-acciones-solo-escritorio"
+                                      disabled={accionesDeshabilitadas}
+                                      onClick={() => onEliminar(mensaje.id)}
+                                      type="button"
+                                    >
+                                      <LuTrash2 aria-hidden="true" size={14} />
+                                      <span>Eliminar</span>
+                                    </button>
+                                  )}
+                                  {onCopiar && !mensaje.eliminado && (
+                                    <button
+                                      className="chat-mensaje__accion chat-acciones-solo-escritorio"
+                                      onClick={() => void onCopiar(mensaje)}
+                                      type="button"
+                                    >
+                                      <LuCopy aria-hidden="true" size={14} />
+                                      <span>Copiar mensaje</span>
+                                    </button>
+                                  )}
+                                  {mensaje.id > 0 && (
+                                    <button
+                                      aria-controls={`${idBase}-menu-${mensaje.id}`}
+                                      aria-expanded={menuAbierto}
+                                      aria-haspopup="menu"
+                                      aria-label="Más acciones del mensaje"
+                                      className="chat-mensaje__mas-acciones chat-acciones-solo-movil"
+                                      data-chat-menu-boton={mensaje.id}
+                                      onClick={() => setMenuAbiertoId((actual) => (
+                                        actual === mensaje.id ? null : mensaje.id
+                                      ))}
+                                      type="button"
+                                    >
+                                      <LuEllipsis aria-hidden="true" size={18} />
+                                    </button>
+                                  )}
+                                </div>
+                                {menuAbierto && (
+                                  <div
+                                    aria-label="Más acciones del mensaje"
+                                    className="chat-menu-acciones"
+                                    data-chat-menu={mensaje.id}
+                                    id={`${idBase}-menu-${mensaje.id}`}
+                                    role="menu"
                                   >
-                                    <span aria-hidden="true">{reaccion.emoji}</span>
-                                    <span>{reaccion.cantidad}</span>
-                                  </button>
-                                ))}
-                                {(["👍", "❤️", "😂"] as const).map((emoji) => (
-                                  <button
-                                    aria-label={`Reaccionar con ${emoji}`}
-                                    aria-pressed={Boolean(mensaje.reacciones?.some((reaccion) => reaccion.emoji === emoji && reaccion.activa))}
-                                    className="chat-reaccion-rapida"
-                                    disabled={accionesDeshabilitadas || mensaje.eliminado}
-                                    key={emoji}
-                                    onClick={() => onReaccionar?.(mensaje.id, emoji)}
-                                    type="button"
-                                  >
-                                    {emoji}
-                                  </button>
-                                ))}
-                                {onResponder && !mensaje.id && null}
-                                {onResponder && mensaje.id > 0 && (
-                                  <button
-                                    className="chat-mensaje__accion"
-                                    disabled={accionesDeshabilitadas}
-                                    onClick={() => onResponder(mensaje.id)}
-                                    type="button"
-                                  >
-                                    <LuReply aria-hidden="true" size={14} />
-                                    <span>Responder en hilo{mensaje.respuestas ? ` · ${mensaje.respuestas}` : ""}</span>
-                                  </button>
+                                    {variante === "grupal" && (
+                                    <div
+                                      aria-label="Reacciones rápidas"
+                                      className="chat-menu-acciones__reacciones"
+                                      role="group"
+                                    >
+                                      {(["👍", "❤️", "😂"] as const).map((emoji) => (
+                                        <button
+                                          aria-checked={reaccionActiva(emoji)}
+                                          aria-label={`Reaccionar con ${emoji}`}
+                                          className="chat-menu-acciones__item chat-menu-acciones__reaccion"
+                                          disabled={accionesDeshabilitadas || mensaje.eliminado}
+                                          key={emoji}
+                                          onClick={() => ejecutarEnMenu(() => onReaccionar?.(mensaje.id, emoji))}
+                                          role="menuitemcheckbox"
+                                          type="button"
+                                        >
+                                          <span aria-hidden="true">{emoji}</span>
+                                        </button>
+                                      ))}
+                                    </div>
+                                    )}
+                                    {variante === "grupal" && soloTitular && onFijar && !mensaje.eliminado && (
+                                      <button
+                                        aria-checked={Boolean(mensaje.esFijado)}
+                                        className="chat-menu-acciones__item"
+                                        disabled={accionesDeshabilitadas}
+                                        onClick={() => ejecutarEnMenu(() => onFijar(mensaje.id, !mensaje.esFijado))}
+                                        role="menuitemcheckbox"
+                                        type="button"
+                                      >
+                                        <LuPin aria-hidden="true" size={16} />
+                                        <span>{mensaje.esFijado ? "Quitar fijado" : "Fijar mensaje"}</span>
+                                      </button>
+                                    )}
+                                    {onCopiar && !mensaje.eliminado && (
+                                      <button
+                                        className="chat-menu-acciones__item"
+                                        onClick={() => ejecutarEnMenu(() => void onCopiar(mensaje))}
+                                        role="menuitem"
+                                        type="button"
+                                      >
+                                        <LuCopy aria-hidden="true" size={16} />
+                                        <span>Copiar mensaje</span>
+                                      </button>
+                                    )}
+                                    {variante === "grupal" && soloTitular && onEliminar && !mensaje.eliminado && (
+                                      <button
+                                        className="chat-menu-acciones__item chat-menu-acciones__item--peligro"
+                                        disabled={accionesDeshabilitadas}
+                                        onClick={() => ejecutarEnMenu(() => onEliminar(mensaje.id))}
+                                        role="menuitem"
+                                        type="button"
+                                      >
+                                        <LuTrash2 aria-hidden="true" size={16} />
+                                        <span>Eliminar mensaje</span>
+                                      </button>
+                                    )}
+                                  </div>
                                 )}
-                                {soloTitular && onFijar && !mensaje.eliminado && (
-                                  <button
-                                    className="chat-mensaje__accion"
-                                    disabled={accionesDeshabilitadas}
-                                    onClick={() => onFijar(mensaje.id, !mensaje.esFijado)}
-                                    type="button"
-                                  >
-                                    <LuPin aria-hidden="true" size={14} />
-                                    <span>{mensaje.esFijado ? "Quitar fijado" : "Fijar"}</span>
-                                  </button>
-                                )}
-                                {soloTitular && onEliminar && !mensaje.eliminado && (
-                                  <button
-                                    className="chat-mensaje__accion chat-mensaje__accion--peligro"
-                                    disabled={accionesDeshabilitadas}
-                                    onClick={() => onEliminar(mensaje.id)}
-                                    type="button"
-                                  >
-                                    <LuTrash2 aria-hidden="true" size={14} />
-                                    <span>Eliminar</span>
-                                  </button>
-                                )}
-                              </div>
+                              </>
                             )}
                           </li>
                         );
