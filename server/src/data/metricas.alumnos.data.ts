@@ -258,7 +258,7 @@ export interface ClaseProgramadaRow {
 const obtenerClasesEscuelasProgramadas = async (dni_alumno: number)
 : Promise<TipadoData<ClaseProgramadaRow[]>> => {
 
-    const sql : string = `SELECT 
+    const sql : string = `SELECT
                                 e.id_escuela,
                                 hc.dia_semana AS dia_semana,
                                 CONCAT(hc.hora_inicio, ' - ', hc.hora_fin) AS hora,
@@ -274,14 +274,43 @@ const obtenerClasesEscuelasProgramadas = async (dni_alumno: number)
                             INNER JOIN niveles n ON hc.id_nivel = n.id
                             INNER JOIN profesores p ON hc.dni_profesor = p.dni
                             LEFT JOIN salas s ON hc.id_sala = s.id
-                            WHERE ae.dni_alumno = ? 
-                            AND ae.estado = 'activos' 
-                            AND hc.estado = 'activos' 
-                            AND hc.vigente = TRUE
-                            ORDER BY FIELD(hc.dia_semana, 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'),
-                                     hc.hora_inicio ASC;`;
+                            WHERE ae.dni_alumno = ?
+                              AND ae.estado = 'activos'
+                              AND hc.estado = 'activos'
+                              AND hc.vigente = TRUE
+                              AND COALESCE(LOWER(e.rubro), '') <> 'gym'
 
-    const valor : unknown[] = [ dni_alumno ];
+                            UNION ALL
+
+                            SELECT
+                                e.id_escuela,
+                                hg.dia_semana AS dia_semana,
+                                CONCAT(hg.hora_inicio, ' - ', hg.hora_fin) AS hora,
+                                e.razon_social AS academia,
+                                COALESCE(tc.tipo, '') AS tipoBaile,
+                                '' AS nivel,
+                                COALESCE(CONCAT(p.nombre, ' ', p.apellido), 'Sin profesor') AS profesor,
+                                COALESCE(s.nombre, 'Sin sala') AS sala
+                            FROM alumnos_en_escuela ae
+                            INNER JOIN escuelas e ON ae.id_escuela = e.id_escuela
+                            INNER JOIN horarios_gym hg ON e.id_escuela = hg.id_escuela
+                            LEFT JOIN tipo_clase tc ON hg.id_tipo_clase = tc.id
+                            LEFT JOIN profesores p ON hg.dni_profesor = p.dni
+                            INNER JOIN salas s
+                                ON s.id = hg.id_sala
+                               AND s.id_escuela = hg.id_escuela
+                               AND s.estado = 'activos'
+                               AND s.vigente = TRUE
+                            WHERE ae.dni_alumno = ?
+                              AND ae.estado = 'activos'
+                              AND hg.estado = 'activos'
+                              AND hg.vigente = TRUE
+                              AND LOWER(e.rubro) = 'gym'
+
+                            ORDER BY FIELD(dia_semana, 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'),
+                                     hora ASC;`;
+
+    const valor : unknown[] = [ dni_alumno, dni_alumno ];
     
     return await listarEntidadSinPaginacion<ClaseProgramadaRow>({
         slqListado : sql,

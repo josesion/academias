@@ -7,6 +7,8 @@ import cors from "cors";
 import { ClientError } from "./utils/error";
 import { enviarResponseError } from "./utils/responseError";
 import { registroPeticion, obtenerRuta } from "./middleware/registroPeticion";
+import { telemetriaHttp } from "./middleware/telemetriaHttp";
+import { registrarErrorHttp500 } from "./Servicio/telemetria.servicio";
 
 import { globalLimiter } from "./middleware/rateLimite";
 
@@ -62,9 +64,13 @@ import  subcripciones from "./rutas/supcripcion.escuelas";
 import  usuarioAdmin from "./rutas/usuarioAdmin.ruta";
 import registroGratuitoRuta from "./rutas/registro.gratuito.ruta";
 import escuelasPublicasRuta from "./rutas/escuelas.publicas.ruta";
+import saludRuta from "./rutas/salud.ruta";
 
 
 const app : Express = express();
+
+// Se instala antes del limitador y las rutas para medir también respuestas tempranas de middleware.
+app.use(telemetriaHttp);
 
 
 
@@ -174,6 +180,7 @@ app.use(principalAlumnos);
 app.use(administradorPlanes);
 app.use(subcripciones);
 app.use(usuarioAdmin);
+app.use(saludRuta);
 
 // RUTA DE EVENTOS DEL SISTEMA (logs)
 app.use(logEventosRutas);
@@ -185,7 +192,7 @@ app.use(registroGratuitoRuta);
 // Listado público de escuelas y gimnasios para el tarjetero del Login (spec 054).
 app.use(escuelasPublicasRuta);
 
-app.use((err : Error , __req : Request, res : Response , __next : NextFunction)=>{
+export const manejadorErrorGlobal = (err : Error , __req : Request, res : Response , __next : NextFunction): void => {
 
     let statusCode = 500;
     let message = "Error interno del servidor";
@@ -245,8 +252,18 @@ app.use((err : Error , __req : Request, res : Response , __next : NextFunction)=
                 });
         };
 
-    enviarResponseError(res, statusCode, message, code, errorsDetails );
+    // La captura es adicional al logger global: conserva su comportamiento y la respuesta existente.
+    if (statusCode === 500) {
+        registrarErrorHttp500({
+            metodo: __req.method,
+            ruta: obtenerRuta(__req),
+            mensaje: message,
+        });
+    }
 
-});
+    enviarResponseError(res, statusCode, message, code, errorsDetails );
+};
+
+app.use(manejadorErrorGlobal);
 
 export default app;

@@ -80,6 +80,7 @@ import { SoloAdministrador, SoloUsuario, SoloAlumno, SoloUsuarioOAlumno } from "
 import { DashboardAdministrador } from "./pagina/privado/Admin/Admin";
 import { PaginaPlanes } from "./pagina/privado/Admin/PaginaPlanes/PaginaPlanes";
 import { PaginaEscuela } from "./pagina/privado/Admin/PaginaEscuelas/PaginaEscuela";
+import { PaginaSalud } from "./pagina/privado/Admin/PaginaSalud/PaginaSalud";
 
 // Wrapper que fuerza el remontaje de DataEscuela cuando cambia la ubicación.
 // React Router no remonta un componente al navegar a la misma ruta, por lo que
@@ -214,6 +215,7 @@ function App() {
                   />
                   <Route path="/admin/planes_saas" element={<PaginaPlanes />} />
                   <Route path="/admin/escuelas" element={<PaginaEscuela />} />
+                  <Route path="/admin/salud" element={<PaginaSalud />} />
                   <Route
                     path="/admin/usuarios_admin"
                     element={<PaginaUsuarios />}

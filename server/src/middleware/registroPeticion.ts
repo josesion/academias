@@ -39,9 +39,13 @@ export const obtenerRuta = (req: Request): string => {
  */
 export const registroPeticion = (req: Request, res: Response, next: NextFunction): void => {
 
-    // Keep-Alive de Render (/api/health): no se registra en logs_eventos para no
-    // generar ruido (un ping cada 10 min) y mantener el endpoint ligero.
-    if (req.path === "/api/health") {
+    // La telemetría de Salud vive en memoria; estas rutas no agregan escrituras a logs_eventos.
+    const rutaNormalizada = req.path.replace(/\/+$/, "") || "/";
+    if ([
+        "/api/health",
+        "/api/admin/salud",
+        "/api/admin/salud/alertas",
+    ].includes(rutaNormalizada)) {
         next();
         return;
     }

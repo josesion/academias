@@ -1,5 +1,6 @@
 import mysql , { Pool }from "mysql2/promise";
 import  dotenv from "dotenv";
+import { instrumentarPool } from "./utils/telemetriaMysql";
 
 dotenv.config();
 
@@ -28,5 +29,8 @@ const pool: Pool = mysql.createPool({
 pool.on('connection', (conn) => {
     conn.execute("SET time_zone = '-03:00'");
 });
+
+// Se envuelve el pool compartido para medir tanto consultas directas como las de sus conexiones.
+instrumentarPool(pool);
 
 export default pool;

@@ -89,7 +89,37 @@ describe("clases programadas del alumno", () => {
         expect(consulta).toMatch(/ae\.estado\s*=\s*'activos'/i);
         expect(consulta).toMatch(/hc\.estado\s*=\s*'activos'/i);
         expect(consulta).toMatch(/hc\.vigente\s*=\s*TRUE/i);
-        expect(valores).toEqual([12345]);
+        expect(valores).toEqual([12345, 12345]);
+        expect(respuesta.data).toEqual(clases);
+    });
+
+    it("incluye horarios de escuelas Gym además de clases regulares", async () => {
+        const clases = [
+            {
+                id_escuela: 3,
+                dia_semana: "lunes",
+                hora: "09:00 - 10:00",
+                academia: "Academia Ritmo del Norte",
+            },
+            {
+                id_escuela: 8,
+                dia_semana: "martes",
+                hora: "18:00 - 19:00",
+                academia: "Gym Power Fit",
+            },
+        ];
+        selectMock.mockResolvedValueOnce(clases);
+
+        const respuesta = await metricasAlumnoData.obtenerClasesEscuelasProgramadas(12345);
+        const [consulta, valores] = selectMock.mock.calls[0];
+
+        expect(consulta).toMatch(/JOIN\s+horarios_clases/i);
+        expect(consulta).toMatch(/JOIN\s+horarios_gym/i);
+        expect(consulta).toMatch(/UNION\s+ALL/i);
+        expect(consulta).toMatch(/LOWER\(e\.rubro\)\s*=\s*'gym'/i);
+        expect(consulta).toMatch(/hg\.estado\s*=\s*'activos'/i);
+        expect(consulta).toMatch(/hg\.vigente\s*=\s*TRUE/i);
+        expect(valores).toEqual([12345, 12345]);
         expect(respuesta.data).toEqual(clases);
     });
 });

@@ -192,6 +192,12 @@ export const SECCIONES_ADMINISTRADOR: SeccionMenu[] = [
         ruta: "/admin/usuarios_admin",
         color: AZUL_CLARO,
       },
+      {
+        etiqueta: "Salud del sistema",
+        icono: MdOutlineAnalytics,
+        ruta: "/admin/salud",
+        color: VERDE,
+      },
     ],
   },
   {

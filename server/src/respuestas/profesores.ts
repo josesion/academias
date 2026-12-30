@@ -66,6 +66,11 @@ export const MAPA_LISTADO_PROFESORES : Record<string , { status : CodigoEstadoHT
         status : CodigoEstadoHTTP.OK,
         msg : "Listado de profesores."
     },
+
+    "LISTADO_PROFESOR_VACIO" : {
+        status : CodigoEstadoHTTP.OK,
+        msg : "Listado de profesores vacio."
+    },
 }; 
 
 export const MAPA_LISTADO_SIN_PAG_PROFESORES : Record<string , { status : CodigoEstadoHTTP, msg  : string }> = {
