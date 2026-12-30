@@ -152,7 +152,7 @@ export const initialUsuarios = (): UsuariosTipado => ({
     carga: {
         usuarios: false,
         alumnos: false,
-        opciones: false,
+        opciones: true,
         formulario: false,
     },
     error: {

@@ -3,10 +3,8 @@ import { CompoError } from "../../generales/Error/Error";
 import { Boton } from "../../generales/Boton/Boton";
 import { formatearFechaHora } from "../../../utils/fecha";
 import { type FilaLogEventos } from "../../../servicio/logs.fetch";
+import { prepararLogParaVista } from "./listadoLogs.funciones";
 import "./listadologs.css";
-
-/** Cuántos caracteres del `detalle` JSON se muestran antes de cortar. */
-const LARGO_DETALLE = 120;
 
 /** Props de la fila individual de la bitácora */
 interface LogItemProps {
@@ -14,51 +12,6 @@ interface LogItemProps {
     /** Al clickear el botón de la fila: marca/desmarca ese evento */
     onMarcar: (evento: FilaLogEventos) => void;
 }
-
-/**
- * Clase del filete y del chip de `nivel`: el color lo pone el nivel del evento
- * (`error` rojo, `warn` ámbar, `info` salvia). Es el único acento de color de
- * la fila: el resto es tinta y monoespaciada, como el resto de la página.
- *
- * @param nivel - Nivel del evento tal como lo manda el server.
- * @returns {string} El modificador CSS (`log_evento--error`, etc.).
- */
-const claseNivel = (nivel: string) => {
-    const n = (nivel || "").toLowerCase();
-    if (n === "error") return "log_evento--error";
-    if (n === "warn" || n === "warning") return "log_evento--warn";
-    return "log_evento--info";
-};
-
-/**
- * Pasa el `detalle` (objeto JSON o null) a una sola línea de texto.
- *
- * @param detalle - Columna `detalle` de la fila; puede ser `null`.
- * @returns {string} El JSON recortado, o `""` si no hay detalle.
- */
-const textoDetalle = (detalle: Record<string, unknown> | null) => {
-    if (!detalle) return "";
-
-    const plano = JSON.stringify(detalle);
-    if (!plano) return "";
-
-    // 120 + 3 del "..." para que se note el corte
-    return plano.length > LARGO_DETALLE
-        ? `${plano.slice(0, LARGO_DETALLE)}...`
-        : plano;
-};
-
-/** Lista compacta con lo técnico de la fila: método, ruta, respuesta y duración. */
-const pintarHttp = (evento: FilaLogEventos) => {
-    const partes = [
-        evento.metodo_http,
-        evento.ruta,
-        evento.estado_http !== null ? String(evento.estado_http) : null,
-        evento.duracion_ms !== null ? `${evento.duracion_ms} ms` : null,
-    ].filter(Boolean);
-
-    return partes.length > 0 ? partes.join("  ") : "—";
-};
 
 /**
  * Fila de la bitácora.
@@ -71,12 +24,11 @@ const pintarHttp = (evento: FilaLogEventos) => {
  * @param onMarcar - Callback que dispara el PUT de la fila.
  */
 const LogItem = ({ evento, onMarcar }: LogItemProps) => {
-    const detalle = textoDetalle(evento.detalle);
-    const revisado = evento.resuelto === 1;
+    const vista = prepararLogParaVista(evento);
 
     return (
         <article
-            className={`log_evento ${claseNivel(evento.nivel)} ${revisado ? "log_evento--resuelto" : ""}`}
+            className={`log_evento ${vista.claseNivel} ${vista.revisado ? "log_evento--resuelto" : ""}`}
         >
             {/* Nivel, origen, fecha y quién lo provocó: la línea de contexto */}
             <div className="log_evento_cabecera">
@@ -84,7 +36,7 @@ const LogItem = ({ evento, onMarcar }: LogItemProps) => {
 
                 <span className="log_origen">{evento.origen}</span>
 
-                {revisado && <span className="log_revisado">Revisado</span>}
+                {vista.revisado && <span className="log_revisado">Revisado</span>}
 
                 <span className="log_fecha">{formatearFechaHora(evento.fecha)}</span>
 
@@ -94,20 +46,20 @@ const LogItem = ({ evento, onMarcar }: LogItemProps) => {
             </div>
 
             {/* Método, ruta, estado y duración: datos, en monoespaciada */}
-            <p className="log_http">{pintarHttp(evento)}</p>
+            <p className="log_http">{vista.http}</p>
 
             {/* Qué pasó */}
             <p className="log_mensaje">{evento.mensaje}</p>
 
             {/* Contexto crudo del evento, recortado */}
-            {detalle && <p className="log_detalle">{detalle}</p>}
+            {vista.detalle && <p className="log_detalle">{vista.detalle}</p>}
 
             {/* Marcar/desmarcar: la única acción de la fila */}
             <div className="log_evento_accion">
                 <Boton
-                    clase={revisado ? "eliminar" : "aceptar"}
-                    logo={revisado ? "Back" : "Check"}
-                    texto={revisado ? "Marcar pendiente" : "Marcar revisado"}
+                    clase={vista.revisado ? "eliminar" : "aceptar"}
+                    logo={vista.revisado ? "Back" : "Check"}
+                    texto={vista.revisado ? "Marcar pendiente" : "Marcar revisado"}
                     type="button"
                     onClick={() => onMarcar(evento)}
                 />

@@ -11,24 +11,8 @@ import { useAmbAnuncios } from "../../../../hookNegocios/abmAnuncios";
 import { useModalAccesible } from "../../../../hooks/useModalAccesible";
 
 import type { FilaAnuncio } from "../../../../servicio/anuncios.fetch";
+import { OPCIONES_CONTACTO, OPCIONES_MEDIA, hayFiltrosAnuncios } from "./paginaAnuncios.funciones";
 import "./paginaanuncios.css";
-
-/** Filtro de tipo de media.
- *  SIN la opción de valor "": el `SelectorOpt` ya pinta la primera como
- *  `<option value="">labelDefault</option>`, así que si se agrega acá sale
- *  duplicada ("Todos" dos veces). Para "Todos" se manda `tipo_media` sin
- *  definir, que el server trata como "sin filtro". */
-const OPCIONES_MEDIA = [
-    { valor: "imagen", etiqueta: "Imágenes" },
-    { valor: "video", etiqueta: "Videos" },
-];
-
-/** Filtro de tipo de contacto. Mismo criterio que el de media. */
-const OPCIONES_CONTACTO = [
-    { valor: "whatsapp", etiqueta: "WhatsApp" },
-    { valor: "facebook", etiqueta: "Facebook" },
-    { valor: "instagram", etiqueta: "Instagram" },
-];
 
 /**
  * Página Admin de Anuncios: encabezado (con el botón de alta) + los 5 filtros
@@ -40,6 +24,9 @@ const OPCIONES_CONTACTO = [
 export const PaginaAnuncios = () => {
   const {
     state,
+    urlPreviaMedia,
+    esVideoPrevio,
+    mediaEsVideo,
     cachearPagina,
     cambiarRazonSocial,
     cambiarTipoMedia,
@@ -71,14 +58,6 @@ export const PaginaAnuncios = () => {
     onCerrar: cerrarEliminar,
   });
 
-  // Los 4 filtros de texto/select: si todos vacíos, no tiene sentido el botón
-  const hayFiltros = Boolean(
-    state.filtros.razon_social ||
-    state.filtros.tipo_media ||
-    state.filtros.tipo_contacto ||
-    state.filtros.fecha_desde ||
-    state.filtros.fecha_hasta
-  );
 
   // NO va `<main>` ni `role="main"`: el layout ya aporta el unico landmark
   // `main` de la pagina. Un segundo `main` anidado es invalido.
@@ -164,7 +143,7 @@ export const PaginaAnuncios = () => {
           />
         </div>
 
-        {hayFiltros && (
+        {hayFiltrosAnuncios(state.filtros) && (
           <button
             type="button"
             className="pagina_anuncios_limpiar"
@@ -185,7 +164,7 @@ export const PaginaAnuncios = () => {
           filtros={state.filtros}
           carga={state.carga.listado}
           contadorPagina={state.paginacion.contadorPagina}
-        error={state.error.listado}
+          error={state.error.listado}
           onCambioPagina={cachearPagina}
           onModificar={abrirModificacion}
           onEliminar={abrirEliminar}
@@ -208,8 +187,12 @@ export const PaginaAnuncios = () => {
             <FormularioAnuncio
               formulario={state.formulario}
               media={state.media}
-              anuncioEnEdicion={state.anuncioEnEdicion}
+              urlPreviaMedia={urlPreviaMedia}
+              esVideoPrevio={esVideoPrevio}
+              mediaEsVideo={mediaEsVideo}
               empresas={state.empresas}
+              cargaOpciones={state.carga.opciones}
+              errorOpciones={state.error.opciones}
               error={state.error.formulario}
               carga={state.carga.formulario}
               metodo={state.metodo}

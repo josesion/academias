@@ -150,6 +150,24 @@
 
 }
 
+.menu_nav_lista .menu_admin_separador{
+
+    display:flex;
+    flex-shrink:0;
+    align-items:center;
+    min-height:var(--altura-control);
+    margin-top:auto;
+    padding:12px 12px 2px;
+    border-top:1px solid var(--borde);
+    color:var(--texto-nav-secundario);
+    font-size:var(--texto-sm);
+    font-weight:var(--peso-semi-negrita);
+    letter-spacing:.04em;
+    text-transform:uppercase;
+    cursor:default;
+
+}
+
 /* ============================================================
    ITEMS
    ============================================================ */

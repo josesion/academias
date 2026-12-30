@@ -3,10 +3,11 @@ import { Inputs } from "../../generales/Inputs/Inputs";
 import { CompoError } from "../../generales/Error/Error";
 import { SelectorOpt } from "../../generales/CompSelecObt/SelectorOpt";
 import { SelectorMedia } from "./SelectorMedia";
+import { OPCIONES_CONTACTO } from "./formularioAnuncio.funciones";
+import type { OpcionContacto } from "./formularioAnuncio.funciones";
 
 import type { AnunciosTipado } from "../../../reducers/anuncios.reducer";
 import type { FilaEmpresa } from "../../../servicio/empresas.fetch";
-import type { TipoContacto } from "../../../servicio/anuncios.fetch";
 import "./formularioanuncio.css";
 
 /* ==========================================================================
@@ -21,28 +22,23 @@ import "./formularioanuncio.css";
    elige una, el `FormData` viaja sin el campo y el server conserva la actual).
    ========================================================================== */
 
-/** Opción del selector de contacto: `valor` es lo que acepta el enum del server */
-interface OpcionContacto {
-    valor: TipoContacto;
-    etiqueta: string;
-}
-
-// Sin `export`: react-refresh/only-export-components solo deja componentes
-const OPCIONES_CONTACTO: OpcionContacto[] = [
-    { valor: "whatsapp", etiqueta: "WhatsApp" },
-    { valor: "facebook", etiqueta: "Facebook" },
-    { valor: "instagram", etiqueta: "Instagram" },
-];
-
 interface PropsFormularioAnuncio {
     /** Celdas del form en el reducer (`AnunciosTipado["formulario"]`) */
     formulario: AnunciosTipado["formulario"];
     /** Media nueva elegida. `null` = se conserva la actual (o es el alta) */
     media: File | null;
-    /** Anuncio en edición (solo para mostrar la media actual). Null en el alta */
-    anuncioEnEdicion: AnunciosTipado["anuncioEnEdicion"];
+    /** URL temporal del archivo nuevo o URL de la media existente. */
+    urlPreviaMedia: string | null;
+    /** Tipo de media que debe usar la vista previa. */
+    esVideoPrevio: boolean;
+    /** Indica si el archivo nuevo es un video. */
+    mediaEsVideo: boolean;
     /** Empresas del selector (ya cargadas en el reducer) */
     empresas: FilaEmpresa[];
+    /** Estado de carga de las empresas remotas del selector. */
+    cargaOpciones: boolean;
+    /** Error de carga de las empresas, separado del guardado del anuncio. */
+    errorOpciones: string | null;
     /** Aviso del alta o de la modificación. Null = sin error */
     error: string | null;
     /** ¿Enviando? → el botón Guardar y el input de archivo quedan deshabilitados */
@@ -66,8 +62,12 @@ export const FormularioAnuncio = (props: PropsFormularioAnuncio) => {
     const {
         formulario,
         media,
-        anuncioEnEdicion,
+        urlPreviaMedia,
+        esVideoPrevio,
+        mediaEsVideo,
         empresas,
+        cargaOpciones,
+        errorOpciones,
         error,
         carga,
         metodo,
@@ -79,8 +79,6 @@ export const FormularioAnuncio = (props: PropsFormularioAnuncio) => {
         onCerrar,
     } = props;
 
-    const esModificacion = metodo === "PUT";
-
     return (
         <form
             className="form-anuncio"
@@ -88,11 +86,11 @@ export const FormularioAnuncio = (props: PropsFormularioAnuncio) => {
         >
             <header className="form-anuncio__encabezado">
                 <h2 className="form-anuncio__titulo" id="form_anuncio_titulo">
-                    {esModificacion ? "Modificar anuncio" : "Nuevo anuncio"}
+                    {metodo === "PUT" ? "Modificar anuncio" : "Nuevo anuncio"}
                 </h2>
 
                 <p className="form-anuncio__subtitulo">
-                    {esModificacion
+                    {metodo === "PUT"
                         ? "Actualizá los datos. Si no elegís una media nueva, se conserva la actual."
                         : "Cargá el aviso de una empresa con su imagen o video."}
                 </p>
@@ -109,7 +107,17 @@ export const FormularioAnuncio = (props: PropsFormularioAnuncio) => {
                         itemLabel="razon_social"
                         name={formulario.id_empresa.name}
                         value={formulario.id_empresa.value}
-                        labelDefault="Seleccione una empresa..."
+                        labelDefault={
+                            cargaOpciones
+                                ? "Cargando empresas..."
+                                : errorOpciones
+                                  ? "Empresas no disponibles"
+                                  : empresas.length === 0
+                                    ? "No hay empresas activas"
+                                    : "Seleccione una empresa..."
+                        }
+                        disabled={cargaOpciones || Boolean(errorOpciones) || empresas.length === 0}
+                        error={cargaOpciones ? null : errorOpciones}
                         onChangeSelector={cachearFormulario}
                     />
                 </div>
@@ -162,12 +170,14 @@ export const FormularioAnuncio = (props: PropsFormularioAnuncio) => {
             {/* ---------- Media ---------- */}
             <div className="form-anuncio__grupo form-anuncio__grupo--media">
                 <span className="form-anuncio__label">
-                    Media {esModificacion ? "(opcional)" : "(obligatoria)"}
+                    Media {metodo === "PUT" ? "(opcional)" : "(obligatoria)"}
                 </span>
 
                 <SelectorMedia
                     media={media}
-                    anuncioEnEdicion={anuncioEnEdicion}
+                    urlPrevia={urlPreviaMedia}
+                    esVideoPrevio={esVideoPrevio}
+                    mediaEsVideo={mediaEsVideo}
                     carga={carga}
                     onChange={cambiarMedia}
                     onQuitar={quitarMedia}
@@ -179,10 +189,10 @@ export const FormularioAnuncio = (props: PropsFormularioAnuncio) => {
                 <Boton
                     disable={carga}
                     clase="agregar"
-                    logo={esModificacion ? "Edit" : "Add"}
+                    logo={metodo === "PUT" ? "Edit" : "Add"}
                     type="button"
-                    texto={esModificacion ? "Guardar cambios" : "Guardar"}
-                    onClick={esModificacion ? putAnuncio : postAnuncio}
+                    texto={metodo === "PUT" ? "Guardar cambios" : "Guardar"}
+                    onClick={metodo === "PUT" ? putAnuncio : postAnuncio}
                 />
 
                 <Boton

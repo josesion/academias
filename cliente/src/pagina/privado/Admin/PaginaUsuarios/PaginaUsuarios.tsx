@@ -69,7 +69,17 @@ export const PaginaUsuarios = () => {
           itemLabel="razon_social"
           name="id_escuela"
           value={state.filtrosUsuarios.id_escuela ?? ""}
-          labelDefault="Todas las escuelas"
+          labelDefault={
+            state.carga.opciones
+              ? "Cargando escuelas..."
+              : state.error.opciones
+                ? "Escuelas no disponibles"
+                : state.opciones?.escuelas.length === 0
+                  ? "No hay escuelas activas"
+                  : "Todas las escuelas"
+          }
+          disabled={state.carga.opciones || Boolean(state.error.opciones) || state.opciones?.escuelas.length === 0}
+          error={state.carga.opciones ? null : state.error.opciones}
           onChangeSelector={cambiarEscuela}
         />
       </section>
@@ -126,8 +136,10 @@ export const PaginaUsuarios = () => {
             <FormularioUsuario
               formulario={state.formulario}
               // si falla la carga de las opciones, el aviso se ve igual
-              error={state.error.formulario ?? state.error.opciones}
+              error={state.error.formulario}
               carga={state.carga.formulario}
+              cargaOpciones={state.carga.opciones}
+              errorOpciones={state.error.opciones}
               escuelas={state.opciones?.escuelas ?? []}
               metodo={state.metodo}
               cachearFormulario={cachearFormulario}

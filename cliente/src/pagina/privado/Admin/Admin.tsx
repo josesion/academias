@@ -66,7 +66,6 @@ export const DashboardAdministrador = () => {
   } = setAbmSuspcripciones();
 
   const { pagina, contadorPagina } = state.paginacion;
-  const errorListado = state.error.listado;
 
   // Teclado de los 2 modales de esta página (spec 014): Escape cierra y el
   // foco entra, queda atrapado y vuelve al botón que los abrió
@@ -80,18 +79,15 @@ export const DashboardAdministrador = () => {
     onCerrar: cerrarFormularioAnular,
   });
 
-  // Carga global: se muestra mientras haya cualquier carga critica de la
-  // pagina. Cada seccion mantiene su propio estado para cuando una recarga
-  // parcial (ej: solo los logs).
-  const cargandoGlobal =
-    state.carga.metricas || state.carga.listado || state.carga.logs;
+  // La cobertura completa solo participa en la primera carga; las recargas
+  // posteriores quedan indicadas dentro de su propia sección.
 
   // NO va `<main>` ni `role="main"`: el layout ya aporta el unico landmark
   // `main` de la pagina. Un segundo `main` anidado es invalido.
   return (
     <section className="admin_pagina">
       {/* Carga global inicial */}
-      {cargandoGlobal && (
+      {!state.cargaInicialCompleta && (
         <div
           className="carga-global"
           role="status"
@@ -184,9 +180,9 @@ export const DashboardAdministrador = () => {
         </p>
       )}
 
-      {errorListado && (
+      {state.error.listado && (
         <p className="admin_error" role="alert">
-          {errorListado}
+          {state.error.listado}
         </p>
       )}
 
@@ -318,9 +314,10 @@ export const DashboardAdministrador = () => {
             <FormularioSuscripciones
               metodo={state.metodo}
               formulario={state.formulario}
-              // si falla la carga de las opciones, el aviso se ve igual
-              error={state.error.formulario ?? state.error.opciones}
+              error={state.error.formulario}
               carga={state.carga.formulario}
+              cargaOpciones={state.carga.opciones}
+              errorOpciones={state.error.opciones}
               escuelas={state.opciones?.escuelas ?? []}
               planes={state.opciones?.planes_saas ?? []}
               cachearFormulario={cachearFormulario}

@@ -1,9 +1,9 @@
-import { useState, useEffect } from "react";
 import { LuX } from "react-icons/lu";
 
 import { Boton } from "../../generales/Boton/Boton";
 import { Inputs } from "../../generales/Inputs/Inputs";
 import { CompoError } from "../../generales/Error/Error";
+import { FORMATOS_LOGO_EMPRESA } from "./formularioEmpresa.funciones";
 
 import type { EmpresasTipado } from "../../../reducers/empresas.reducer";
 import "./formularioempresa.css";
@@ -20,16 +20,13 @@ import "./formularioempresa.css";
    lo valida: solo JPG, PNG o WEBP, y hasta 2 MB.
    ========================================================================== */
 
-/** Formatos que acepta el server, para el `accept` del input de archivo. */
-const FORMATOS_LOGO = "image/jpeg,image/png,image/webp";
-
 interface PropsFormularioEmpresa {
     /** Celdas del form en el reducer (`EmpresasTipado["formulario"]`) */
     formulario: EmpresasTipado["formulario"];
     /** Logo nuevo elegido en el form. `null` = se conserva el actual */
     logo: File | null;
-    /** Fila de la empresa en edición (solo para mostrar el logo actual) */
-    empresaEnEdicion: EmpresasTipado["empresaEnEdicion"];
+    /** URL temporal del logo nuevo o URL existente de la empresa. */
+    urlPrevia: string | null;
     /** Aviso del alta o de la modificación. Null = sin error */
     error: string | null;
     /** ¿Enviando? → el botón Guardar queda `disable` (muestra spinner) */
@@ -52,7 +49,7 @@ export const FormularioEmpresa = (props: PropsFormularioEmpresa) => {
     const {
         formulario,
         logo,
-        empresaEnEdicion,
+        urlPrevia,
         error,
         carga,
         metodo,
@@ -64,25 +61,6 @@ export const FormularioEmpresa = (props: PropsFormularioEmpresa) => {
         onCerrar,
     } = props;
 
-    const esModificacion = metodo === "PUT";
-
-    // Vista previa del logo. Se arma un blob URL del File elegido y, si no hay
-    // ninguno, se usa el `logo_url` de la empresa en edición (que es una URL de
-    // R2). El blob se revoca al cambiar o al desmontar para no dejar memoria.
-    const [urlPrevia, setUrlPrevia] = useState<string | null>(null);
-
-    useEffect(() => {
-        if (!logo) {
-            setUrlPrevia(esModificacion ? empresaEnEdicion?.logo_url ?? null : null);
-            return;
-        }
-
-        const objectUrl = URL.createObjectURL(logo);
-        setUrlPrevia(objectUrl);
-
-        return () => URL.revokeObjectURL(objectUrl);
-    }, [logo, esModificacion, empresaEnEdicion?.logo_url]);
-
     return (
         <form
             className="form-empresa"
@@ -90,11 +68,11 @@ export const FormularioEmpresa = (props: PropsFormularioEmpresa) => {
         >
             <header className="form-empresa__encabezado">
                 <h2 className="form-empresa__titulo" id="form_empresa_titulo">
-                    {esModificacion ? "Modificar empresa" : "Nueva empresa"}
+                    {metodo === "PUT" ? "Modificar empresa" : "Nueva empresa"}
                 </h2>
 
                 <p className="form-empresa__subtitulo">
-                    {esModificacion
+                    {metodo === "PUT"
                         ? "Actualizá los datos. Si no elegís un logo nuevo, se conserva el actual."
                         : "Cargá los datos de la empresa. El logo y las redes son opcionales."}
                 </p>
@@ -161,7 +139,7 @@ export const FormularioEmpresa = (props: PropsFormularioEmpresa) => {
                         label="Logo (opcional)"
                         name="logo"
                         readonly={false}
-                        accept={FORMATOS_LOGO}
+                        accept={FORMATOS_LOGO_EMPRESA}
                         onChange={cambiarLogo}
                     />
 
@@ -206,10 +184,10 @@ export const FormularioEmpresa = (props: PropsFormularioEmpresa) => {
                 <Boton
                     disable={carga}
                     clase="agregar"
-                    logo={esModificacion ? "Edit" : "Add"}
+                    logo={metodo === "PUT" ? "Edit" : "Add"}
                     type="button"
-                    texto={esModificacion ? "Guardar cambios" : "Guardar"}
-                    onClick={esModificacion ? putEmpresa : postEmpresa}
+                    texto={metodo === "PUT" ? "Guardar cambios" : "Guardar"}
+                    onClick={metodo === "PUT" ? putEmpresa : postEmpresa}
                 />
 
                 <Boton

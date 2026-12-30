@@ -135,7 +135,7 @@ export const initialAnuncios = (): AnunciosTipado => ({
 
     carga: {
         listado: false,
-        opciones: false,
+        opciones: true,
         formulario: false,
         eliminar: false,
     },

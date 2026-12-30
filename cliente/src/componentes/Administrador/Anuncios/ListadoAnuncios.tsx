@@ -8,6 +8,7 @@ import type {
     FilaAnuncio,
     FiltrosAnunciosQuery,
 } from "../../../servicio/anuncios.fetch";
+import { etiquetaContactoAnuncio, fechaPublicacionTexto } from "./listadoAnuncios.funciones";
 import "./listadoanuncios.css";
 
 /* ==========================================================================
@@ -46,18 +47,6 @@ interface AnuncioItemProps {
     onEliminar?: (fila: FilaAnuncio) => void;
 }
 
-/** Etiqueta legible de cada red (la dirección real vive en la empresa) */
-const ETIQUETA_CONTACTO: Record<string, string> = {
-    whatsapp: "WhatsApp",
-    facebook: "Facebook",
-    instagram: "Instagram",
-};
-
-/** Fecha a texto legible (acepta `string` de MySQL o `Date`) */
-const fechaTexto = (fecha: string | Date) => {
-    return typeof fecha === "string" ? fecha.slice(0, 10) : fecha.toLocaleDateString("es-AR");
-};
-
 /** Fila individual de un anuncio */
 const AnuncioItem = ({ anuncio, onModificar, onEliminar }: AnuncioItemProps) => {
     return (
@@ -90,12 +79,12 @@ const AnuncioItem = ({ anuncio, onModificar, onEliminar }: AnuncioItemProps) => 
             </div>
 
             <span className="anuncio_contacto">
-                {ETIQUETA_CONTACTO[anuncio.tipo_contacto] ?? anuncio.tipo_contacto}
+                {etiquetaContactoAnuncio(anuncio.tipo_contacto)}
             </span>
 
             <div className="anuncio_dato">
                 <span className="anuncio_label">Publicado</span>
-                <span className="anuncio_valor">{fechaTexto(anuncio.fecha_creacion)}</span>
+                <span className="anuncio_valor">{fechaPublicacionTexto(anuncio.fecha_creacion)}</span>
             </div>
 
             {/* ---------- Acciones ---------- */}
@@ -143,6 +132,8 @@ export const ListadoAnuncios = ({
         <section className="listado_anuncios">
             {carga ? (
                 <SpinnerTarjeta />
+            ) : error ? (
+                <CompoError mensaje={error} />
             ) : filas.length === 0 ? (
                 /* El 204 (SIN_ANUNCIOS) llega como lista vacía: esto no es un
                    error, es que no hay anuncios para ese filtro. */
@@ -161,9 +152,6 @@ export const ListadoAnuncios = ({
                     ))}
                 </div>
             )}
-
-            {/* Aviso de este listado (server caído / sesión vencida) */}
-            {error && <CompoError mensaje={error} />}
 
             <Paginacion
                 paginaActual={filtros.pagina}

@@ -5,6 +5,7 @@ import { Inputs } from "../../generales/Inputs/Inputs";
 import { CompoError } from "../../generales/Error/Error";
 import { SelectorOpt } from "../../generales/CompSelecObt/SelectorOpt";
 import { PhoneInputField } from "../../generales/PhoneInputField/PhoneInputField";
+import { OPCIONES_RUBRO_ESCUELA } from "./escuelasFormulario.funciones";
 
 import { type CeldasInput } from "../../../reducers/escuelas.reducer";
 
@@ -22,18 +23,6 @@ export interface FormularioEscuelaTipado {
   descripcion: CeldasInput;
 }
 
-/**
- * Opciones del rubro (spec 047).
- *
- * El `valor` es lo que viaja al back (`escuelas.rubro`); la `etiqueta` es lo que
- * ve el administrador. Se define acá afuera para no recrear el array en cada
- * render (el select lo usa como `categorias`).
- */
-const OPCIONES_RUBRO = [
-  { valor: "baile", etiqueta: "Academia de baile" },
-  { valor: "gym", etiqueta: "Gimnasio / Entrenamiento" },
-];
-
 interface ImagenFormularioTipado {
   imagen: File | null;
   urlVistaPrevia: string | null;
@@ -48,6 +37,7 @@ interface PropsFormEscuelas {
   cachearFormulario: (
     event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
   ) => void;
+  cachearCelular: (valor: string | undefined) => void;
   metodo: "POST" | "PUT" | null;
   formulario: FormularioEscuelaTipado;
   imagen: ImagenFormularioTipado;
@@ -71,6 +61,7 @@ export const FormularioEscuelas = (data: PropsFormEscuelas) => {
     cambioImagen,
     cambioPortada,
     cachearFormulario,
+    cachearCelular,
   } = data;
 
   const { urlVistaPrevia } = imagen;
@@ -136,11 +127,7 @@ export const FormularioEscuelas = (data: PropsFormEscuelas) => {
         <PhoneInputField
           label="Celular"
           value={formulario.celular.value || undefined}
-          onChange={(val) => {
-            cachearFormulario({
-              target: { name: "celular", value: val || "" },
-            } as React.ChangeEvent<HTMLInputElement | HTMLSelectElement>);
-          }}
+          onChange={cachearCelular}
           required
         />
         <div className="form-escuela__campo form-escuela__campo--textarea">
@@ -164,7 +151,7 @@ export const FormularioEscuelas = (data: PropsFormEscuelas) => {
           <label htmlFor={formulario.rubro.name}>Rubro de la escuela</label>
 
           <SelectorOpt
-            categorias={OPCIONES_RUBRO}
+            categorias={OPCIONES_RUBRO_ESCUELA}
             itemKey="valor"
             itemLabel="etiqueta"
             name={formulario.rubro.name}

@@ -100,6 +100,8 @@ export interface EscuelaListadoRow {
     baja:EstadoEscuela;
     /** Rubro de la escuela (`baile` | `gym`). Spec 047. */
     rubro: "baile" | "gym";
+    /** Descripción opcional de la escuela. */
+    descripcion?: string;
     total_registros?: number;
 }
 

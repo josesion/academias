@@ -9,6 +9,7 @@ import {
   MdOutlineSchool,
   MdOutlineStorefront,
   MdOutlineCampaign,
+  MdOutlineDashboard,
 } from "react-icons/md";
 import {
   PiStudentBold,
@@ -175,8 +176,8 @@ export const SECCIONES_USUARIO: SeccionMenu[] = [
 
 export const SECCIONES_ADMINISTRADOR: SeccionMenu[] = [
   {
-    clave: "administracion",
-    etiqueta: "Administración SaaS",
+    clave: "plataforma",
+    etiqueta: "Plataforma",
     icono: MdOutlineAdminPanelSettings,
     items: [
       {
@@ -186,17 +187,37 @@ export const SECCIONES_ADMINISTRADOR: SeccionMenu[] = [
         color: VERDE,
       },
       {
+        etiqueta: "Usuarios",
+        icono: MdOutlineAssignmentInd,
+        ruta: "/admin/usuarios_admin",
+        color: AZUL_CLARO,
+      },
+    ],
+  },
+  {
+    clave: "planes_suscripciones",
+    etiqueta: "Planes y suscripciones",
+    icono: LuCreditCard,
+    items: [
+      {
+        etiqueta: "Suscripciones",
+        icono: MdOutlineDashboard,
+        ruta: "/assistant_manager_priv",
+        color: VERDE,
+      },
+      {
         etiqueta: "Planes SaaS",
         icono: LuCreditCard,
         ruta: "/admin/planes_saas",
         color: VERDE,
       },
-      {
-        etiqueta: "Usuarios ",
-        icono: LuCreditCard,
-        ruta: "/admin/usuarios_admin",
-        color: AZUL_CLARO,
-      },
+    ],
+  },
+  {
+    clave: "empresas_anuncios",
+    etiqueta: "Empresas y anuncios",
+    icono: MdOutlineStorefront,
+    items: [
       // Empresas y anuncios (spec 017). Sin `planes` ni `planMinimo`: la
       // sección se renderiza solo cuando el rol es "administrador"
       // (MenuNav elige la vista por rol), así que no hace falta filtrar.

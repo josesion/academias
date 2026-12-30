@@ -1,6 +1,7 @@
 import { SpinnerTarjeta } from "../../Metricas/SipinnerMetricas/SpinnerTajetas";
 import { Boton } from "../../generales/Boton/Boton";
 import { type SuscripcionEscuelaDto } from "../../../servicio/suspcripciones.fetch";
+import { claseEstadoSuscripcion } from "./listadoSusp.funciones";
 import "./listadosuscripciones.css";
 
 interface SuscripcionItemProps {
@@ -8,13 +9,6 @@ interface SuscripcionItemProps {
   /** Recibe la fila entera: es la que cachea `abrirFormularioAnular` */
   onEstado: (suscripcion: SuscripcionEscuelaDto) => void;
 }
-
-const claseEstado = (estado: string) => {
-  const e = estado.toLowerCase();
-  if (e === "activa" || e === "activo") return "suscripcion_estado--activa";
-  if (e === "vencida" || e === "vencido") return "suscripcion_estado--vencida";
-  return "suscripcion_estado--otro";
-};
 
 export const SuscripcionItem = ({
   suscripcion,
@@ -47,7 +41,7 @@ export const SuscripcionItem = ({
       </div>
 
       <span
-        className={`suscripcion_estado ${claseEstado(suscripcion.estado_suscripcion)}`}
+        className={`suscripcion_estado ${claseEstadoSuscripcion(suscripcion.estado_suscripcion)}`}
       >
         {suscripcion.estado_suscripcion}
       </span>

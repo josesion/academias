@@ -14,6 +14,11 @@ import type {
     FilaEmpresa,
     FiltrosEmpresasQuery,
 } from "../../../servicio/empresas.fetch";
+import {
+    claseEstadoEmpresa,
+    empresaEstaInactiva,
+    redesEmpresaTexto,
+} from "./listadoEmpresas.funciones";
 import "./listadoempresas.css";
 
 /* ==========================================================================
@@ -60,32 +65,6 @@ interface EmpresaItemProps {
     onEliminar?: (fila: FilaEmpresa) => void;
 }
 
-/** Clase del badge de estado: activo → éxito, inactivo → error, resto → ámbar.
- *  Acepta singular y plural: la BD escribe `'activos'` / `'inactivos'`. */
-const claseEstado = (estado: string) => {
-    const e = estado.toLowerCase();
-    if (["activo", "activa", "activos", "activas"].includes(e)) return "empresa_estado--activo";
-    if (["inactivo", "inactiva", "inactivos", "inactivas"].includes(e)) return "empresa_estado--inactivo";
-    return "empresa_estado--otro";
-};
-
-/** ¿La empresa está dada de baja? Decide si se ofrece "Reactivar". */
-const estaInactiva = (estado: string) => {
-    const e = estado.toLowerCase();
-    return ["inactivo", "inactiva", "inactivos", "inactivas"].includes(e);
-};
-
-/** Las redes que la empresa tenga cargadas, en una línea (las vacías no van). */
-const redesTexto = (empresa: FilaEmpresa) => {
-    const partes = [
-        empresa.whatsapp ? `WhatsApp: ${empresa.whatsapp}` : null,
-        empresa.instagram ? `Instagram: ${empresa.instagram}` : null,
-        empresa.facebook ? `Facebook: ${empresa.facebook}` : null,
-    ].filter(Boolean);
-
-    return partes.length > 0 ? partes.join(" · ") : "Sin redes cargadas";
-};
-
 /** Fila individual de una empresa */
 const EmpresaItem = ({ empresa, onVerAnuncios, onModificar, onReactivar, onEliminar }: EmpresaItemProps) => {
     return (
@@ -127,10 +106,10 @@ const EmpresaItem = ({ empresa, onVerAnuncios, onModificar, onReactivar, onElimi
             {/* ---------- Redes ---------- */}
             <div className="empresa_dato">
                 <span className="empresa_label">Contacto</span>
-                <span className="empresa_valor">{redesTexto(empresa)}</span>
+                <span className="empresa_valor">{redesEmpresaTexto(empresa)}</span>
             </div>
 
-            <span className={`empresa_estado ${claseEstado(empresa.estado)}`}>
+            <span className={`empresa_estado ${claseEstadoEmpresa(empresa.estado)}`}>
                 {empresa.estado}
             </span>
 
@@ -149,7 +128,7 @@ const EmpresaItem = ({ empresa, onVerAnuncios, onModificar, onReactivar, onElimi
                 )}
 
                 {/* Reactivar solo tiene sentido si está dada de baja */}
-                {onReactivar && estaInactiva(empresa.estado) && (
+                {onReactivar && empresaEstaInactiva(empresa.estado) && (
                     <button
                         type="button"
                         className="empresa_accion empresa_accion--reactivar"
@@ -161,7 +140,7 @@ const EmpresaItem = ({ empresa, onVerAnuncios, onModificar, onReactivar, onElimi
                     </button>
                 )}
 
-                {onEliminar && !estaInactiva(empresa.estado) && (
+                {onEliminar && !empresaEstaInactiva(empresa.estado) && (
                     <button
                         type="button"
                         className="empresa_accion empresa_accion--peligro"
@@ -194,6 +173,8 @@ export const ListadoEmpresas = ({
         <section className="listado_empresas">
             {carga ? (
                 <SpinnerTarjeta />
+            ) : error ? (
+                <CompoError mensaje={error} />
             ) : filas.length === 0 ? (
                 <p className="listado_empresas_vacio">
                     No hay empresas para mostrar.
@@ -212,9 +193,6 @@ export const ListadoEmpresas = ({
                     ))}
                 </div>
             )}
-
-            {/* Aviso de este listado (server caído / sesión vencida) */}
-            {error && <CompoError mensaje={error} />}
 
             <Paginacion
                 paginaActual={filtros.pagina}

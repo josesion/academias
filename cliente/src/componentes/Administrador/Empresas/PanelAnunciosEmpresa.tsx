@@ -5,6 +5,7 @@ import { CompoError } from "../../generales/Error/Error";
 
 import type { FilaAnuncio } from "../../../servicio/anuncios.fetch";
 import type { FilaEmpresa } from "../../../servicio/empresas.fetch";
+import { etiquetaContactoEmpresa, fechaAnuncioEmpresaTexto } from "./panelAnunciosEmpresa.funciones";
 import "./panelanunciosempresa.css";
 
 /* ==========================================================================
@@ -17,18 +18,6 @@ import "./panelanunciosempresa.css";
    El listado del server no trae paginación (por eso esta pantalla no pinta
    `<Paginacion>`): trae todos los anuncios de esa empresa.
    ========================================================================== */
-
-/** Etiqueta legible de cada red (la columna de la empresa tiene la dirección) */
-const ETIQUETA_CONTACTO: Record<string, string> = {
-    whatsapp: "WhatsApp",
-    facebook: "Facebook",
-    instagram: "Instagram",
-};
-
-/** Fecha a texto legible (acepta `string` de MySQL o `Date`) */
-const fechaTexto = (fecha: string | Date) => {
-    return typeof fecha === "string" ? fecha.slice(0, 10) : fecha.toLocaleDateString("es-AR");
-};
 
 interface PanelAnunciosEmpresaProps {
     /** Empresa de la que se muestran los anuncios (va en el título) */
@@ -107,11 +96,11 @@ export const PanelAnunciosEmpresa = ({
 
                                 <div className="panel_anuncios_pie">
                                     <span className="panel_anuncios_contacto">
-                                        {ETIQUETA_CONTACTO[anuncio.tipo_contacto] ?? anuncio.tipo_contacto}
+                                        {etiquetaContactoEmpresa(anuncio.tipo_contacto)}
                                     </span>
 
                                     <span className="panel_anuncios_fecha">
-                                        {fechaTexto(anuncio.fecha_creacion)}
+                                        {fechaAnuncioEmpresaTexto(anuncio.fecha_creacion)}
                                     </span>
                                 </div>
                             </div>

@@ -1,4 +1,4 @@
-import { useReducer } from "react";
+import { useEffect, useReducer, useState } from "react";
 import {
     EmpresasReducers,
     initialEmpresas,
@@ -12,15 +12,13 @@ import type {
 } from "../../servicio/empresas.fetch";
 import type { FilaAnuncio } from "../../servicio/anuncios.fetch";
 
-type ServicioCrud = (data: any, signal?: AbortSignal) => Promise<any>;
-
 interface PropsEmpresas {
     servicios: {
-        listaEmpresas: ServicioCrud,
-        postEmpresa: ServicioCrud,
-        putEmpresa: ServicioCrud,
-        deleteEmpresa: ServicioCrud,
-        listaAnunciosEmpresa: ServicioCrud,
+        listaEmpresas: typeof import("../../servicio/empresas.fetch").listaEmpresas,
+        postEmpresa: typeof import("../../servicio/empresas.fetch").postEmpresa,
+        putEmpresa: typeof import("../../servicio/empresas.fetch").putEmpresa,
+        deleteEmpresa: typeof import("../../servicio/empresas.fetch").deleteEmpresa,
+        listaAnunciosEmpresa: typeof import("../../servicio/anuncios.fetch").listaAnunciosEmpresa,
     },
 };
 
@@ -43,6 +41,21 @@ const CAMPOS_OBLIGATORIOS: { campo: CampoFormularioKey; etiqueta: string }[] = [
 export const useLogicaEmpresas = (config: PropsEmpresas) => {
 
     const [state, dispatch] = useReducer(EmpresasReducers, initialEmpresas());
+    const [urlPrevia, setUrlPrevia] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (!state.logo) {
+            setUrlPrevia(
+                state.metodo === "PUT" ? state.empresaEnEdicion?.logo_url ?? null : null
+            );
+            return;
+        }
+
+        const objectUrl = URL.createObjectURL(state.logo);
+        setUrlPrevia(objectUrl);
+
+        return () => URL.revokeObjectURL(objectUrl);
+    }, [state.logo, state.metodo, state.empresaEnEdicion?.logo_url]);
 
     /* ======================================================================
        1. LISTADO (GET /api/empresa_lista)
@@ -54,7 +67,8 @@ export const useLogicaEmpresas = (config: PropsEmpresas) => {
 
     useEffectServicio<FiltrosEmpresasQuery, FilaEmpresa[], EmpresasAction>({
         dispatch,
-        servicios: config.servicios.listaEmpresas,
+        servicios: (parametros, signal) =>
+            config.servicios.listaEmpresas(parametros as FiltrosEmpresasQuery, signal),
         valores: state.filtros,
         // `accionResultado` recibe `R | null`: el 204 del server llega como
         // `data: null` y es lista vacía, no error
@@ -466,6 +480,7 @@ export const useLogicaEmpresas = (config: PropsEmpresas) => {
 
     return {
         state,
+        urlPrevia,
 
         // Listado
         cachearPagina,

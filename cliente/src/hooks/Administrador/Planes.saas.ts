@@ -8,14 +8,12 @@ import type { PlanSaasItem } from "../../componentes/Administrador/ListadoPlanes
 import {type PlanesSassAction } from "../../reducers/planes.saas.reducer";
 import { useEffectServicio } from "../../utils/useEfectServicio";
 
-type ServicioCrud = (data: any, signal?: AbortSignal) => Promise<any>;
-
 export interface PlanesSaasProps {
     servicios : {
-         postPlanesSaaas : ServicioCrud,
-         getPlanSaas : ServicioCrud,
-         putPlanesSaas : ServicioCrud,
-         estadoPlanes : ServicioCrud,
+         postPlanesSaaas : typeof import("../../servicio/administrador.fetch").postPlanesSaaas,
+         getPlanSaas : typeof import("../../servicio/administrador.fetch").getPlanSaas,
+         putPlanesSaas : typeof import("../../servicio/administrador.fetch").putPlanesSaas,
+         estadoPlanes : typeof import("../../servicio/administrador.fetch").estadoPlanes,
     }
 }
 
@@ -30,6 +28,7 @@ export const PlanesSaasLogic = ( config : PlanesSaasProps) =>{
 //////////////////////////////////////////////////////////////////////////////////
     const cerrarModalEstado = () =>{
         dispatch({ type : "MODAL_ESTADO" , payload : false});
+        dispatch({ type : "ERROR_POST", payload : null });
         dispatch({ type : "SET_PLAN_SELECCIONADO",
                    payload : {
                         estado : null,
@@ -39,6 +38,7 @@ export const PlanesSaasLogic = ( config : PlanesSaasProps) =>{
     };
 
     const cachearEstadoPlan = (plan: PlanSaasItem) =>{
+        dispatch({ type : "ERROR_POST", payload : null });
         dispatch({ type : "SET_PLAN_SELECCIONADO",
                    payload : {
                         estado : plan.estado,
@@ -83,8 +83,24 @@ export const PlanesSaasLogic = ( config : PlanesSaasProps) =>{
     const cachearEditarPlan = (plan: PlanSaasItem) => {
         dispatch({ type: "CARGAR_PLAN_EDITAR", payload: plan }); 
         dispatch({ type : "SET_BOTONES_VISIBLES", payload : {modificar : true}});
+        dispatch({ type: "SET_PANEL_FORMULARIO", payload: true });
 
     };  
+
+    /** Alterna la apertura del panel de edición de planes. */
+    const alternarPanelFormulario = () => {
+        dispatch({ type: "TOGGLE_PANEL_FORMULARIO" });
+    };
+
+    /** Cierra el panel y limpia los datos de edición sin tocar el listado. */
+    const cerrarPanelFormulario = () => {
+        dispatch({ type: "LIMPIAR_TODO" });
+    };
+
+    /** Quita del plan la característica identificada por su clave. */
+    const eliminarCaracteristica = (clave: string) => {
+        dispatch({ type: "ELIMINAR_CARACTERISTICA", payload: clave });
+    };
     
     const cachearEstadoLista = (e: React.ChangeEvent<HTMLSelectElement>) =>{
      
@@ -160,7 +176,7 @@ export const PlanesSaasLogic = ( config : PlanesSaasProps) =>{
             }); 
 
             
-        } catch (error) {
+        } catch {
             dispatch({ 
                 type: "ERROR_POST", 
                 payload: "Ocurrió un error al intentar guardar el plan." 
@@ -212,7 +228,7 @@ export const PlanesSaasLogic = ( config : PlanesSaasProps) =>{
                     tipo : formulario.tipo.value,
                     precio : Number( formulario.precio_plan.value),
                     cant_flyers : Number( formulario.flayers_plan.value),
-                    estado : "activo",
+                    estado : state.planSeleccionado.estado ?? formulario.estado,
                     caracteristicas : state.caracteristicas
                 }
             
@@ -231,7 +247,7 @@ export const PlanesSaasLogic = ( config : PlanesSaasProps) =>{
             }); 
 
             
-        } catch (error) {
+        } catch {
             dispatch({ 
                 type: "ERROR_POST", 
                 payload: "Ocurrió un error al intentar modificar el plan." 
@@ -248,9 +264,11 @@ export const PlanesSaasLogic = ( config : PlanesSaasProps) =>{
 //////////////////////////////////////////////////////////////////////////////////
     const cambiarEstadoPlan =async () =>{
         if (!state.planSeleccionado.id_plan) {
-            cerrarModalEstado();
+            dispatch({ type : "ERROR_POST", payload : "No hay un plan seleccionado para cambiar de estado." });
             return;
         }
+
+        dispatch({ type : "ERROR_POST", payload : null });
 
         try{
             dispatch({ type : "CARGA_POST" , payload : true   });
@@ -259,22 +277,18 @@ export const PlanesSaasLogic = ( config : PlanesSaasProps) =>{
             const resultEstadoPlan = await estdoPlan( state.planSeleccionado);
             
             if ( resultEstadoPlan.code ===  "PLAN_SAAS_OK") {
-
-                dispatch({ type : "MODAL_ESTADO" , payload : false});
-                dispatch({ type : "SET_PLAN_SELECCIONADO",
-                        payload : {
-                                estado : null,
-                                id_plan : null
-                        } 
-                });
+                cerrarModalEstado();
+                dispatch({ type : "ACTUALIZAR" });
                 return
             };
 
-
-        }catch(error){
+            dispatch({ type : "ERROR_POST" ,
+                payload : resultEstadoPlan.message || "No se pudo cambiar el estado del plan."
+            });
+        }catch{
 
             dispatch({ type : "ERROR_POST" ,
-                payload :"Error en el serivdor, estado planes"
+                payload :"Error en el servidor al cambiar el estado del plan."
             })
 
         }finally{
@@ -283,8 +297,6 @@ export const PlanesSaasLogic = ( config : PlanesSaasProps) =>{
 
 
 
-        dispatch({ type : "MODAL_ESTADO" , payload : false});
-        dispatch({ type : "ACTUALIZAR" });
     };
 
 
@@ -297,7 +309,8 @@ export const PlanesSaasLogic = ( config : PlanesSaasProps) =>{
     };
 
     useEffectServicio< FiltroPlanes, PlanSaasRow[], PlanesSassAction>({
-        servicios : config.servicios.getPlanSaas,
+        servicios : (parametros) =>
+            config.servicios.getPlanSaas(parametros as FiltroPlanes),
         dispatch : dispatch,
         valores : data,
         accionResultado : ( data ) => ({type : "SET_LISTADO_PLAN" , payload : data }),
@@ -314,6 +327,7 @@ export const PlanesSaasLogic = ( config : PlanesSaasProps) =>{
         state, dispatch ,cachearFormulario,
         postPlanesSaas, cachearCaracateristicas,cachearEstadoLista,
         agregarCaracteristica, cachearEditarPlan,
+        alternarPanelFormulario, cerrarPanelFormulario, eliminarCaracteristica,
         handleEditarPlan, cachearEstadoPlan,
         cambiarEstadoPlan, cerrarModalEstado,
     }

@@ -4,17 +4,20 @@ import { initialEscuelas, EscuelasReducer, type EscuelasAction } from "../../red
 import { useEffectServicio } from "../../utils/useEfectServicio";
 
 import { type EscuelasTipado } from "../../reducers/escuelas.reducer";
-import type { EscuelaListadoRow, PutEscuelasInputs } from "../../servicio/escuelas.fetch";
+import type {
+    EscuelaListadoRow,
+    ListadoEscuelasParams,
+    PostEscuelasPayload,
+    PutEscuelasInputs,
+} from "../../servicio/escuelas.fetch";
 
-
-type ServicioCrud = (data: any, signal?: AbortSignal) => Promise<any>;
 
 export interface EscuelasProps {
     servicios: {
-        postEscuelas: ServicioCrud,
-        getEscuelas: ServicioCrud,
-        putEscuelas: ServicioCrud,
-        estadoEscuelas: ServicioCrud
+        postEscuelas: typeof import("../../servicio/escuelas.fetch").postEscuelas,
+        getEscuelas: typeof import("../../servicio/escuelas.fetch").getEscuelas,
+        putEscuelas: typeof import("../../servicio/escuelas.fetch").putEscuelas,
+        estadoEscuelas: typeof import("../../servicio/escuelas.fetch").estadoEscuelas
     }
 };
 
@@ -62,6 +65,14 @@ export const EscuelasLogica = (config: EscuelasProps) => {
                 field: name as keyof EscuelasTipado["formulario"],
                 value: value
             }
+        });
+    };
+
+    /** Cachea el valor opcional del teléfono desde `PhoneInputField`. */
+    const cachearCelular = (valor: string | undefined) => {
+        dispatch({
+            type: "SET_CAMPO_FORM",
+            payload: { field: "celular", value: valor || "" },
         });
     };
 
@@ -163,7 +174,7 @@ export const EscuelasLogica = (config: EscuelasProps) => {
         }
 
         // 3. Payload listo para enviar
-        const payloadEscuela = {
+        const payloadEscuela: PostEscuelasPayload = {
             dni_propietario: Number(dni),
             nombre_propietario: nombre,
             apellido_propietario: apellido,
@@ -171,6 +182,7 @@ export const EscuelasLogica = (config: EscuelasProps) => {
             direccion: direccion,
             celular: celular,
             rubro: state.formulario.rubro.value === "gym" ? "gym" : "baile",
+            descripcion: state.formulario.descripcion.value,
             imagen: logo,
             portada,
         };
@@ -198,7 +210,7 @@ export const EscuelasLogica = (config: EscuelasProps) => {
                 dispatch({ type: "ERROR_GENERICO", payload: resultPostEscuelas.message });
             };
 
-        } catch (error) {
+        } catch {
             dispatch({ type: "ERROR_GENERICO", payload: "Error en el servidor, intente mas tarde." });
         } finally {
             dispatch({ type: "SET_CARGA", payload: false });
@@ -239,6 +251,7 @@ export const EscuelasLogica = (config: EscuelasProps) => {
             direccion: direccion,
             celular: celular,
             rubro: state.formulario.rubro.value === "gym" ? "gym" : "baile",
+            descripcion: state.formulario.descripcion.value,
             imagen: logo,
             imagenMod: state.imagen.modificado ?? false
         };
@@ -259,7 +272,7 @@ export const EscuelasLogica = (config: EscuelasProps) => {
                 dispatch({ type: "ERROR_GENERICO", payload: resultPutEscuela.message });
             };
 
-        } catch (error) {
+        } catch {
             dispatch({ type: "ERROR_GENERICO", payload: "Error en el servidor, intente mas tarde." });
         } finally {
             dispatch({ type: "SET_CARGA", payload: false });
@@ -326,7 +339,7 @@ export const EscuelasLogica = (config: EscuelasProps) => {
                 });
             };
 
-        } catch (error) {
+        } catch {
             dispatch({ type: "ERROR_ESTADO", payload: "Error al cambiar el estado de la escuela." });
         } finally {
             dispatch({ type: "SET_CARGA", payload: false });
@@ -351,7 +364,7 @@ export const EscuelasLogica = (config: EscuelasProps) => {
         apellido: state.filtros.apellido.value,
         dni: "",
         razon_social: state.filtros.razon_social.value,
-        baja: state.filtros.estado,
+        baja: state.filtros.estado ?? undefined,
         pagina: state.paginacion.pagina,
         limit: state.paginacion.limite,
         offset: (state.paginacion.pagina - 1) * state.paginacion.limite,
@@ -360,9 +373,10 @@ export const EscuelasLogica = (config: EscuelasProps) => {
 
 
     // Pide el listado al montar y cada vez que cambia algo de las dependencias
-    useEffectServicio<any, any, EscuelasAction>({
+    useEffectServicio<ListadoEscuelasParams, EscuelaListadoRow[], EscuelasAction>({
         dispatch: dispatch,
-        servicios: config.servicios.getEscuelas,
+        servicios: (parametros, signal) =>
+            config.servicios.getEscuelas(parametros as ListadoEscuelasParams, signal),
         valores: parametrosListado,
         accionResultado: (resultado) => ({ type: "SET_LISTADO_ESCUELA", payload: resultado }),
         accionPaginacion: (paginacion) => ({ type: "SET_PAGINACION", payload: paginacion }),
@@ -412,6 +426,7 @@ export const EscuelasLogica = (config: EscuelasProps) => {
         hanldeAbrirPostFormulario,
         handleCerrarFormulario,
         cachearFormulario,
+        cachearCelular,
         cacharFormularioPut,
         handleCambioImagen,
         handleCambioPortada,

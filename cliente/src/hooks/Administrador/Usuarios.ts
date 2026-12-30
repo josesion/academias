@@ -14,15 +14,13 @@ import type {
 // Opciones del selector de escuela (mismos tipos que suscripciones)
 import type { EscPlanDTO } from "../../servicio/suspcripciones.fetch";
 
-type ServicioCrud = (data: any, signal?: AbortSignal) => Promise<any>;
-
 interface PropsUsuario {
     servicios: {
-        getCuentasAlumno: ServicioCrud,
-        getCuentasUsuarios: ServicioCrud,
-        getEscPlanes: ServicioCrud,
-        postUsuarios: ServicioCrud,
-        putUsuarios: ServicioCrud,
+        getCuentasAlumno: typeof import("../../servicio/usuarios.admin.fetch").getCuentasAlumno,
+        getCuentasUsuarios: typeof import("../../servicio/usuarios.admin.fetch").getCuentasUsuarios,
+        getEscPlanes: typeof import("../../servicio/suspcripciones.fetch").getEscPlanes,
+        postUsuarios: typeof import("../../servicio/usuarios.admin.fetch").postUsuarios,
+        putUsuarios: typeof import("../../servicio/usuarios.admin.fetch").putUsuarios,
     },
 };
 
@@ -77,7 +75,8 @@ export const useLogicaUsuarios = (config: PropsUsuario) => {
 
     useEffectServicio<FiltrosListadoUsuarioAdminInputs, FilaUsuarioAdmin[], UsuariosAction>({
         dispatch,
-        servicios: config.servicios.getCuentasUsuarios,
+        servicios: (parametros) =>
+            config.servicios.getCuentasUsuarios(parametros as FiltrosListadoUsuarioAdminInputs),
         valores: state.filtrosUsuarios,
         // `accionResultado` recibe `R | null`: un error deja el listado vacío
         accionResultado: (filas) => ({ type: "SET_LISTADO", payload: { bloque: "usuarios", filas: filas ?? [] } }),
@@ -96,7 +95,8 @@ export const useLogicaUsuarios = (config: PropsUsuario) => {
 
     useEffectServicio<FiltrosListadoUsuarioAdminInputs, FilaUsuarioAdmin[], UsuariosAction>({
         dispatch,
-        servicios: config.servicios.getCuentasAlumno,
+        servicios: (parametros) =>
+            config.servicios.getCuentasAlumno(parametros as FiltrosListadoUsuarioAdminInputs),
         valores: state.filtrosAlumnos,
         accionResultado: (filas) => ({ type: "SET_LISTADO", payload: { bloque: "alumnos", filas: filas ?? [] } }),
         accionCarga:     (carga) => ({ type: "SET_CARGA", payload: { bloque: "alumnos", valor: carga } }),
@@ -122,6 +122,7 @@ export const useLogicaUsuarios = (config: PropsUsuario) => {
         accionError:     (msg)      => ({ type: "SET_ERROR", payload: { bloque: "opciones", valor: msg } }),
         // Sin accionPaginacion: la respuesta de esc_plan_list no trae paginación
         useAbort: true,
+        ignorarCancelados: true,
         dependencias: [],
     });
 

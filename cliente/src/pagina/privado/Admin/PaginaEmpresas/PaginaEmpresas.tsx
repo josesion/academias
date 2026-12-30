@@ -11,16 +11,8 @@ import { useAmbEmpresas } from "../../../../hookNegocios/abmEmpresas";
 import { useModalAccesible } from "../../../../hooks/useModalAccesible";
 
 import type { FilaEmpresa } from "../../../../servicio/empresas.fetch";
+import { OPCIONES_ESTADO_EMPRESAS } from "./paginaEmpresas.funciones";
 import "./paginaempresas.css";
-
-/** Opciones del filtro de estado. SIN la opción de valor "": el `SelectorOpt`
- *  ya pinta la primera como `<option value="">labelDefault</option>`, así que si se
- *  agrega acá sale duplicada ("Todas" dos veces). Para "Todas" se manda `estado`
- *  sin definir, que es lo que hace que el server traiga solo las activas. */
-const OPCIONES_ESTADO = [
-    { valor: "activos", etiqueta: "Activas" },
-    { valor: "inactivos", etiqueta: "Inactivas" },
-];
 
 /**
  * Página Admin de Empresas: encabezado (con el botón de alta) + buscador y
@@ -33,6 +25,7 @@ const OPCIONES_ESTADO = [
 export const PaginaEmpresas = () => {
   const {
     state,
+    urlPrevia,
     cachearPagina,
     cambiarRazonSocial,
     cambiarEstado,
@@ -111,7 +104,7 @@ export const PaginaEmpresas = () => {
           <span className="pagina_empresas_estado_label">Estado</span>
 
           <SelectorOpt
-            categorias={OPCIONES_ESTADO}
+            categorias={OPCIONES_ESTADO_EMPRESAS}
             itemKey="valor"
             itemLabel="etiqueta"
             name="estado"
@@ -163,7 +156,7 @@ export const PaginaEmpresas = () => {
             <FormularioEmpresa
               formulario={state.formulario}
               logo={state.logo}
-              empresaEnEdicion={state.empresaEnEdicion}
+              urlPrevia={urlPrevia}
               error={state.error.formulario}
               carga={state.carga.formulario}
               metodo={state.metodo}

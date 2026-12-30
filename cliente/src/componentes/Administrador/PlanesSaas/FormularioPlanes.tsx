@@ -4,20 +4,10 @@ import { Inputs } from "../../generales/Inputs/Inputs";
 import { CompoError } from "../../generales/Error/Error";
 import { SelectorOpt } from "../../generales/CompSelecObt/SelectorOpt";
 import { ListaCaracteristicas } from "../CaracteristicasPlanes/ListaCaracteristicasProps";
+import { PLANES_OPCIONES } from "./formularioPlanes.funciones";
 import type { PlanesSassTipado } from "../../../reducers/planes.saas.reducer";
 
-export type TipoPlanSaaS = "basico" | "intermedio" | "premium";
-
-export interface PlanOpcion {
-  id: TipoPlanSaaS;
-  nombre: string;
-}
-
-export const PLANES_OPCIONES: PlanOpcion[] = [
-  { id: "basico", nombre: "Básico" },
-  { id: "intermedio", nombre: "Intermedio" },
-  { id: "premium", nombre: "Premium" },
-];
+export type { PlanOpcion, TipoPlanSaaS } from "./formularioPlanes.funciones";
 
 interface FormularioPlanesProps {
   state: PlanesSassTipado;
@@ -27,6 +17,7 @@ interface FormularioPlanesProps {
   postPlanesSaas: (event: React.FormEvent<HTMLFormElement>) => Promise<void>;
   cachearCaracateristicas: (event: React.ChangeEvent<HTMLInputElement>) => void;
   agregarCaracteristica: () => void;
+  eliminarCaracteristica: (clave: string) => void;
   editarPlan?: () => void;
 }
 
@@ -36,6 +27,7 @@ export const FormularioPlanes = ({
   postPlanesSaas,
   cachearCaracateristicas,
   agregarCaracteristica,
+  eliminarCaracteristica,
   editarPlan,
 }: FormularioPlanesProps) => {
   return (
@@ -124,7 +116,10 @@ export const FormularioPlanes = ({
         </div>
 
         <div className="caracteristicas-list-wrapper">
-          <ListaCaracteristicas caracteristicas={state.caracteristicas} />
+          <ListaCaracteristicas
+            caracteristicas={state.caracteristicas}
+            onEliminar={eliminarCaracteristica}
+          />
         </div>
       </div>
 

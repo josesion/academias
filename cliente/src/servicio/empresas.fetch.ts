@@ -54,7 +54,7 @@ export interface FiltrosEmpresasQuery {
  * @param data - Paginación y filtros opcionales.
  * @returns Respuesta estandarizada (`error`, `message`, `code`, `data`, `paginacion`).
  */
-export const listaEmpresas = async (data: FiltrosEmpresasQuery)
+export const listaEmpresas = async (data: FiltrosEmpresasQuery, signal?: AbortSignal)
 : Promise<ApiResponse<FilaEmpresa[]>> => {
     const params = new URLSearchParams();
 
@@ -66,7 +66,8 @@ export const listaEmpresas = async (data: FiltrosEmpresasQuery)
     const ruta = `${PAGINA}api/empresa_lista?${params.toString()}`;
 
     return await apiFetch<FilaEmpresa[]>(ruta, {
-        method: "GET"
+        method: "GET",
+        signal,
     });
 };
 

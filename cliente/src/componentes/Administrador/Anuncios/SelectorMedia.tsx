@@ -1,7 +1,11 @@
-import { useState, useEffect } from "react";
 import { LuX, LuImagePlus } from "react-icons/lu";
 
-import type { FilaAnuncio } from "../../../servicio/anuncios.fetch";
+import {
+    AYUDA_MEDIA_SIN_ARCHIVO,
+    FORMATOS_MEDIA,
+    TOPE_IMAGEN_MB,
+    TOPE_VIDEO_MB,
+} from "./selectorMedia.funciones";
 import "./selectormedia.css";
 
 /* ==========================================================================
@@ -17,22 +21,15 @@ import "./selectormedia.css";
    campo `media` y el server no la toca).
    ========================================================================== */
 
-/** Filtro del input de archivo: lo mismo que acepta el Servicio. */
-const FORMATOS_MEDIA =
-    "image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime";
-
-/** Tope del aviso, solo para el texto (el que manda es el del server) */
-const TOPE_IMAGEN_MB = 2;
-const TOPE_VIDEO_MB = 50;
-
-/** El `File` elegido es un video si su tipo empieza con "video/". */
-const esVideo = (archivo: File) => archivo.type.startsWith("video/");
-
 interface SelectorMediaProps {
     /** Archivo nuevo elegido. `null` = se conserva el actual */
     media: File | null;
-    /** Anuncio en edición (solo para mostrar la media actual). Null en el alta */
-    anuncioEnEdicion: FilaAnuncio | null;
+    /** URL temporal del archivo nuevo o URL de la media existente. */
+    urlPrevia: string | null;
+    /** Tipo de media que debe usar la vista previa. */
+    esVideoPrevio: boolean;
+    /** Indica si el archivo nuevo es un video. */
+    mediaEsVideo: boolean;
     /** ¿El formulario está guardando? → el input se deshabilita */
     carga: boolean;
     /** Elige el archivo */
@@ -43,38 +40,13 @@ interface SelectorMediaProps {
 
 export const SelectorMedia = ({
     media,
-    anuncioEnEdicion,
+    urlPrevia,
+    esVideoPrevio,
+    mediaEsVideo,
     carga,
     onChange,
     onQuitar,
 }: SelectorMediaProps) => {
-    // Blob URL del archivo elegido; si no hay, se usa la `media_url` de R2 del
-    // anuncio en edición. El blob se revoca al cambiar o al desmontar.
-    const [urlPrevia, setUrlPrevia] = useState<string | null>(null);
-
-    // Si el archivo nuevo es video, la previa tiene que ser un <video>; si es
-    // de la edición, el tipo lo trae el propio anuncio.
-    const [esVideoPrevio, setEsVideoPrevio] = useState(false);
-
-    useEffect(() => {
-        if (!media) {
-            setUrlPrevia(anuncioEnEdicion?.media_url ?? null);
-            setEsVideoPrevio(anuncioEnEdicion?.tipo_media === "video");
-            return;
-        }
-
-        const objectUrl = URL.createObjectURL(media);
-        setUrlPrevia(objectUrl);
-        setEsVideoPrevio(esVideo(media));
-
-        return () => URL.revokeObjectURL(objectUrl);
-    }, [media, anuncioEnEdicion?.media_url, anuncioEnEdicion?.tipo_media]);
-
-    // El texto de ayuda cambia según el tipo del archivo elegido
-    const ayuda = media
-        ? `${media.name} · ${(media.size / (1024 * 1024)).toFixed(2)} MB`
-        : "En el alta es obligatorio. JPG, PNG o WEBP hasta 2 MB. MP4, WEBM o MOV hasta 50 MB.";
-
     return (
         <div className="selector_media">
             {/* El input real está oculto (no con `display:none`, que lo sacaría
@@ -130,11 +102,11 @@ export const SelectorMedia = ({
                 </figcaption>
 
                 <p className="selector_media_ayuda">
-                    {media && esVideo(media)
+                    {media && mediaEsVideo
                         ? `Video · hasta ${TOPE_VIDEO_MB} MB`
                         : media
                             ? `Imagen · hasta ${TOPE_IMAGEN_MB} MB`
-                            : ayuda}
+                            : AYUDA_MEDIA_SIN_ARCHIVO}
                 </p>
             </figure>
 

@@ -1,4 +1,4 @@
-import { useReducer } from "react";
+import { useEffect, useReducer, useState } from "react";
 import {
     AnunciosReducers,
     initialAnuncios,
@@ -13,22 +13,18 @@ import type {
 } from "../../servicio/anuncios.fetch";
 // Empresas del selector: mismo tipo que devuelve el listado de empresas
 import type { FilaEmpresa, FiltrosEmpresasQuery } from "../../servicio/empresas.fetch";
+import type { ApiResponse } from "../../utils/apiFetch";
 
-type ServicioCrud = (data: any, signal?: AbortSignal) => Promise<any>;
-
-/** Tope del selector de empresas: es el `max(100)` del `limit` de
- *  `EsquemaEmpresaLista`. Con más de 100 empresas activas el selector se
- *  quedaría corto (misma limitación que el selector de escuelas con
- *  `esc_plan_list`). Pendiente anotado en la spec 017. */
+/** Máximo de filas por página que admite `empresa_lista`. */
 const LIMITE_EMPRESAS = 100;
 
 interface PropsAnuncios {
     servicios: {
-        listaAnuncios: ServicioCrud,
-        postAnuncio: ServicioCrud,
-        putAnuncio: ServicioCrud,
-        deleteAnuncio: ServicioCrud,
-        listaEmpresas: ServicioCrud,
+        listaAnuncios: typeof import("../../servicio/anuncios.fetch").listaAnuncios,
+        postAnuncio: typeof import("../../servicio/anuncios.fetch").postAnuncio,
+        putAnuncio: typeof import("../../servicio/anuncios.fetch").putAnuncio,
+        deleteAnuncio: typeof import("../../servicio/anuncios.fetch").deleteAnuncio,
+        listaEmpresas: typeof import("../../servicio/empresas.fetch").listaEmpresas,
     },
 };
 
@@ -55,6 +51,52 @@ const TIPOS_CONTACTO: TipoContacto[] = ["whatsapp", "facebook", "instagram"];
 export const useLogicaAnuncios = (config: PropsAnuncios) => {
 
     const [state, dispatch] = useReducer(AnunciosReducers, initialAnuncios());
+    const [urlPreviaMedia, setUrlPreviaMedia] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (!state.media) {
+            setUrlPreviaMedia(state.anuncioEnEdicion?.media_url ?? null);
+            return;
+        }
+
+        const objectUrl = URL.createObjectURL(state.media);
+        setUrlPreviaMedia(objectUrl);
+
+        return () => URL.revokeObjectURL(objectUrl);
+    }, [state.media, state.anuncioEnEdicion?.media_url]);
+
+    const esVideoPrevio = state.media
+        ? state.media.type.startsWith("video/")
+        : state.anuncioEnEdicion?.tipo_media === "video";
+    const mediaEsVideo = state.media ? state.media.type.startsWith("video/") : false;
+
+    /** Carga todas las páginas activas, respetando el máximo de 100 por pedido. */
+    const cargarEmpresasSelector = async (
+        _filtros?: FiltrosEmpresasQuery,
+        signal?: AbortSignal
+    ): Promise<ApiResponse<FilaEmpresa[]>> => {
+        const primeraPagina = await config.servicios.listaEmpresas(
+            { pagina: 1, limit: LIMITE_EMPRESAS },
+            signal
+        );
+
+        if (primeraPagina.error) return primeraPagina;
+
+        const empresas = [...(primeraPagina.data ?? [])];
+        const contadorPagina = primeraPagina.paginacion?.contadorPagina ?? 1;
+
+        for (let pagina = 2; pagina <= contadorPagina; pagina += 1) {
+            const resultado = await config.servicios.listaEmpresas(
+                { pagina, limit: LIMITE_EMPRESAS },
+                signal
+            );
+
+            if (resultado.error) return resultado;
+            empresas.push(...(resultado.data ?? []));
+        }
+
+        return { ...primeraPagina, data: empresas };
+    };
 
     /* ======================================================================
        1. LISTADO (GET /api/anuncio_lista)
@@ -65,7 +107,8 @@ export const useLogicaAnuncios = (config: PropsAnuncios) => {
 
     useEffectServicio<FiltrosAnunciosQuery, FilaAnuncio[], AnunciosAction>({
         dispatch,
-        servicios: config.servicios.listaAnuncios,
+        servicios: (parametros) =>
+            config.servicios.listaAnuncios(parametros as FiltrosAnunciosQuery),
         valores: state.filtros,
         // El 204 (`SIN_ANUNCIOS`) llega como `data: null`: es lista vacía
         accionResultado: (filas) => ({ type: "SET_LISTADO", payload: filas ?? [] }),
@@ -86,13 +129,14 @@ export const useLogicaAnuncios = (config: PropsAnuncios) => {
 
     useEffectServicio<FiltrosEmpresasQuery, FilaEmpresa[], AnunciosAction>({
         dispatch,
-        servicios: config.servicios.listaEmpresas,
+        servicios: cargarEmpresasSelector,
         valores: { pagina: 1, limit: LIMITE_EMPRESAS },
         accionResultado: (filas) => ({ type: "SET_EMPRESAS", payload: filas ?? [] }),
         accionCarga:     (carga) => ({ type: "SET_CARGA", payload: { bloque: "opciones", valor: carga } }),
         accionError:     (msg)   => ({ type: "SET_ERROR", payload: { bloque: "opciones", valor: msg } }),
         // Sin accionPaginacion: al selector no le interesa la paginación
         useAbort: true,
+        ignorarCancelados: true,
         dependencias: [],
     });
 
@@ -466,6 +510,9 @@ export const useLogicaAnuncios = (config: PropsAnuncios) => {
 
     return {
         state,
+        urlPreviaMedia,
+        esVideoPrevio,
+        mediaEsVideo,
 
         // Listado y filtros
         cachearPagina,

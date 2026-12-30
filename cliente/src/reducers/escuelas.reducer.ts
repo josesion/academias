@@ -153,7 +153,7 @@ export type EscuelasAction =
     | { type: "CERRAR_MODAL" }
     | { type: "ID_ESCUELA"; payload: number | null }
     | { type: "SET_CAMPO_FORM"; payload: { field: keyof EscuelasTipado["formulario"]; value: string } }
-    | { type: "CARGAR_ESCUELA_EDICION"; payload: any } // recibe los datos de la escuela a editar
+    | { type: "CARGAR_ESCUELA_EDICION"; payload: EscuelaListadoRow }
     | { type: "ERROR_GENERICO"; payload: string | null }
     | { type: "SET_CARGA"; payload: boolean }
     | { type: "RESET_FORM" }

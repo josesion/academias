@@ -6,6 +6,7 @@ import {
     type FiltrosListadoUsuarioAdminInputs,
     type FilaUsuarioAdmin,
 } from "../../../servicio/usuarios.admin.fetch";
+import { claseEstadoUsuario, fechaAltaTexto } from "./listadoUsuario.funciones";
 import "./listadousuario.css";
 
 /** Fila pintable: viaja COMPLETA (con `rol` e `id_escuela`) porque la
@@ -39,21 +40,6 @@ interface UsuarioItemProps {
     onModificar?: (fila: FilaListadoUsuario) => void;
 }
 
-/** Clase del badge de estado: activo → éxito, inactivo → error, resto → ámbar.
- *  Acepta singular y plural: la BD escribe `'activos'` / `'inactivos'`
- *  (DEFAULT de la tabla `usuarios`) — spec 007. */
-const claseEstado = (estado: string) => {
-    const e = estado.toLowerCase();
-    if (["activo", "activa", "activos", "activas"].includes(e)) return "usuario_estado--activo";
-    if (["inactivo", "inactiva", "inactivos", "inactivas"].includes(e)) return "usuario_estado--inactivo";
-    return "usuario_estado--otro";
-};
-
-/** Fecha a texto legible (acepta `string` o `Date`) */
-const fechaTexto = (fecha: string | Date) => {
-    return typeof fecha === "string" ? fecha : fecha.toLocaleDateString("es-AR");
-};
-
 /** Fila individual: principal (usuario + nombre y apellido) + datos + estado
  *  + botón de modificación (spec 008) */
 const UsuarioItem = ({ usuario, onModificar }: UsuarioItemProps) => {
@@ -78,10 +64,10 @@ const UsuarioItem = ({ usuario, onModificar }: UsuarioItemProps) => {
 
             <div className="usuario_dato">
                 <span className="usuario_label">Alta</span>
-                <span className="usuario_valor">{fechaTexto(usuario.fecha_alta)}</span>
+                <span className="usuario_valor">{fechaAltaTexto(usuario.fecha_alta)}</span>
             </div>
 
-            <span className={`usuario_estado ${claseEstado(usuario.estado)}`}>
+            <span className={`usuario_estado ${claseEstadoUsuario(usuario.estado)}`}>
                 {usuario.estado}
             </span>
 
@@ -118,6 +104,8 @@ export const ListadoUsuario = ({
 
             {carga ? (
                 <SpinnerTarjeta />
+            ) : error ? (
+                <CompoError mensaje={error} />
             ) : filas.length === 0 ? (
                 <p className="listado_usuarios_vacio">No hay usuarios para mostrar.</p>
             ) : (
@@ -131,9 +119,6 @@ export const ListadoUsuario = ({
                     ))}
                 </div>
             )}
-
-            {/* Aviso de este listado (server caído / sesión vencida) */}
-            {error && <CompoError mensaje={error} />}
 
             <Paginacion
                 paginaActual={filtros.pagina}

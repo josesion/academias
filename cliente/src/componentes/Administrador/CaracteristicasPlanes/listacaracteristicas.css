@@ -10,11 +10,21 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
   padding: 0.5rem 0.75rem;
   background-color: var(--fondo-secundario);
   border: 1px solid var(--borde);
   border-radius: var(--radio-sm);
   font-size: var(--texto-sm);
+}
+
+.carac-item-detalle {
+  display: flex;
+  flex: 1 1 8rem;
+  align-items: baseline;
+  gap: 0.35rem;
+  min-width: 0;
 }
 
 .carac-clave {
@@ -26,6 +36,7 @@
 .carac-valor {
   color: var(--texto-principal);
   font-weight: var(--peso-medio);
+  overflow-wrap: anywhere;
 }
 
 .carac-vacio {

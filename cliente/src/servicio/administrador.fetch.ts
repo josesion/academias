@@ -71,7 +71,7 @@ export interface PlanSaasRow {
     descripcion: string;
     precio: number;
     cant_flyers: number;
-    caracteristicas: any; // O podés tiparlo con la estructura exacta del objeto si lo preferís
+    caracteristicas: unknown;
     estado: 'activo' | 'inactivo';
 };
 

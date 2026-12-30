@@ -4,17 +4,16 @@ import { useEffectServicio } from "../../utils/useEfectServicio";
 import type { SuscripcionEscuelaDto, FiltrosSuscripcionesInputs, EscPlanDTO, MetricasSimples} from "../../servicio/suspcripciones.fetch";
 import type { FilaLogEventos, FiltrosQuery, MarcarLogEventosInput } from "../../servicio/logs.fetch";
 
-type ServicioCrud = (data: any, signal?: AbortSignal) => Promise<any>;
 interface PropsSuscripciones {
 
     servicios :{
-        getEscuelas: ServicioCrud,
-        postSusp: ServicioCrud,
-        getEscPlanes : ServicioCrud,
-        putEstadoSuspc : ServicioCrud,
-        metricasSuspcripcion : ServicioCrud,
-        listaLogs: ServicioCrud,
-        putLogs: ServicioCrud,
+        getEscuelas: typeof import("../../servicio/suspcripciones.fetch").getEscuelas,
+        postSusp: typeof import("../../servicio/suspcripciones.fetch").postSusp,
+        getEscPlanes : typeof import("../../servicio/suspcripciones.fetch").getEscPlanes,
+        putEstadoSuspc : typeof import("../../servicio/suspcripciones.fetch").putEstadoSuspc,
+        metricasSuspcripcion : typeof import("../../servicio/suspcripciones.fetch").metricasSuspcripcion,
+        listaLogs: typeof import("../../servicio/logs.fetch").listaLogs,
+        putLogs: typeof import("../../servicio/logs.fetch").putLogs,
     },
 
 };
@@ -58,13 +57,15 @@ export const SuscripcionesLogica = (  config : PropsSuscripciones) =>{
 
     useEffectServicio<FiltrosSuscripcionesInputs, SuscripcionEscuelaDto[], SuspcripcionesAction>({
         dispatch,
-        servicios: config.servicios.getEscuelas,
+        servicios: (parametros) =>
+            config.servicios.getEscuelas(parametros as FiltrosSuscripcionesInputs),
         valores: state.filtroSuscripciones,
         accionResultado: (r) => ({ type: "SET_LISTADO_SUSCRIPCION", payload: r }),
         accionCarga:    (c) => ({ type: "SET_CARGA", payload: { campo: "listado", valor: c } }),
         accionError:    (m) => ({ type: "SET_ERROR", payload: { campo: "listado", valor: m } }),
         accionPaginacion:(p)=> ({ type: "SET_PAGINACION", payload: p }),
         useAbort: true,
+        ignorarCancelados: true,
         // `actualizar` entra en deps: al subir (alta/anulación/filtro) se
         // vuelve a pedir desde la página 1 sin pisar los otros filtros
         dependencias: [state.filtroSuscripciones, state.actualizar],
@@ -89,6 +90,7 @@ export const SuscripcionesLogica = (  config : PropsSuscripciones) =>{
         accionError:     (mensaje)  => ({ type: "SET_ERROR", payload: { campo: "opciones", valor: mensaje } }),
         // Sin accionPaginacion: la respuesta de esc_plan_list no trae paginación
         useAbort: true,
+        ignorarCancelados: true,
         // `enabled` entra solo en el array de dependencias del util:
         // un solo pedido por apertura, abortado a los 8 s si no responde
         enabled: state.modal.formulario,
@@ -112,6 +114,7 @@ export const SuscripcionesLogica = (  config : PropsSuscripciones) =>{
         accionError:     (mensaje)   => ({ type: "SET_ERROR", payload: { campo: "metricas", valor: mensaje } }),
         // Sin accionPaginacion: la respuesta no trae paginación
         useAbort: true,
+        ignorarCancelados: true,
         dependencias: [state.actualizar],
     });
 
@@ -126,13 +129,15 @@ export const SuscripcionesLogica = (  config : PropsSuscripciones) =>{
 
     useEffectServicio<FiltrosQuery, FilaLogEventos[], SuspcripcionesAction>({
         dispatch,
-        servicios: config.servicios.listaLogs,
+        servicios: (parametros) =>
+            config.servicios.listaLogs(parametros as FiltrosQuery),
         valores: state.filtroLogs,
         accionResultado: (filas) => ({ type: "SET_LISTADO_LOGS", payload: filas }),
         accionCarga:     (carga)    => ({ type: "SET_CARGA", payload: { campo: "logs", valor: carga } }),
         accionError:     (mensaje)  => ({ type: "SET_ERROR", payload: { campo: "logs", valor: mensaje } }),
         accionPaginacion:(p)        => ({ type: "SET_PAGINACION_LOGS", payload: p }),
         useAbort: true,
+        ignorarCancelados: true,
         // `actualizarLogs` entra en deps: al subir (marcar un evento o
         // cambiar un filtro) se vuelve a pedir desde la página 1
         dependencias: [state.filtroLogs, state.actualizarLogs],

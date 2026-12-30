@@ -6,6 +6,7 @@ import { type PlanSeleccionado } from "../servicio/administrador.fetch";
 
 export interface PlanesSassTipado {
     modalEstado : boolean,
+    panelFormularioAbierto: boolean,
     actualizar : number,
     filtroEstado: string,
     planSeleccionado: PlanSeleccionado,
@@ -35,6 +36,7 @@ export interface PlanesSassTipado {
 export const initialPlanesEscuelas = (): PlanesSassTipado => ({
 
     modalEstado : false,
+    panelFormularioAbierto: false,
     actualizar : 0,
     filtroEstado: "",
     planSeleccionado: {
@@ -97,6 +99,8 @@ export type CampoClaveValorKey = keyof ClaveValorForm;
 
 export type PlanesSassAction = 
     | { type : "MODAL_ESTADO", payload : boolean}
+    | { type: "SET_PANEL_FORMULARIO", payload: boolean }
+    | { type: "TOGGLE_PANEL_FORMULARIO" }
     | { type : "ACTUALIZAR" }
     | { type : "SET_FILTRO_ESTADO", payload: string }
 
@@ -159,6 +163,18 @@ export const PlanesSassReducer = (
                 ...state,
                 modalEstado : action.payload
             }
+
+        case "SET_PANEL_FORMULARIO":
+            return {
+                ...state,
+                panelFormularioAbierto: action.payload,
+            };
+
+        case "TOGGLE_PANEL_FORMULARIO":
+            return {
+                ...state,
+                panelFormularioAbierto: !state.panelFormularioAbierto,
+            };
 
         case "ACTUALIZAR" :
             return {

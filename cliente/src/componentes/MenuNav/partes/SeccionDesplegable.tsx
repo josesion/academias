@@ -6,7 +6,7 @@ interface Props {
   seccion: SeccionMenu;
   abierta: boolean;
   alternar: (clave: string) => void;
-  /** Cierra el submenú y el menú móvil: lo usan los ítems al navegar (spec 018). */
+  /** Callback de navegación; el grupo se conserva o colapsa según la vista. */
   cerrarMenu: () => void;
 }
 
@@ -26,7 +26,7 @@ interface Props {
  * @param seccion - Datos de la sección (clave, etiqueta, ícono e ítems).
  * @param abierta - Si el submenú está desplegado.
  * @param alternar - Abre o cierra la sección por su clave.
- * @param cerrarMenu - Cierra el submenú y el menú móvil al navegar.
+ * @param cerrarMenu - Ajusta el menú después de navegar según el rol.
  */
 export const SeccionDesplegable = ({
   seccion,

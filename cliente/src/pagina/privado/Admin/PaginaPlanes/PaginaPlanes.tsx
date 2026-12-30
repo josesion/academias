@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { FormularioPlanes } from "../../../../componentes/Administrador/PlanesSaas/FormularioPlanes";
 import { ListadoPlanes } from "../../../../componentes/Administrador/ListadoPlanesSaas/ListadoPlanes";
 import { EliminarVentana } from "../../../../componentes/generales/EliminarModal/EliminarModal";
@@ -8,22 +7,21 @@ import { type PlanSaasItem } from "../../../../componentes/Administrador/Listado
 
 import { setAbmPlanes } from "../../../../hookNegocios/admin.plames";
 import { useModalAccesible } from "../../../../hooks/useModalAccesible";
+import {
+  OPCIONES_ESTADO_PLANES,
+  textoConfirmacionEstadoPlan,
+} from "./paginaPlanes.funciones";
 
 import "./paginaplanes.css";
 
-const opcionesEstadoPlanes = [
-  { id: "activo", nombre: "Activo" },
-  { id: "inactivo", nombre: "Inactivo" },
-];
-
 export const PaginaPlanes = () => {
-  const [panelAbierto, setPanelAbierto] = useState(false);
-
   const planesLogic = setAbmPlanes();
   const {
     state,
-    dispatch,
     cachearEditarPlan,
+    alternarPanelFormulario,
+    cerrarPanelFormulario,
+    eliminarCaracteristica,
     handleEditarPlan,
     cachearEstadoPlan,
     cambiarEstadoPlan,
@@ -31,10 +29,10 @@ export const PaginaPlanes = () => {
     cachearEstadoLista,
   } = planesLogic;
 
-  const cerrarPaleta = () => {
-    setPanelAbierto(false);
-    dispatch({ type: "LIMPIAR_TODO" });
-  };
+  const { refDialog: refPanelPlanes } = useModalAccesible({
+    abierto: state.panelFormularioAbierto,
+    onCerrar: cerrarPanelFormulario,
+  });
 
   // Teclado del modal de confirmación (spec 014): Escape cierra y el foco
   // entra, queda atrapado y vuelve al botón que lo abrió
@@ -42,11 +40,6 @@ export const PaginaPlanes = () => {
     abierto: state.modalEstado,
     onCerrar: cerrarModalEstado,
   });
-
-  const textoConfirmacion =
-    state.planSeleccionado.estado === "activo"
-      ? "dar de baja este plan SaaS"
-      : "dar de alta este plan SaaS";
 
   // NO va `<main>` ni `role="main"`: el layout ya aporta el unico landmark
   // `main` de la pagina. Un segundo `main` anidado es invalido.
@@ -60,26 +53,33 @@ export const PaginaPlanes = () => {
       </header>
 
       {/* Overlay para cerrar tocando afuera (solo mobile/cuando está abierto) */}
-      {panelAbierto && (
-        <div className="planes-overlay" onClick={cerrarPaleta} aria-hidden="true" />
+      {state.panelFormularioAbierto && (
+        <div className="planes-overlay" onClick={cerrarPanelFormulario} aria-hidden="true" />
       )}
 
       <aside
-        className={`section-formulario ${panelAbierto ? "abierto" : ""}`}
+        className={`section-formulario ${state.panelFormularioAbierto ? "abierto" : ""}`}
         aria-label="Formulario de plan"
       >
         <button
+          type="button"
           className="lengueta-planes"
-          onClick={() => setPanelAbierto((prev) => !prev)}
-          aria-expanded={panelAbierto}
+          onClick={alternarPanelFormulario}
+          aria-expanded={state.panelFormularioAbierto}
           aria-controls="panel-formulario-planes"
         >
           <span>Planes</span>
         </button>
 
         <div
+          ref={refPanelPlanes}
           className="section-formulario-contenido"
           id="panel-formulario-planes"
+          role={state.panelFormularioAbierto ? "dialog" : undefined}
+          aria-modal={state.panelFormularioAbierto ? true : undefined}
+          aria-label={state.panelFormularioAbierto ? "Formulario de plan" : undefined}
+          aria-hidden={!state.panelFormularioAbierto}
+          inert={!state.panelFormularioAbierto}
         >
           <FormularioPlanes
             state={state}
@@ -87,6 +87,7 @@ export const PaginaPlanes = () => {
             postPlanesSaas={planesLogic.postPlanesSaas}
             cachearCaracateristicas={planesLogic.cachearCaracateristicas}
             agregarCaracteristica={planesLogic.agregarCaracteristica}
+            eliminarCaracteristica={eliminarCaracteristica}
             editarPlan={handleEditarPlan}
           />
         </div>
@@ -97,7 +98,7 @@ export const PaginaPlanes = () => {
 
         <div className="planes-filtro-estado">
           <SelectorOpt
-            categorias={opcionesEstadoPlanes}
+            categorias={OPCIONES_ESTADO_PLANES}
             itemKey="id"
             itemLabel="nombre"
             name="estado"
@@ -130,8 +131,9 @@ export const PaginaPlanes = () => {
               data={{ id: state.planSeleccionado.id_plan ?? 0 }}
               onSi={() => cambiarEstadoPlan()}
               onCancelar={cerrarModalEstado}
-              accion={textoConfirmacion}
+              accion={textoConfirmacionEstadoPlan(state.planSeleccionado.estado)}
               cargando={state.carga.post}
+              mensaje={state.error.post}
             />
           </div>
         </div>

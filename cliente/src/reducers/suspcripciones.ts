@@ -47,6 +47,12 @@ export interface SuspcripcionesTipado {
         metricas : boolean,
         logs : boolean,
     },
+    cargasIniciales: {
+        listado: boolean,
+        metricas: boolean,
+        logs: boolean,
+    },
+    cargaInicialCompleta: boolean,
     error : {
         listado : string | null,
         formulario : string | null,
@@ -123,6 +129,12 @@ export const initialSuspcripciones = (): SuspcripcionesTipado => ({
         metricas : false,
         logs : false,
     },
+    cargasIniciales: {
+        listado: false,
+        metricas: false,
+        logs: false,
+    },
+    cargaInicialCompleta: false,
     error : {
         listado : null,
         formulario : null,
@@ -325,6 +337,11 @@ export const SuspcripcionesReducers = (
                 error: {
                     ...state.error,
                     formulario: null,
+                    opciones: null,
+                },
+                carga: {
+                    ...state.carga,
+                    opciones: true,
                 },
                 // Fecha de inscripción precargada con hoy (YYYY-MM-DD).
                 // El vencimiento lo calcula el server: el front no lo tiene.
@@ -435,6 +452,7 @@ export const SuspcripcionesReducers = (
             return {
                 ...state,
                 opciones: action.payload,
+                error: { ...state.error, opciones: null },
             };
 
         /* ==================================================================
@@ -447,14 +465,24 @@ export const SuspcripcionesReducers = (
                 listadoSuspcripcop: action.payload,
             };
 
-        case "SET_CARGA":
+        case "SET_CARGA": {
+            const cargasIniciales = {
+                ...state.cargasIniciales,
+                ...(action.payload.campo === "listado" && !action.payload.valor ? { listado: true } : {}),
+                ...(action.payload.campo === "metricas" && !action.payload.valor ? { metricas: true } : {}),
+                ...(action.payload.campo === "logs" && !action.payload.valor ? { logs: true } : {}),
+            };
+
             return {
                 ...state,
+                cargasIniciales,
+                cargaInicialCompleta: state.cargaInicialCompleta || Object.values(cargasIniciales).every(Boolean),
                 carga: {
                     ...state.carga,
                     [action.payload.campo]: action.payload.valor,
                 },
             };
+        }
 
         case "SET_ERROR":
             return {

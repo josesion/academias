@@ -24,6 +24,7 @@ export const PaginaEscuela = () => {
     handlePutEscuelas,
     handleEstadoEscuelas,
     cachearFormulario,
+    cachearCelular,
     cachearFiltros,
     cachearPagina,
     cacharFormularioPut,
@@ -101,6 +102,7 @@ export const PaginaEscuela = () => {
               cambioImagen={handleCambioImagen}
               cambioPortada={handleCambioPortada}
               cachearFormulario={cachearFormulario}
+              cachearCelular={cachearCelular}
             />
           </div>
         </div>

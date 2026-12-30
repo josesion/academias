@@ -4,8 +4,8 @@ import {
     putAnuncio,
     deleteAnuncio,
 } from "../servicio/anuncios.fetch";
-// Empresas del selector: el mismo fetch de empresas que usa la página de
-// empresas. El hook lo pide con `limit: 100` (el tope del server).
+// Empresas del selector: el mismo fetch paginado de empresas que usa la página
+// de empresas; el hook recorre sus páginas respetando el tope de 100.
 import { listaEmpresas } from "../servicio/empresas.fetch";
 import { useLogicaAnuncios } from "../hooks/Administrador/Anuncios";
 

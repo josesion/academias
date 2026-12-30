@@ -4,9 +4,11 @@ import { Boton } from "../../generales/Boton/Boton";
 import { Inputs } from "../../generales/Inputs/Inputs";
 import { CompoError } from "../../generales/Error/Error";
 import { SelectorOpt } from "../../generales/CompSelecObt/SelectorOpt";
+import { OPCIONES_ROL } from "./formularioUsuario.funciones";
 
 import type { UsuariosTipado } from "../../../reducers/usuarios.reducers";
 import type { EscuelaSelect } from "../../../servicio/suspcripciones.fetch";
+import type { OpcionRol } from "./formularioUsuario.funciones";
 
 /* ==========================================================================
    FORMULARIO DE CUENTAS — ALTA (POST /api/usuario_admin_alta) y
@@ -22,25 +24,17 @@ import type { EscuelaSelect } from "../../../servicio/suspcripciones.fetch";
    campos y `prefers-reduced-motion` respetado.
    ========================================================================== */
 
-/** Opción del select de rol: `valor` es lo que existe en la BD */
-interface OpcionRol {
-    valor: string;
-    etiqueta: string;
-}
-
-// Sin `export`: react-refresh/only-export-components solo deja componentes
-const OPCIONES_ROL: OpcionRol[] = [
-    { valor: "usuario", etiqueta: "Usuario" },
-    { valor: "alumno", etiqueta: "Alumno" },
-];
-
 interface PropsFormularioUsuario {
     /** Celdas del form en el reducer (`UsuariosTipado["formulario"]`) */
     formulario: UsuariosTipado["formulario"];
-    /** Aviso del alta o de las opciones de los selects. Null = sin error */
+    /** Aviso del alta o la modificación. Null = sin error */
     error: string | null;
     /** ¿Enviando? → el botón Guardar queda `disable` (muestra spinner) */
     carga: boolean;
+    /** ¿Cargando las escuelas remotas del selector? */
+    cargaOpciones: boolean;
+    /** Aviso de carga de escuelas, independiente del guardado del formulario. */
+    errorOpciones: string | null;
     /** Escuelas del `<SelectorOpt>`: salen de `state.opciones` (ya cargadas) */
     escuelas: EscuelaSelect[];
     /** Modo del modal: `"POST"` = alta, `"PUT"` = modificación */
@@ -61,6 +55,8 @@ export const FormularioUsuario = (props: PropsFormularioUsuario) => {
         formulario,
         error,
         carga,
+        cargaOpciones,
+        errorOpciones,
         escuelas,
         metodo,
         cachearFormulario,
@@ -69,10 +65,6 @@ export const FormularioUsuario = (props: PropsFormularioUsuario) => {
         onCerrar,
     } = props;
 
-    // En modificación: academia y rol son solo lectura (el server no los
-    // cambia) y el botón llama a la función del PUT
-    const esModificacion = metodo === "PUT";
-
     return (
         <form
             className="form-cuenta"
@@ -80,11 +72,11 @@ export const FormularioUsuario = (props: PropsFormularioUsuario) => {
         >
             <header className="form-cuenta__encabezado">
                 <h2 className="form-cuenta__titulo" id="form_cuenta_titulo">
-                    {esModificacion ? "Modificar cuenta" : "Nueva cuenta"}
+                    {metodo === "PUT" ? "Modificar cuenta" : "Nueva cuenta"}
                 </h2>
 
                 <p className="form-cuenta__subtitulo">
-                    {esModificacion
+                    {metodo === "PUT"
                         ? "Actualizá los datos de la cuenta. La academia y el rol no se pueden cambiar."
                         : "Cargá los datos de la persona y la academia a la que pertenece."}
                 </p>
@@ -101,8 +93,17 @@ export const FormularioUsuario = (props: PropsFormularioUsuario) => {
                         itemLabel="razon_social"
                         name={formulario.id_escuela.name}
                         value={formulario.id_escuela.value}
-                        labelDefault="Seleccione una academia..."
-                        disabled={esModificacion}
+                        labelDefault={
+                            cargaOpciones
+                                ? "Cargando escuelas..."
+                                : errorOpciones
+                                  ? "Escuelas no disponibles"
+                                  : escuelas.length === 0
+                                    ? "No hay escuelas activas"
+                                    : "Seleccione una academia..."
+                        }
+                        disabled={metodo === "PUT" || cargaOpciones || Boolean(errorOpciones) || escuelas.length === 0}
+                        error={cargaOpciones ? null : errorOpciones}
                         onChangeSelector={cachearFormulario}
                     />
                 </div>
@@ -118,7 +119,7 @@ export const FormularioUsuario = (props: PropsFormularioUsuario) => {
                         name={formulario.rol.name}
                         value={formulario.rol.value}
                         labelDefault="Seleccione un rol..."
-                        disabled={esModificacion}
+                        disabled={metodo === "PUT"}
                         onChangeSelector={cachearFormulario}
                     />
                 </div>
@@ -137,9 +138,9 @@ export const FormularioUsuario = (props: PropsFormularioUsuario) => {
                     En PUT vacío = no se manda = se mantiene la actual */}
                 <Inputs
                     type="password"
-                    label={esModificacion ? "Nueva contraseña (opcional)" : "Contraseña"}
+                    label={metodo === "PUT" ? "Nueva contraseña (opcional)" : "Contraseña"}
                     placeholder={
-                        esModificacion
+                        metodo === "PUT"
                             ? "Dejar vacío para mantener la actual"
                             : "Mínimo 8 caracteres"
                     }
@@ -194,12 +195,12 @@ export const FormularioUsuario = (props: PropsFormularioUsuario) => {
             <div className="form-cuenta__acciones">
                 {/* El botón elige la función según el método (spec 008) */}
                 <Boton
-                    disable={carga}
+                    disable={carga || (metodo !== "PUT" && (cargaOpciones || Boolean(errorOpciones) || escuelas.length === 0))}
                     clase="agregar"
-                    logo={esModificacion ? "Edit" : "Add"}
+                    logo={metodo === "PUT" ? "Edit" : "Add"}
                     type="button"
-                    texto={esModificacion ? "Guardar cambios" : "Guardar"}
-                    onClick={esModificacion ? putUsuario : postUsuario}
+                    texto={metodo === "PUT" ? "Guardar cambios" : "Guardar"}
+                    onClick={metodo === "PUT" ? putUsuario : postUsuario}
                 />
 
                 <Boton

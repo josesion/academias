@@ -23,3 +23,19 @@ export const filtrarSecciones = (
     }))
     // si una sección se queda sin ítems visibles, no la mostramos vacía
     .filter((seccion) => seccion.items.length > 0);
+
+/** Devuelve la clave de la sección que contiene la ruta actual, si existe. */
+export const obtenerClaveSeccionPorRuta = (
+  secciones: SeccionMenu[],
+  rutaActual: string,
+): string | null => {
+  const rutaNormalizada = rutaActual.replace(/\/+$/, "") || "/";
+  const seccionActiva = secciones.find((seccion) =>
+    seccion.items.some(({ ruta }) => {
+      const rutaItem = ruta.replace(/\/+$/, "") || "/";
+      return rutaNormalizada === rutaItem || rutaNormalizada.startsWith(`${rutaItem}/`);
+    }),
+  );
+
+  return seccionActiva?.clave ?? null;
+};

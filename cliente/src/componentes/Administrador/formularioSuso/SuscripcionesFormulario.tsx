@@ -1,7 +1,6 @@
 import "./formulariosuscripcion.css";
 
 import { Boton } from "../../generales/Boton/Boton";
-import { Inputs } from "../../generales/Inputs/Inputs";
 import { CompoError } from "../../generales/Error/Error";
 import { SelectorOpt } from "../../generales/CompSelecObt/SelectorOpt";
 
@@ -31,11 +30,13 @@ interface PropsFormSuscripciones {
   formulario: FormularioSuscripcionTipado;
   error: string | null;
   carga: boolean;
+  cargaOpciones: boolean;
+  errorOpciones: string | null;
 
   escuelas: EscuelaSelect[];
   planes: PlanSaasRow[];
 
-  /* Unión de tipos: la pide SelectorOpt (<select>) y Inputs la acepta igual */
+  /* Tipos de eventos de los campos que conserva el formulario. */
   cachearFormulario: (
     event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => void;
@@ -52,6 +53,8 @@ export const FormularioSuscripciones = (props: PropsFormSuscripciones) => {
     formulario,
     error,
     carga,
+    cargaOpciones,
+    errorOpciones,
     escuelas,
     planes,
     cachearFormulario,
@@ -67,7 +70,7 @@ export const FormularioSuscripciones = (props: PropsFormSuscripciones) => {
           {metodo === "PUT" ? "Editar suscripción" : "Nueva suscripción"}
         </h2>
         <p className="form-susp__subtitulo">
-          Elegí la academia, el plan y la fecha de inscripción.
+          Elegí la academia y el plan. La fecha de inscripción se registra al guardar.
         </p>
       </header>
 
@@ -82,7 +85,17 @@ export const FormularioSuscripciones = (props: PropsFormSuscripciones) => {
             itemLabel="razon_social"
             name={formulario.id_escuela.name}
             value={formulario.id_escuela.value}
-            labelDefault="Seleccione una academia..."
+            labelDefault={
+              cargaOpciones
+                ? "Cargando academias..."
+                : errorOpciones
+                  ? "Academias no disponibles"
+                  : escuelas.length === 0
+                    ? "No hay academias activas"
+                    : "Seleccione una academia..."
+            }
+            disabled={cargaOpciones || Boolean(errorOpciones) || escuelas.length === 0}
+            error={cargaOpciones ? null : errorOpciones}
             onChangeSelector={cachearFormulario}
           />
         </div>
@@ -97,21 +110,20 @@ export const FormularioSuscripciones = (props: PropsFormSuscripciones) => {
             itemLabel="descripcion"
             name={formulario.id_plan_saas.name}
             value={formulario.id_plan_saas.value}
-            labelDefault="Seleccione un plan..."
+            labelDefault={
+              cargaOpciones
+                ? "Cargando planes..."
+                : errorOpciones
+                  ? "Planes no disponibles"
+                  : planes.length === 0
+                    ? "No hay planes activos"
+                    : "Seleccione un plan..."
+            }
+            disabled={cargaOpciones || Boolean(errorOpciones) || planes.length === 0}
+            error={cargaOpciones ? null : errorOpciones}
             onChangeSelector={cachearFormulario}
           />
         </div>
-
-        {/* ---------- Fecha de inscripción (el input date entrega YYYY-MM-DD, formato del server) ---------- */}
-        <Inputs
-          type="date"
-          label="Fecha de inscripción"
-          placeholder=""
-          readonly={false}
-          name={formulario.fecha_inscripcion.name}
-          value={formulario.fecha_inscripcion.value}
-          onChange={cachearFormulario}
-        />
 
         {/* El vencimiento NO se muestra: lo calcula el server (hoy + 1 mes).
             El estado tampoco: un alta nueva siempre nace "activo". */}

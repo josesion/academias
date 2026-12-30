@@ -37,15 +37,10 @@ export const useMenuNav = () => {
   };
 
   /**
-   * Cierra el menú SIN navegar (spec 018).
+   * Cierra el drawer móvil y colapsa el grupo abierto, sin navegar.
    *
-   * Es lo que se pone en el `onClick` de los ítems, que son `<NavLink>`: la
-   * navegación la hace el propio enlace, así que acá solo hace falta cerrar.
-   *
-   * Antes de esto la cierre lo hacía `irA`, pero la spec 014 convirtió los
-   * `<li onClick>` en `<Link>` puros (para que fueran enfocables y anunciables
-   * como enlaces) y `irA` quedó sin un solo llamador: al hacer click en un ítem
-   * el submenú y el menú móvil seguían abiertos.
+   * Se usa en las vistas de visita, usuario y alumno. Administración usa
+   * `cerrarMenuMovil` para mantener visible la sección activa.
    *
    * No se puede resolver con el "click fuera" de `MenuNav`: compara contra
    * `navRef` y los ítems están DENTRO del `<nav>`, así que nunca cuentan como
@@ -56,11 +51,15 @@ export const useMenuNav = () => {
     setSeccionAbierta(null);
   };
 
+  /** Cierra el drawer móvil sin colapsar la sección de navegación actual. */
+  const cerrarMenuMovil = () => setMenuMobileAbierto(false);
+
   /**
    * Función centralizada para navegar.
    * Al cambiar de página, asegura que el menú mobile se cierre.
    *
-   * @deprecated Los ítems son `<NavLink>` y usan `cerrarMenu` en su `onClick`.
+   * @deprecated Los ítems son `<NavLink>`; las vistas no administrativas usan
+   * `cerrarMenu` y administración usa `cerrarMenuMovil`.
    * Se conserva para navegación programática (por ejemplo desde un `navigate`
    * que no pasa por el menú).
    */
@@ -97,6 +96,7 @@ export const useMenuNav = () => {
     alternarMenuMobile,
     irA,
     cerrarMenu,
+    cerrarMenuMovil,
     cerrarSesion,
     dataVisualMenu,
     setDataVisualMenu,

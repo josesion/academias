@@ -4,6 +4,8 @@ import { useLocation } from "react-router-dom";
 import { HiMenu, HiX } from "react-icons/hi";
 
 import { useMenuNav } from "../../hooks/navegacion";
+import { SECCIONES_ADMINISTRADOR } from "./menu.config";
+import { obtenerClaveSeccionPorRuta } from "./menu.permisos";
 
 import { VistaVisita } from "./partes/VistaVisita";
 import { VistaAdministrador } from "./partes/VistaAdministrador";
@@ -27,6 +29,7 @@ export const MenuNav = () => {
     alternarSeccion,
     alternarMenuMobile,
     cerrarSesion,
+    cerrarMenuMovil,
     dataVisualMenu,
     setDataVisualMenu,
     setSeccionAbierta,
@@ -69,17 +72,17 @@ export const MenuNav = () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [setSeccionAbierta, setMenuMobileAbierto]);
 
-  // Cierra el submenú y el menú móvil al cambiar de ruta, y NO solo cuando se
-  // navega desde un ítem del menú (spec 018). Cubre los dos caminos que el
-  // `onClick` no alcanza:
-  //   - la navegación con teclado desde un ítem ya cubierto por el `onClick`;
-  //   - cualquier otra navegación de la app (el botón "volver" de un formulario,
-  //     un `navigate` desde un `useEffect`, el login que redirige al panel, o el
-  //     logo de la barra), donde el menú se quedaba abierto tapando la pantalla.
+  // Cierra el menú móvil al cambiar de ruta. En administración conserva abierto
+  // el grupo que contiene la página actual para mantener visible la ubicación.
   useEffect(() => {
-    setSeccionAbierta(null);
+    const seccionActual =
+      autenticado && rol?.rol === "administrador"
+        ? obtenerClaveSeccionPorRuta(SECCIONES_ADMINISTRADOR, rutaActual)
+        : null;
+
+    setSeccionAbierta(seccionActual);
     setMenuMobileAbierto(false);
-  }, [rutaActual, setMenuMobileAbierto, setSeccionAbierta]);
+  }, [rutaActual, autenticado, rol?.rol, setMenuMobileAbierto, setSeccionAbierta]);
 
   useEffect(() => {
     if (!menuMobileAbierto) return;
@@ -150,7 +153,7 @@ export const MenuNav = () => {
           <VistaAdministrador
             alternarSeccion={alternarSeccion}
             seccionAbierta={seccionAbierta}
-            cerrarMenu={cerrarMenu}
+            cerrarMenu={cerrarMenuMovil}
             onLogout={cerrarSesion}
             cerrar={() => setSeccionAbierta(null)}
             usuario={dataVisualMenu.usuario ?? ""}

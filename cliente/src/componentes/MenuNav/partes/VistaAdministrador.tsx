@@ -1,6 +1,4 @@
 import { useMemo, useRef } from "react";
-import { NavLink } from "react-router-dom";
-import { MdOutlineDashboard } from "react-icons/md";
 import { ImExit } from "react-icons/im";
 
 import { SECCIONES_ADMINISTRADOR } from "../menu.config";
@@ -14,7 +12,7 @@ interface Props {
   tipo?: TipoPlan | null;
   seccionAbierta: string | null;
   alternarSeccion: (clave: string) => void;
-  /** Cierra el submenú y el menú móvil: lo usan los ítems al navegar (spec 018). */
+  /** Cierra el menú móvil al navegar sin ocultar el grupo actual. */
   cerrarMenu: () => void;
   cerrar: () => void;
   onLogout: () => void;
@@ -23,9 +21,8 @@ interface Props {
 /**
  * Menú del administrador.
  *
- * "Panel Admin" es un `<NavLink>` (destino) y "Mi Cuenta" un `<button
- * aria-expanded>` (despliega) — antes ambos eran `<li onClick>` sin foco
- * (spec 014). Con `NavLink` además marca la ruta activa (spec 018).
+ * Los destinos están agrupados por área, y el bloque de cuenta queda separado
+ * de la navegación operativa.
  *
  * @param usuario - Nombre del usuario que se muestra en el bloque Mi Cuenta.
  * @param tipo - Plan del administrador (filtra qué secciones ve).
@@ -54,21 +51,7 @@ export const VistaAdministrador = ({
 
   return (
     <>
-      {/* Botón principal del Panel Admin */}
-      <li className="menu-item alinear menu_principal">
-        <NavLink
-          className="menu_control"
-          to="/assistant_manager_priv"
-          onClick={cerrarMenu}
-        >
-          <span className="menu_principal_contenido">
-            <MdOutlineDashboard size={20} color="#34d399" />
-            <span>Panel Admin</span>
-          </span>
-        </NavLink>
-      </li>
-
-      {/* Secciones desplegables (Escuelas, Planes SaaS, Usuarios, Empresas y Anuncios) */}
+      {/* Destinos administrativos agrupados por área */}
       {secciones.map((seccion) => (
         <SeccionDesplegable
           key={seccion.clave}
@@ -79,8 +62,10 @@ export const VistaAdministrador = ({
         />
       ))}
 
-      {/* Bloque de salida / Mi Cuenta del Administrador usando MenuUsuario */}
-      <li className="alinear">
+      <li className="menu_admin_separador">Cuenta</li>
+
+      {/* Acciones de cuenta separadas de los destinos administrativos */}
+      <li className="alinear menu_admin_cuenta">
         <button
           type="button"
           className="menu_control"
