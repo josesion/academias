@@ -306,7 +306,11 @@ export const PlanesSassReducer = (
         case "SET_LISTADO_PLAN" :
             return {
                 ...state,
-                listadoPlan : action.payload
+                listadoPlan : action.payload,
+                error: {
+                    ...state.error,
+                    listado: null,
+                },
             };  
 
         case "SET_BOTONES_VISIBLES":

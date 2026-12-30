@@ -397,6 +397,7 @@ export const EscuelasReducer = (
             return {
                 ...state,
                 listadoEscuelas: action.payload,
+                errorListado: null,
             };
 
         case "SET_CARGA_LISTADO":

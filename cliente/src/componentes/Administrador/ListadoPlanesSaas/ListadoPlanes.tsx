@@ -1,5 +1,9 @@
 import React from "react";
 
+import { ComponenteCargando } from "../../generales/Cargando/Cargando";
+import { CompoError } from "../../generales/Error/Error";
+import { SinResultado } from "../../generales/SinItemsListado/SinResultado";
+
 import "./listadoplanes.css";
 
 // Tipado basado en tu tabla planes_saas
@@ -184,27 +188,32 @@ export const PlanCaracteristicas: React.FC<{ caracteristicas: any }> = ({
 // Componente Principal: ListadoPlanes
 // -----------------------------------------------------------------
 interface ListadoPlanesProps {
-  planes: PlanSaasItem[];
+  planes: PlanSaasItem[] | null;
+  carga: boolean;
+  error: string | null;
   onSeleccionarPlan?: (plan: PlanSaasItem) => void;
   onCambiarEstado?: (plan: PlanSaasItem) => void;
 }
 
+/** Presenta los estados de consulta y los planes disponibles. */
 export const ListadoPlanes: React.FC<ListadoPlanesProps> = ({
   planes,
+  carga,
+  error,
   onSeleccionarPlan,
   onCambiarEstado,
-}) => {
-  if (!planes || planes.length === 0) {
-    return (
-      <div className="listado-vacio">
-        <p>No hay planes registrados en el sistema.</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="listado-planes-container">
-      {planes.map((plan) => (
+}) => (
+  <div className="listado-planes-container">
+    {carga ? (
+      <ComponenteCargando local />
+    ) : error ? (
+      <CompoError mensaje={error} />
+    ) : planes === null ? (
+      <ComponenteCargando local />
+    ) : planes.length === 0 ? (
+      <SinResultado mensaje="No hay planes registrados en el sistema." />
+    ) : (
+      planes.map((plan) => (
         <div key={plan.id_plan} className="plan-card-row">
           <PlanInfoGeneral
             plan={plan}
@@ -214,7 +223,7 @@ export const ListadoPlanes: React.FC<ListadoPlanesProps> = ({
           <div className="plan-divider"></div>
           <PlanCaracteristicas caracteristicas={plan.caracteristicas} />
         </div>
-      ))}
-    </div>
-  );
-};
+      ))
+    )}
+  </div>
+);

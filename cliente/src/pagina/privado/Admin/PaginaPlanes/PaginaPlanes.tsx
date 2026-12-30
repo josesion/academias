@@ -108,7 +108,9 @@ export const PaginaPlanes = () => {
         </div>
 
         <ListadoPlanes
-          planes={state.listadoPlan as PlanSaasItem[]}
+          planes={state.listadoPlan as PlanSaasItem[] | null}
+          carga={state.carga.listado}
+          error={state.error.listado}
           onSeleccionarPlan={cachearEditarPlan}
           onCambiarEstado={cachearEstadoPlan}
         />

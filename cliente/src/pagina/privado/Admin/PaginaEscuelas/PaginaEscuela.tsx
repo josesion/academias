@@ -139,15 +139,14 @@ export const PaginaEscuela = () => {
         <h2 id="escuelas-listado-titulo" className="visually-hidden">
           Listado de escuelas
         </h2>
-        {state.listadoEscuelas != null ? (
-          <ListadoEscuelas
-            escuelas={state.listadoEscuelas}
-            onSelectEscuela={cacharFormularioPut}
-            onEstadoEscuela={handleEstadoEscuelas}
-            onAbrirModal={handleAbirModalEstado}
-            carga={state.carga}
-          />
-        ) : null}
+        <ListadoEscuelas
+          escuelas={state.listadoEscuelas}
+          onSelectEscuela={cacharFormularioPut}
+          onEstadoEscuela={handleEstadoEscuelas}
+          onAbrirModal={handleAbirModalEstado}
+          carga={state.cargaListado}
+          error={state.errorListado}
+        />
       </section>
 
       <nav aria-label="Paginación de escuelas">
