@@ -93,6 +93,19 @@
     align-items: start;
 }
 
+.asistencia_clases_estado {
+    grid-column: 1 / -1;
+    min-width: 0;
+    width: 100%;
+}
+
+.asistencia_consulta_pin {
+    margin: 0;
+    color: var(--texto-secundario);
+    font-size: var(--texto-sm);
+    line-height: var(--linea-texto);
+}
+
 /* Grupo de tarjetas: cuando hay varias clases en la misma sección */
 .grupo_clases {
     display: flex;
@@ -148,10 +161,6 @@
     background: var(--fondo-superficie);
 }
 
-
-.clase_card--vacia .clase_contenido h2 {
-    color: var(--texto-secundario);
-}
 
 /* --- Badge --- */
 

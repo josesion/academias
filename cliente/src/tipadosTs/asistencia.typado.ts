@@ -2,6 +2,15 @@ export interface AsistenciaFechas {
     estado     : "activos" | "inactivos"
 };
 
+/** Datos de presentación de una clase del kiosco. */
+export interface ClaseInfo {
+    nombre_clase: string;
+    hora_inicio: string;
+    hora_fin: string;
+    sala?: string;
+    id: number;
+}
+
 export  interface dataAnular {
     modalAnular: boolean;
     id_cuenta? : number | null;

@@ -1,6 +1,8 @@
-import { CalendarClock, DoorOpen } from "lucide-react";
+import { DoorOpen } from "lucide-react";
 
-import type { ClaseInfo } from "../../pagina/privado/FormularioAsistencia/FormularioAsistencia";
+import type { ClaseInfo } from "../../tipadosTs/asistencia.typado";
+import { SinClases } from "../generales/SinClases/SinClases";
+import { prepararOpcionesClaseQR } from "./selectorClaseQR.funciones";
 
 /**
  * Selector de clase para la pestaña QR: combina clases en curso y próximas.
@@ -13,6 +15,7 @@ type SelectorClaseQRProps = {
 	onSeleccionar: (id: number, tipo: "curso" | "proxima") => void;
 };
 
+/** Renderiza las clases elegibles para generar un código QR. */
 export const SelectorClaseQR = ({
 	clasesEnCurso,
 	clasesProximas,
@@ -20,37 +23,12 @@ export const SelectorClaseQR = ({
 	tipoSeleccionado,
 	onSeleccionar,
 }: SelectorClaseQRProps) => {
-	const todasClases: Array<{
-		id: number;
-		nombre: string;
-		hora: string;
-		sala?: string;
-		tipo: "curso" | "proxima";
-		etiqueta: string;
-	}> = [
-		...clasesEnCurso.map((c) => ({
-			id: c.id,
-			nombre: c.nombre_clase,
-			hora: `${c.hora_inicio} – ${c.hora_fin}`,
-			sala: c.sala,
-			tipo: "curso" as const,
-			etiqueta: "En curso",
-		})),
-		...clasesProximas.map((c) => ({
-			id: c.id,
-			nombre: c.nombre_clase,
-			hora: `${c.hora_inicio} – ${c.hora_fin}`,
-			sala: c.sala,
-			tipo: "proxima" as const,
-			etiqueta: "Próxima",
-		})),
-	];
+	const todasClases = prepararOpcionesClaseQR(clasesEnCurso, clasesProximas);
 
 	if (todasClases.length === 0) {
 		return (
 			<div className="selector_qr_vacio">
-				<CalendarClock size={20} aria-hidden="true" />
-				<p>No hay clases disponibles para generar QR</p>
+				<SinClases mensaje="No hay clases disponibles para generar QR" />
 			</div>
 		);
 	}
@@ -62,16 +40,15 @@ export const SelectorClaseQR = ({
 				<span>Seleccioná la clase para generar el QR</span>
 			</legend>
 			<div className="selector_clase_opciones">
-				{todasClases.map((clase) => {
-					const estaSeleccionada =
-						clase.id === seleccionada && clase.tipo === tipoSeleccionado;
-					return (
+				{todasClases.map((clase) => (
 						<button
 							key={`${clase.tipo}-${clase.id}`}
 							type="button"
-							className={`selector_clase_opcion${estaSeleccionada ? " seleccionada" : ""}`}
+							className={`selector_clase_opcion${clase.id === seleccionada && clase.tipo === tipoSeleccionado ? " seleccionada" : ""}`}
 							onClick={() => onSeleccionar(clase.id, clase.tipo)}
-							aria-pressed={estaSeleccionada}
+							aria-pressed={
+								clase.id === seleccionada && clase.tipo === tipoSeleccionado
+							}
 						>
 							<span className="selector_clase_etiqueta">{clase.etiqueta}</span>
 							<span className="selector_clase_nombre">{clase.nombre}</span>
@@ -80,8 +57,7 @@ export const SelectorClaseQR = ({
 								{clase.sala ? ` · ${clase.sala}` : ""}
 							</span>
 						</button>
-					);
-				})}
+				))}
 			</div>
 		</fieldset>
 	);

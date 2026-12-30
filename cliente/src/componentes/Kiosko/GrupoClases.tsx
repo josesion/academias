@@ -1,7 +1,7 @@
-import { CalendarClock } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-import type { ClaseInfo } from "../../pagina/privado/FormularioAsistencia/FormularioAsistencia";
+import type { ClaseInfo } from "../../tipadosTs/asistencia.typado";
+import { SinClases } from "../generales/SinClases/SinClases";
 import { TarjetaClase } from "./TarjetaClase";
 
 /**
@@ -16,6 +16,10 @@ type GrupoClasesProps = {
 	textoVacio: string;
 };
 
+/**
+ * Renderiza las tarjetas de una sección de horarios o su estado vacío.
+ * @param parametros - Configuración visual y clases de la sección.
+ */
 export const GrupoClases = ({
 	variante,
 	etiqueta,
@@ -31,15 +35,7 @@ export const GrupoClases = ({
 					{etiqueta}
 				</span>
 				<div className="clase_contenido">
-					<h2>{textoVacio}</h2>
-					<p>
-						<CalendarClock size={16} aria-hidden="true" />
-						<span>00:00</span>
-						<span className="separador_hora" aria-hidden="true">
-							→
-						</span>
-						<span>00:00</span>
-					</p>
+					<SinClases mensaje={textoVacio} />
 				</div>
 			</article>
 		);

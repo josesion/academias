@@ -1,7 +1,7 @@
 import { CalendarClock } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-import type { ClaseInfo } from "../../pagina/privado/FormularioAsistencia/FormularioAsistencia";
+import type { ClaseInfo } from "../../tipadosTs/asistencia.typado";
 
 /**
  * Tarjeta individual de clase (en curso o próxima).

@@ -10,10 +10,14 @@ export interface AsitenciaTipado {
     nombreEscuela : string | null,
     errorGenerico : string | null,
     exitoAsistencia : boolean,
+    cargandoClases : boolean,
+    errorClases : string | null,
+    cargandoConsultaPin : boolean,
+    cargandoRegistro : boolean,
     /** Clases en curso como array (puede haber múltiples en salas distintas) */
-    claseEnCurso : TipadoAsistencia.ResultadoClaseEnCruso[] | TipadoAsistencia.ResultErrorAsistencia,
+    claseEnCurso : TipadoAsistencia.ResultadoClaseEnCruso[],
     /** Próximas clases como array (puede haber múltiples en salas distintas) */
-    claseProxima : TipadoAsistencia.ResultadoClaseProxima[] | TipadoAsistencia.ResultErrorAsistencia,
+    claseProxima : TipadoAsistencia.ResultadoClaseProxima[],
     dataInscripcion : TipadoAsistencia.DataInscripcionVigente | null,
     dataAsistencia  : TipadoAsistencia.ResultDataAsistencia,
     registroAsistencia : TipadoAsistencia.BusquedaAlumno,
@@ -30,6 +34,10 @@ export const initialState = (): AsitenciaTipado =>({
     nombreEscuela : null,
     errorGenerico : null,
     exitoAsistencia : false, 
+    cargandoClases : true,
+    errorClases : null,
+    cargandoConsultaPin : false,
+    cargandoRegistro : false,
     claseEnCurso : [],
     claseProxima : [],
     
@@ -54,6 +62,10 @@ export type AsistenciaAction =
     | { type :  "SET_NOMBRE_ESCUELA", payload : string | null } 
     | { type :  "SET_ACTUALIZAR" }     
     | { type: 'SET_ERROR_GENERICO'; payload: string | null }
+    | { type: 'SET_CARGANDO_CONSULTA_PIN'; payload: boolean }
+    | { type: 'SET_CARGANDO_REGISTRO'; payload: boolean }
+    | { type: 'SET_CARGANDO_CLASES'; payload: boolean }
+    | { type: 'SET_ERROR_CLASES'; payload: string | null }
     | { type: 'SET_CLASE_SELECCIONADA'; payload: number | null }
 
 // ──────────────────────────────────────────────────────────────
@@ -91,8 +103,8 @@ export type AsistenciaAction =
 // en salas distintas (kiosko).
 
     | { type: 'SET_CARTELES_OK'; payload:{
-        claseEnCurso : TipadoAsistencia.ResultadoClaseEnCruso[] | TipadoAsistencia.ResultErrorAsistencia,
-        claseProxima : TipadoAsistencia.ResultadoClaseProxima[] | TipadoAsistencia.ResultErrorAsistencia,
+        claseEnCurso : TipadoAsistencia.ResultadoClaseEnCruso[],
+        claseProxima : TipadoAsistencia.ResultadoClaseProxima[],
     }}
 
 
@@ -109,6 +121,18 @@ export const asistenciaReducer = (state: ReturnType<typeof initialState>, action
 
             case "SET_ERROR_GENERICO" :
                 return{ ...state, errorGenerico : action.payload };
+
+            case "SET_CARGANDO_CONSULTA_PIN" :
+                return { ...state, cargandoConsultaPin : action.payload };
+
+            case "SET_CARGANDO_REGISTRO" :
+                return { ...state, cargandoRegistro : action.payload };
+
+            case "SET_CARGANDO_CLASES" :
+                return { ...state, cargandoClases : action.payload };
+
+            case "SET_ERROR_CLASES" :
+                return { ...state, errorClases : action.payload, cargandoClases : false };
 
             case "SET_REGISTRO_ASISTENCIA" :
                 return{ ...state, registroAsistencia : action.payload };
@@ -180,7 +204,9 @@ export const asistenciaReducer = (state: ReturnType<typeof initialState>, action
                 return {
                     ...state,
                     claseEnCurso : action.payload.claseEnCurso,
-                    claseProxima : action.payload.claseProxima
+                    claseProxima : action.payload.claseProxima,
+                    errorClases : null,
+                    cargandoClases : false,
                 };
             };
 

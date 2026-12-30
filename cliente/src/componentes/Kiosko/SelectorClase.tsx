@@ -1,6 +1,6 @@
 import { DoorOpen } from "lucide-react";
 
-import type { ClaseInfo } from "../../pagina/privado/FormularioAsistencia/FormularioAsistencia";
+import type { ClaseInfo } from "../../tipadosTs/asistencia.typado";
 
 /**
  * Permite elegir una clase disponible para registrar la asistencia por PIN.

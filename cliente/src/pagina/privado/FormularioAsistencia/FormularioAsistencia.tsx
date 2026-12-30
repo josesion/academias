@@ -1,5 +1,3 @@
-import { useRef, useEffect, useMemo, useState, useCallback } from "react";
-
 import {
 	CalendarClock,
 	Clock3,
@@ -11,6 +9,7 @@ import {
 import { CompoError } from "../../../componentes/generales/Error/Error";
 import { Boton } from "../../../componentes/generales/Boton/Boton";
 import { Inputs } from "../../../componentes/generales/Inputs/Inputs";
+import { ComponenteCargando } from "../../../componentes/generales/Cargando/Cargando";
 
 // Componentes del kiosko
 import { GeneradorQR } from "../../../componentes/Kiosko/GeneradorQR";
@@ -19,154 +18,47 @@ import { SelectorClase } from "../../../componentes/Kiosko/SelectorClase";
 import { SelectorClaseQR } from "../../../componentes/Kiosko/SelectorClaseQR";
 import { ExitoAsistencia } from "../../../componentes/Kiosko/ExitoAsistencia";
 import { PestañasKiosko } from "../../../componentes/Kiosko/PestañasKiosko";
-import type { Pestaña } from "../../../componentes/Kiosko/PestañasKiosko";
 
 // Hook
 import { useAsistenciaSet } from "../../../hookNegocios/asistencia";
-
-// Tipados
-import type * as TipadoAsistencia from "../../../tipadosTs/asistencia.typado";
+import {
+	obtenerClaseQRSeleccionada,
+	prepararClasesEnCurso,
+	prepararClasesProximas,
+	prepararHorariosPIN,
+	prepararHorariosSelectorPIN,
+} from "./formularioAsistencia.funciones";
 
 // CSS
 import "./formularioAsistencia.css";
 
-/* ==========================================================
-   TIPOS Y HELPERS
-   Se quedan aquí porque dependen de los tipos del fetch.
-   ========================================================== */
-
-export type ClaseInfo = {
-	nombre_clase: string;
-	hora_inicio: string;
-	hora_fin: string;
-	sala?: string;
-	id: number;
-};
-
-const esHorarioValido = (h: unknown): h is TipadoAsistencia.ResultadoClaseEnCruso =>
-	typeof h === "object" &&
-	h !== null &&
-	"id_horario_en_clase" in h &&
-	"nombre_clase" in h &&
-	"hora_inicio" in h;
-
-const esProximaClaseValida = (h: unknown): h is TipadoAsistencia.ResultadoClaseProxima =>
-	typeof h === "object" &&
-	h !== null &&
-	"id_horario_prox_clase" in h &&
-	"nombre_clase" in h &&
-	"hora_inicio" in h;
-
-/* ==========================================================
-   COMPONENTE PRINCIPAL
-   ========================================================== */
-
+/** Pantalla del kiosco para consultar y registrar asistencia por PIN o QR. */
 export const FormularioAsistencia = () => {
-	const inputDniRef = useRef<HTMLInputElement>(null);
-	const qrRef = useRef<HTMLDivElement>(null);
-
 	const {
+		state,
+		pestañaActiva,
+		setPestañaActiva,
+		qrClaseId,
+		qrClaseTipo,
+		inputDniRef,
+		qrRef,
 		handleCachearAlumno,
 		handleResgistrarAsistencia,
 		handleSeleccionarClase,
-		state,
+		handleSeleccionarClaseQR,
 	} = useAsistenciaSet();
-
-	// Pestaña activa: PIN (default) o QR
-	const [pestañaActiva, setPestañaActiva] = useState<Pestaña>("pin");
-
-	// Selección de clase para QR: id y tipo (curso/proxima)
-	const [qrClaseId, setQrClaseId] = useState<number | null>(null);
-	const [qrClaseTipo, setQrClaseTipo] = useState<"curso" | "proxima" | null>(
-		null,
+	const clasesEnCurso = prepararClasesEnCurso(state.claseEnCurso);
+	const clasesProximas = prepararClasesProximas(state.claseProxima);
+	const horariosSelectorPIN = prepararHorariosSelectorPIN(
+		prepararHorariosPIN(state.dataAsistencia.dataHorario),
+		clasesEnCurso,
 	);
-
-	// Extraer las listas de clases del estado (ahora son arrays)
-	const clasesEnCurso = useMemo(() => {
-		const data = state.claseEnCurso;
-		if (Array.isArray(data)) {
-			return data.filter(esHorarioValido).map((c) => ({
-				nombre_clase: c.nombre_clase,
-				hora_inicio: c.hora_inicio,
-				hora_fin: c.hora_fin,
-				sala: c.sala,
-				id: c.id_horario_en_clase,
-			}));
-		}
-		return [];
-	}, [state.claseEnCurso]);
-
-	const clasesProximas = useMemo(() => {
-		const data = state.claseProxima;
-		if (Array.isArray(data)) {
-			return data.filter(esProximaClaseValida).map((c) => ({
-				nombre_clase: c.nombre_clase,
-				hora_inicio: c.hora_inicio,
-				hora_fin: c.hora_fin,
-				sala: c.sala,
-				id: c.id_horario_prox_clase,
-			}));
-		}
-		return [];
-	}, [state.claseProxima]);
-
-	// Horarios del dataAsistencia (para el selector de clase al registrar)
-	const horariosEnCurso = useMemo(() => {
-		const dataHorario = state.dataAsistencia.dataHorario;
-		if (Array.isArray(dataHorario)) {
-			return dataHorario
-				.filter((item): item is TipadoAsistencia.DataHorarioAsistencia =>
-					"id_horario_clase" in item && "nombre_clase" in item && "hora_inicio" in item
-				)
-				.map((c) => ({
-					nombre_clase: c.nombre_clase,
-					hora_inicio: c.hora_inicio,
-					hora_fin: c.hora_fin,
-					sala: c.sala,
-					id: c.id_horario_clase,
-				}));
-		}
-		return [];
-	}, [state.dataAsistencia.dataHorario]);
-
-	const horariosSelectorPIN =
-		horariosEnCurso.length > 0 ? horariosEnCurso : clasesEnCurso;
-
-	// Clase seleccionada para QR: buscar en las listas
-	const qrClaseSeleccionada = useMemo(() => {
-		if (qrClaseId == null) return null;
-		if (qrClaseTipo === "curso") {
-			return clasesEnCurso.find((c) => c.id === qrClaseId) ?? null;
-		}
-		if (qrClaseTipo === "proxima") {
-			return clasesProximas.find((c) => c.id === qrClaseId) ?? null;
-		}
-		return null;
-	}, [qrClaseId, qrClaseTipo, clasesEnCurso, clasesProximas]);
-
-	const handleSeleccionarClaseQR = useCallback(
-		(id: number, tipo: "curso" | "proxima") => {
-			setQrClaseId(id);
-			setQrClaseTipo(tipo);
-		},
-		[],
+	const qrClaseSeleccionada = obtenerClaseQRSeleccionada(
+		qrClaseId,
+		qrClaseTipo,
+		clasesEnCurso,
+		clasesProximas,
 	);
-
-	// Cuando se selecciona una clase, hacer scroll al QR
-	useEffect(() => {
-		if (qrClaseId != null && qrRef.current) {
-			const timer = setTimeout(() => {
-				qrRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-			}, 100);
-			return () => clearTimeout(timer);
-		}
-	}, [qrClaseId]);
-
-	useEffect(() => {
-		if (!state.exitoAsistencia) {
-			inputDniRef.current?.focus();
-		}
-	}, [state.exitoAsistencia]);
 
 	return (
 		<div className="asistencia_kiosco">
@@ -176,22 +68,38 @@ export const FormularioAsistencia = () => {
 			</header>
 
 			<main className="asistencia_panel">
-				<section className="asistencia_clases" aria-label="Clases de hoy">
-					<GrupoClases
-						variante="actual"
-						etiqueta="En curso"
-						Icono={Clock3}
-						clases={clasesEnCurso}
-						textoVacio="Sin clase en curso"
-					/>
+				<section
+					className="asistencia_clases"
+					aria-label="Clases de hoy"
+					aria-busy={state.cargandoClases}
+				>
+					{state.cargandoClases ? (
+						<div className="asistencia_clases_estado">
+							<ComponenteCargando local />
+						</div>
+					) : state.errorClases ? (
+						<div className="asistencia_clases_estado">
+							<CompoError mensaje={state.errorClases} />
+						</div>
+					) : (
+						<>
+							<GrupoClases
+								variante="actual"
+								etiqueta="En curso"
+								Icono={Clock3}
+								clases={clasesEnCurso}
+								textoVacio="Sin clase en curso"
+							/>
 
-					<GrupoClases
-						variante="proxima"
-						etiqueta="Próxima"
-						Icono={CalendarDays}
-						clases={clasesProximas}
-						textoVacio="Sin más clases por hoy"
-					/>
+							<GrupoClases
+								variante="proxima"
+								etiqueta="Próxima"
+								Icono={CalendarDays}
+								clases={clasesProximas}
+								textoVacio="Sin más clases por hoy"
+							/>
+						</>
+					)}
 				</section>
 
 				{/* Pestañas PIN / QR */}
@@ -222,6 +130,16 @@ export const FormularioAsistencia = () => {
 							readonly={false}
 							onChange={handleCachearAlumno}
 						/>
+						{state.cargandoConsultaPin && (
+							<p
+								className="asistencia_consulta_pin"
+								role="status"
+								aria-live="polite"
+								aria-busy="true"
+							>
+								Consultando alumno…
+							</p>
+						)}
 
 						{/* Permite elegir la clase antes o después de ingresar el PIN */}
 						{horariosSelectorPIN.length > 0 && (
@@ -249,6 +167,10 @@ export const FormularioAsistencia = () => {
 							clase="aceptar"
 							texto="Registrar asistencia"
 							logo="Go"
+							disable={
+								state.cargandoRegistro || state.cargandoConsultaPin
+							}
+							cargando={state.cargandoRegistro}
 							onClick={handleResgistrarAsistencia}
 						/>
 
@@ -271,25 +193,35 @@ export const FormularioAsistencia = () => {
 							<span>Código QR de asistencia</span>
 						</h2>
 
-						<SelectorClaseQR
-							clasesEnCurso={clasesEnCurso}
-							clasesProximas={clasesProximas}
-							seleccionada={qrClaseId}
-							tipoSeleccionado={qrClaseTipo}
-							onSeleccionar={handleSeleccionarClaseQR}
-						/>
-
-						{qrClaseSeleccionada && (
-							<div ref={qrRef}>
-								<GeneradorQR
-									idHorarioClase={qrClaseSeleccionada.id}
-									nombreClase={qrClaseSeleccionada.nombre_clase}
-									horaInicio={qrClaseSeleccionada.hora_inicio}
-									horaFin={qrClaseSeleccionada.hora_fin}
-									sala={qrClaseSeleccionada.sala}
-								/>
+						{state.cargandoClases ? (
+							<div className="asistencia_clases_estado">
+								<ComponenteCargando local />
 							</div>
+						) : state.errorClases ? (
+							<CompoError mensaje={state.errorClases} />
+						) : (
+							<SelectorClaseQR
+								clasesEnCurso={clasesEnCurso}
+								clasesProximas={clasesProximas}
+								seleccionada={qrClaseId}
+								tipoSeleccionado={qrClaseTipo}
+								onSeleccionar={handleSeleccionarClaseQR}
+							/>
 						)}
+
+						{!state.cargandoClases &&
+							!state.errorClases &&
+							qrClaseSeleccionada && (
+								<div ref={qrRef}>
+									<GeneradorQR
+										idHorarioClase={qrClaseSeleccionada.id}
+										nombreClase={qrClaseSeleccionada.nombre_clase}
+										horaInicio={qrClaseSeleccionada.hora_inicio}
+										horaFin={qrClaseSeleccionada.hora_fin}
+										sala={qrClaseSeleccionada.sala}
+									/>
+								</div>
+							)}
 					</section>
 				)}
 			</main>
