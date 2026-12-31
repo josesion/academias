@@ -11,8 +11,10 @@ CREATE TABLE asistencias (
     -- Inscripción bajo la cual se consume la clase
     id_inscripcion INT NOT NULL,
 
-    -- Horario/clase específica
-    id_horario_clase INT NOT NULL,
+    -- Horario de baile (NULL para asistencias de gimnasio)
+    id_horario_clase INT NULL,
+    -- Horario de gimnasio (NULL para asistencias de baile)
+    id_horario_gym INT NULL,
 
     -- ----------------------------------------------------
     -- FOTO DEL HORARIO AL MOMENTO DEL ALTA (spec 048)
@@ -46,6 +48,10 @@ CREATE TABLE asistencias (
 
     -- Foto: tipo_clase.tipo
     tipo_clase VARCHAR(100) NULL,
+
+    -- Sala guardada al registrar la asistencia
+    id_sala INT NULL,
+    sala VARCHAR(100) NULL,
 
     -- Fecha real en que se toma la clase
     fecha DATE NOT NULL,
@@ -96,6 +102,10 @@ CREATE TABLE asistencias (
 
     -- Un alumno no puede tomar la misma clase dos veces el mismo día
     UNIQUE (id_inscripcion, id_horario_clase, fecha),
+
+    -- Un alumno no puede tomar el mismo horario de gimnasio dos veces el mismo día
+    UNIQUE KEY uq_asistencia_inscripcion_horario_gym_fecha
+        (id_inscripcion, id_horario_gym, fecha),
     
 	-- ----------------------------------------------------
     -- ÍNDICES PARA PERFORMANCE

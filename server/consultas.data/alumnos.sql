@@ -20,7 +20,10 @@ CREATE TABLE alumnos (
     estado VARCHAR(50) DEFAULT 'activos',
 
     -- PIN de asistencia para que el alumno fiche en el kiosco (4 dígitos)
-    pin_asistencia CHAR(4) DEFAULT NULL );
+    pin_asistencia CHAR(4) DEFAULT NULL,
+
+    -- Indica si el alumno es menor de edad
+    es_menor TINYINT(1) NOT NULL DEFAULT 0 );
 
 -- Sentencia buscar alumno / para verificar si ya existe antes de agregarlo ---
 select alumnos.dni_alumno
