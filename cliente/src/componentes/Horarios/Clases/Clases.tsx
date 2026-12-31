@@ -1,5 +1,5 @@
 import "./infoclases.css";
-import { SpinnerTarjeta } from "../../Metricas/SipinnerMetricas/SpinnerTajetas";
+import { ComponenteCargando } from "../../generales/Cargando/Cargando";
 
 interface DataClases {
   nombre_clase: string;
@@ -19,35 +19,30 @@ export const InfoClases = ({
   return (
     <header className="info_clases_contenedor">
       <div className="info_clases_datos">
-        <div className="info_clases_item">
-          <span className="info_clases_label">Clase</span>
+        {carga ? (
+          <ComponenteCargando local />
+        ) : (
+          <>
+            <div className="info_clases_item">
+              <span className="info_clases_label">Clase</span>
+              <h2 title={nombre_clase}>{nombre_clase}</h2>
+            </div>
 
-          {carga ? (
-            <SpinnerTarjeta />
-          ) : (
-            <h2 title={nombre_clase}>{nombre_clase}</h2>
-          )}
-        </div>
+            <div className="info_clases_divisor"></div>
 
-        <div className="info_clases_divisor"></div>
+            <div className="info_clases_item">
+              <span className="info_clases_label">Horario</span>
+              <p title={horario}>{horario}</p>
+            </div>
 
-        <div className="info_clases_item">
-          <span className="info_clases_label">Horario</span>
+            <div className="info_clases_divisor"></div>
 
-          {carga ? <SpinnerTarjeta /> : <p title={horario}>{horario}</p>}
-        </div>
-
-        <div className="info_clases_divisor"></div>
-
-        <div className="Info_clases_item">
-          <span className="info_clases_label">Profesor</span>
-
-          {carga ? (
-            <SpinnerTarjeta />
-          ) : (
-            <p title={nombre_profesor}>{nombre_profesor}</p>
-          )}
-        </div>
+            <div className="Info_clases_item">
+              <span className="info_clases_label">Profesor</span>
+              <p title={nombre_profesor}>{nombre_profesor}</p>
+            </div>
+          </>
+        )}
       </div>
 
       <div

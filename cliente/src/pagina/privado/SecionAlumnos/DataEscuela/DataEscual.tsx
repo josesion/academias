@@ -1,131 +1,46 @@
-import { useState, useEffect, useId, useMemo } from "react";
-import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { EstadoVacio } from "../../../../componentes/SeccionAlumnos/ComponteVacio/ComponteVacio";
 import { RobotError } from "../../../../componentes/SeccionAlumnos/RobotRoto/RobotError";
-
 import { HeroEscuela } from "../../../../componentes/SeccionAlumnos/InfoEscuela/InfoEscuela";
-
 import { CarruselFlayers } from "../../../../componentes/Flayers/Carrucel/CarruselFlayers";
-
 import { EstadoPlanActual } from "../../../../componentes/SeccionAlumnos/EstadoAlumno/EstadoPlan";
-
 import { PlanesEscuelaList } from "../../../../componentes/SeccionAlumnos/TarjetasPlanes/TarjetasPlanes";
-
 import { GrillaHorarios } from "../../../../componentes/SeccionAlumnos/Horarios/Horarios";
 import { ListadoClasesAsistidas } from "../../../../componentes/SeccionAlumnos/ListadoClasesAsistidas/ListadoClasesAsistidas";
-import { SpinnerTarjeta } from "../../../../componentes/Metricas/SipinnerMetricas/SpinnerTajetas";
-
+import { ComponenteCargando } from "../../../../componentes/generales/Cargando/Cargando";
+import { CompoError } from "../../../../componentes/generales/Error/Error";
 import { ArrowLeft, Calendar, CheckCircle2, Clock } from "lucide-react";
+import { usePaginaDataEscuela } from "../../../../hooks/SeccionAlumnos/usePaginaDataEscuela";
+
 import "./dataescuela.css";
 
-import { useConfigInfoEscuelas } from "../../../../hookNegocios/infoEscuela";
-
+/** Presenta la información de la academia y las secciones del alumno. */
 export const DataEscuela = () => {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const dniAlumno = searchParams.get("dni_alumno") || undefined;
-  const idEscuelaQuery = Number(searchParams.get("id_escuela")) || undefined;
-  const { state, dispatch, alumnosVinculados, errorAlumnosVinculados, cerrarMensajeError, abrirModalClases, cerrarModalClases, reintentarClases, reintentarHorario } = useConfigInfoEscuelas(dniAlumno);
-  const { data } = state;
-
-  useEffect(() => {
-    const id_escuela = location.state?.id_escuela || idEscuelaQuery;
-    if (id_escuela) {
-      dispatch({ type: "RESET_INFO_ESCUELA" });
-      dispatch({ type: "SET_ID_ESCUELA", payload: id_escuela });
-    }
-  }, [dispatch, idEscuelaQuery, location]);
-
-  useEffect(() => {
-    if (dniAlumno || alumnosVinculados.length === 0) return;
-    const parametros = new URLSearchParams(searchParams);
-    parametros.set("dni_alumno", String(alumnosVinculados[0].dni_alumno));
-    setSearchParams(parametros, { replace: true });
-  }, [alumnosVinculados, dniAlumno, searchParams, setSearchParams]);
-
-  const cambiarAlumno = (dni: string) => {
-    const parametros = new URLSearchParams(searchParams);
-    if (dni) parametros.set("dni_alumno", dni);
-    setSearchParams(parametros);
-  };
-
-  const volverAlPanel = () => {
-    const parametros = new URLSearchParams(location.search);
-    parametros.delete("id_escuela");
-    const consulta = parametros.toString();
-    navigate({ pathname: "/alumno_principal", search: consulta ? `?${consulta}` : "" });
-  };
-
-  const [modalHorario, setModalHorario] = useState(false);
-
-  const horariosId = useId();
-  const novedadesId = useId();
-  const planesId = useId();
-  const grillaId = useId();
-  const historialId = useId();
-
-  /**
-   * Últimas 10 asistencias para mostrar directamente en la página.
-   */
-  const ultimasAsistencias = useMemo(() => {
-    const asistencias = state.clasesAsistidas ?? [];
-    return asistencias.slice(0, 10);
-  }, [state.clasesAsistidas]);
-
-  /**
-   * Formatea una fecha YYYY-MM-DD a DD/MM/YYYY.
-   */
-  const formatearFecha = (fechaStr: string): string => {
-    if (!fechaStr) return "—";
-    const [anio, mes, dia] = fechaStr.split("-");
-    return `${dia}/${mes}/${anio}`;
-  };
-
-  /**
-   * Capitaliza el primer carácter de un string.
-   */
-  const capitalizarDia = (dia: string): string => {
-    if (!dia) return "—";
-    return dia.charAt(0).toUpperCase() + dia.slice(1);
-  };
-
-  /**
-   * Próximas clases de esta academia para los días restantes de la semana.
-   * Se calcula a partir del horario semanal ya cargado.
-   */
-  const proximasClases = useMemo(() => {
-    const horarios = state.horario ?? [];
-    if (horarios.length === 0) return [];
-
-    // Día actual de la semana (0=domingo, 1=lunes, ..., 6=sábado)
-    const diaHoy = new Date().getDay();
-    const diasJS = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
-    const diaActual = diasJS[diaHoy];
-
-    // Orden de días para filtrar desde hoy hasta domingo
-    const ordenDias = [
-      "lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo",
-    ];
-    const indiceHoy = ordenDias.indexOf(diaActual);
-    if (indiceHoy === -1) return [];
-
-    const diasRestantes = ordenDias.slice(indiceHoy);
-
-    // Filtrar y ordenar las clases de los días restantes
-    const proximas = horarios
-      .filter((h) => diasRestantes.includes(h.dia_semana))
-      .sort((a, b) => {
-        // Primero por día de la semana
-        const diaA = diasRestantes.indexOf(a.dia_semana);
-        const diaB = diasRestantes.indexOf(b.dia_semana);
-        if (diaA !== diaB) return diaA - diaB;
-        // Luego por hora
-        return a.hora_inicio.localeCompare(b.hora_inicio);
-      });
-
-    return proximas.slice(0, 7); // Máximo 7 próximas clases
-  }, [state.horario]);
+  const {
+    state,
+    data,
+    alumnosVinculados,
+    opcionesAlumnos,
+    dniAlumno,
+    dniAlumnoSeleccionado,
+    errorAlumnosVinculados,
+    modalHorario,
+    horariosId,
+    novedadesId,
+    planesId,
+    grillaId,
+    historialId,
+    ultimasAsistencias,
+    proximasClases,
+    cambiarAlumno,
+    volverAlPanel,
+    abrirModalHorario,
+    cerrarModalHorario,
+    cerrarMensajeError,
+    abrirModalClases,
+    cerrarModalClases,
+    reintentarClases,
+    reintentarHorario,
+  } = usePaginaDataEscuela();
 
   return (
     // NO va `<main>` ni `role="main"`: el layout ya aporta el unico landmark
@@ -154,15 +69,15 @@ export const DataEscuela = () => {
           <select
             id="alumno-activo-detalle"
             className="escuelas-toolbar_buscar_input"
-            value={alumnosVinculados.some((alumno) => String(alumno.dni_alumno) === dniAlumno) ? dniAlumno : ""}
-            onChange={(evento) => cambiarAlumno(evento.target.value)}
+            value={dniAlumnoSeleccionado}
+            onChange={cambiarAlumno}
           >
             <option value="" disabled>
               {dniAlumno ? "El alumno no pertenece a esta cuenta" : "Seleccioná un alumno"}
             </option>
-            {alumnosVinculados.map((alumno) => (
-              <option key={alumno.dni_alumno} value={String(alumno.dni_alumno)}>
-                {alumno.nombre} {alumno.apellido} — DNI {alumno.dni_alumno}
+            {opcionesAlumnos.map((alumno) => (
+              <option key={alumno.key} value={alumno.value}>
+                {alumno.etiqueta}
               </option>
             ))}
           </select>
@@ -172,14 +87,14 @@ export const DataEscuela = () => {
 
       {/* 2. Cabecera Institucional y Horarios Juntos Arriba (Grid Superior) */}
       <section className="top-dashboard-grid" aria-label="Informacion de la academia">
-        {state.carga.infoEscuela && !data?.heroEscuela ? (
-          <SpinnerTarjeta texto="Cargando academia…" />
+        {state.carga.infoEscuela ? (
+          <ComponenteCargando local />
         ) : data?.heroEscuela ? (
           <HeroEscuela
             escuela={data.heroEscuela}
             carga={state.carga.infoEscuela}
           />
-        ) : (
+        ) : state.error ? null : (
           <EstadoVacio variante="escuela" />
         )}
 
@@ -190,7 +105,7 @@ export const DataEscuela = () => {
           </div>
           <button
             className="btn-principal"
-            onClick={() => setModalHorario(true)}
+            onClick={abrirModalHorario}
             aria-haspopup="dialog"
             aria-controls={grillaId}
           >
@@ -203,15 +118,14 @@ export const DataEscuela = () => {
       {/* 3. Sección de Novedades / Flyers */}
       <section className="seccion-bloque" aria-labelledby={novedadesId}>
         <h2 id={novedadesId} className="seccion-titulo">Novedades y Anuncios</h2>
-        {state.carga.infoEscuela && !data?.flayer ? (
-          <SpinnerTarjeta texto="Cargando novedades…" />
+        {state.carga.infoEscuela ? (
+          <ComponenteCargando local />
         ) : data?.flayer ? (
           <CarruselFlayers
             flayers={data.flayer}
             tipo="carrusel"
-            cargaSpiner={state.carga.infoEscuela}
           />
-        ) : (
+        ) : state.error ? null : (
           <EstadoVacio variante="flayers" />
         )}
       </section>
@@ -221,30 +135,28 @@ export const DataEscuela = () => {
         <h2 id={planesId} className="visually-hidden">Planes de pago</h2>
 
         <div className="">
-          {state.carga.infoEscuela && !data?.inscripcion ? (
-            <SpinnerTarjeta texto="Cargando plan…" />
+          {state.carga.infoEscuela ? (
+            <ComponenteCargando local />
           ) : data?.inscripcion ? (
             <EstadoPlanActual
               inscripcion={data.inscripcion}
               carga={state.carga.infoEscuela}
               onVerClases={abrirModalClases}
             />
-          ) : (
+          ) : state.error ? null : (
             <EstadoVacio variante="inscripcion" />
           )}
         </div>
 
-        <div className="grilla-planes" style={{ marginTop: "16px" }}></div>
-
-        {state.carga.infoEscuela && !data?.planes ? (
-          <SpinnerTarjeta texto="Cargando planes…" />
+        {state.carga.infoEscuela ? (
+          <ComponenteCargando local />
         ) : data?.planes ? (
           <PlanesEscuelaList
             planes={data.planes}
             idPlanActual={data.inscripcion?.id_plan}
             carga={state.carga.infoEscuela}
           />
-        ) : (
+        ) : state.error ? null : (
           <EstadoVacio variante="planes" />
         )}
       </section>
@@ -254,28 +166,24 @@ export const DataEscuela = () => {
         <section className="seccion-bloque" aria-label="Próximas clases">
           <h2 className="seccion-titulo">Próximas clases esta semana</h2>
           <ul className="historial-asistencias-lista" role="list">
-            {proximasClases.map((clase, index) => (
+            {proximasClases.map((clase) => (
               <li
-                key={`${clase.id}-proxima-${index}`}
+                key={clase.key}
                 className="historial-asistencia-item"
               >
                 <div className="historial-asistencia_icono" aria-hidden="true">
-                  {index === 0 ? (
+                  {clase.icono === "clock" ? (
                     <Clock size={18} />
                   ) : (
                     <CheckCircle2 size={18} />
                   )}
                 </div>
                 <div className="historial-asistencia_info">
-                  <span className="historial-asistencia_titulo">
-                    {clase.tipo_clase} — {clase.nivel}
-                  </span>
-                  <span className="historial-asistencia_detalle">
-                    {capitalizarDia(clase.dia_semana)} · {clase.hora_inicio}-{clase.hora_fin} · {clase.nombre_profesor} · {clase.sala ?? "Sin sala"}
-                  </span>
+                  <span className="historial-asistencia_titulo">{clase.titulo}</span>
+                  <span className="historial-asistencia_detalle">{clase.detalle}</span>
                 </div>
-                {index === 0 && (
-                  <span className="dias-restantes-badge" style={{ background: "rgba(34,197,94,0.12)", color: "#16a34a" }}>
+                {clase.esProxima && (
+                  <span className="dias-restantes-badge">
                     Próxima
                   </span>
                 )}
@@ -289,32 +197,27 @@ export const DataEscuela = () => {
       <section className="historial-asistencias-seccion" aria-labelledby={historialId}>
         <h2 id={historialId} className="seccion-titulo">Historial de asistencias</h2>
 
-        {state.carga.clasesAsistidas ? (
-          <div className="historial-asistencias-carga" role="status" aria-live="polite">
-            <div className="spinner-clases" aria-hidden="true" />
-            <span>Cargando asistencias…</span>
-          </div>
+        {state.carga.infoEscuela ? (
+          <ComponenteCargando local />
+        ) : state.error ? null : state.carga.clasesAsistidas ? (
+          <ComponenteCargando local />
+        ) : state.errorClasesAsistidas ? (
+          <CompoError mensaje={state.errorClasesAsistidas} />
         ) : ultimasAsistencias.length > 0 ? (
           <ul className="historial-asistencias-lista" role="list">
-            {ultimasAsistencias.map((asistencia, index) => (
+            {ultimasAsistencias.map((asistencia) => (
               <li
-                key={`${asistencia.id_horario_clase}-${asistencia.fecha}-${index}`}
+                key={asistencia.key}
                 className="historial-asistencia-item"
               >
                 <div className="historial-asistencia_icono" aria-hidden="true">
                   <CheckCircle2 size={18} />
                 </div>
                 <div className="historial-asistencia_info">
-                  <span className="historial-asistencia_titulo">
-                    {asistencia.tipo_clase} — {asistencia.nivel}
-                  </span>
-                  <span className="historial-asistencia_detalle">
-                    {capitalizarDia(asistencia.dia_semana)} · {asistencia.hora} · {asistencia.profesor} · {asistencia.sala ?? "Sin sala"}
-                  </span>
+                  <span className="historial-asistencia_titulo">{asistencia.titulo}</span>
+                  <span className="historial-asistencia_detalle">{asistencia.detalle}</span>
                 </div>
-                <span className="historial-asistencia_fecha">
-                  {formatearFecha(asistencia.fecha)}
-                </span>
+                <span className="historial-asistencia_fecha">{asistencia.fecha}</span>
               </li>
             ))}
           </ul>
@@ -329,7 +232,7 @@ export const DataEscuela = () => {
       {modalHorario && (
         <GrillaHorarios
           horarios={state.horario ?? []}
-          onCerrar={() => setModalHorario(false)}
+          onCerrar={cerrarModalHorario}
           abierto
           carga={state.carga.horario}
           error={state.errorHorario}

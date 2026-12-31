@@ -1,6 +1,6 @@
 import { LuX, LuVideo } from "react-icons/lu";
 
-import { SpinnerTarjeta } from "../../Metricas/SipinnerMetricas/SpinnerTajetas";
+import { ComponenteCargando } from "../../generales/Cargando/Cargando";
 import { CompoError } from "../../generales/Error/Error";
 
 import type { FilaAnuncio } from "../../../servicio/anuncios.fetch";
@@ -44,11 +44,13 @@ export const PanelAnunciosEmpresa = ({
                 <div className="panel_anuncios_titulos">
                     <span className="panel_anuncios_etiqueta">Anuncios de la empresa</span>
                     <h2 id="panel_anuncios_titulo">{empresa.razon_social}</h2>
-                    <p>
-                        {filas.length === 1
-                            ? "1 anuncio publicado."
-                            : `${filas.length} anuncios publicados.`}
-                    </p>
+                    {!carga && !error && (
+                        <p>
+                            {filas.length === 1
+                                ? "1 anuncio publicado."
+                                : `${filas.length} anuncios publicados.`}
+                        </p>
+                    )}
                 </div>
 
                 <button
@@ -62,7 +64,9 @@ export const PanelAnunciosEmpresa = ({
             </header>
 
             {carga ? (
-                <SpinnerTarjeta />
+                <ComponenteCargando local />
+            ) : error ? (
+                <CompoError mensaje={error} />
             ) : filas.length === 0 ? (
                 /* El 204 (SIN_ANUNCIOS) del server llega como lista vacía: esto
                    no es un error, es que la empresa no tiene avisos todavía. */
@@ -108,10 +112,6 @@ export const PanelAnunciosEmpresa = ({
                     ))}
                 </div>
             )}
-
-            {/* Aviso del listado: acá SÍ es un error (el 204 ya se tradujo a
-                lista vacía arriba) */}
-            {error && <CompoError mensaje={error} />}
 
             {/* Aviso al pie: el panel es de solo lectura */}
             <p className="panel_anuncios_nota">

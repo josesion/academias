@@ -1,6 +1,6 @@
 import { LuPencil, LuTrash2, LuVideo } from "react-icons/lu";
 
-import { SpinnerTarjeta } from "../../Metricas/SipinnerMetricas/SpinnerTajetas";
+import { ComponenteCargando } from "../../generales/Cargando/Cargando";
 import { Paginacion } from "../../generales/Paginacion/Paginacion";
 import { CompoError } from "../../generales/Error/Error";
 
@@ -131,7 +131,7 @@ export const ListadoAnuncios = ({
     return (
         <section className="listado_anuncios">
             {carga ? (
-                <SpinnerTarjeta />
+                <ComponenteCargando local />
             ) : error ? (
                 <CompoError mensaje={error} />
             ) : filas.length === 0 ? (

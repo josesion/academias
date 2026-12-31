@@ -223,12 +223,8 @@ export const UsuarioPage = () => {
               <Asistencia
                 asistencia={state.asistencias ?? []}
                 clases={state.clases}
-                estadoClase={
-                  (state.asistencias ?? []).length > 0
-                    ? "EN CURSO"
-                    : "SIN CURSO"
-                }
-                cargaClases={state.carga.clases}
+                cargaAsistencia={state.carga.asistencia}
+                errorAsistencia={state.error.asistencia}
                 horariosDelDia={state.horariosDelDia ?? []}
                 cargaHorarios={state.carga.horariosDelDia}
                 errorHorarios={state.error.horariosDelDia}

@@ -80,6 +80,20 @@ export interface ClaseHorarioData {
   sala_nombre: string;
 }
 
+/** Horario semanal de una escuela mostrado en la grilla de alumnos. */
+export interface HorarioClaseData {
+  id: number;
+  dia_semana: DiaSemana;
+  hora_inicio: string;
+  hora_fin: string;
+  tipo_clase: string;
+  nivel: string;
+  nombre_profesor: string;
+  sala?: string;
+  sala_nombre?: string;
+  estado: string;
+}
+
  type estadoHorario = "activos" | "inactivos" | "suspendido";
 
 export interface ModHorario{

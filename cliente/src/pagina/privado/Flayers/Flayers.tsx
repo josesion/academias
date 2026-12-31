@@ -2,7 +2,7 @@ import { useId } from "react";
 import { confiFlayer } from "../../../hookNegocios/flayers";
 import { useModalAccesible } from "../../../hooks/useModalAccesible";
 
-import { SpinnerTarjeta } from "../../../componentes/Metricas/SipinnerMetricas/SpinnerTajetas";
+import { ComponenteCargando } from "../../../componentes/generales/Cargando/Cargando";
 import { LienzoImagen } from "../../../componentes/Flayers/ImagenSector/ImagenSector";
 import { FormularioFlayer } from "../../../componentes/Flayers/FormularioFlayer/FormularioFlayer";
 import { CompoError } from "../../../componentes/generales/Error/Error";
@@ -139,15 +139,9 @@ export const FlayersPag = () => {
 
           <div className="carrusel_flayers_contenendor">
             {state.carga.galeria ? (
-              <div
-                className="carga_flayers"
-                role="status"
-                aria-live="polite"
-                aria-busy="true"
-              >
-                <SpinnerTarjeta aria-hidden="true" />
-                <span className="visually-hidden">Cargando flyers...</span>
-              </div>
+              <ComponenteCargando local />
+            ) : state.errorGenericos.galeria ? (
+              <CompoError mensaje={state.errorGenericos.galeria} />
             ) : (
               <CarruselFlayers
                 plan={state.planFlayers}

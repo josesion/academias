@@ -134,7 +134,7 @@ export const initialAnuncios = (): AnunciosTipado => ({
     empresas: [],
 
     carga: {
-        listado: false,
+        listado: true,
         opciones: true,
         formulario: false,
         eliminar: false,

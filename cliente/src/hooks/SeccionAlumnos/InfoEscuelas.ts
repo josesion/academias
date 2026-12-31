@@ -3,7 +3,7 @@ import { initialInfoEscuela, InfoEscuelaReducer ,type  InfoEscuelaAction } from 
 import { useEffectServicio } from "../../utils/useEfectServicio";
 
 import { type  ResultInfoEscuela } from "../../servicio/principal.alumnos.fetch";
-import type { HorarioClaseData } from "../../componentes/SeccionAlumnos/Horarios/Horarios";
+import type { HorarioClaseData } from "../../tipadosTs/horario";
 import type { AsistenciaInscripcionRow } from "../../tipadosTs/asistencia.typado";
 import type { AlumnoVinculado } from "../../servicio/principal.alumnos.fetch";
 import type { ApiResponse } from "../../utils/apiFetch";

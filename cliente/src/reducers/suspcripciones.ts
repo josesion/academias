@@ -463,6 +463,7 @@ export const SuspcripcionesReducers = (
             return {
                 ...state,
                 listadoSuspcripcop: action.payload,
+                error: { ...state.error, listado: null },
             };
 
         case "SET_CARGA": {
@@ -574,6 +575,7 @@ export const SuspcripcionesReducers = (
             return {
                 ...state,
                 listadoLogs: action.payload,
+                error: { ...state.error, logs: null },
                 paginacionLogs: action.payload === null
                     ? {
                         pagina: state.filtroLogs.pagina,

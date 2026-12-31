@@ -150,8 +150,8 @@ export const initialUsuarios = (): UsuariosTipado => ({
 
     /* ---------- CLAVES POR LISTADO ---------- */
     carga: {
-        usuarios: false,
-        alumnos: false,
+        usuarios: true,
+        alumnos: true,
         opciones: true,
         formulario: false,
     },

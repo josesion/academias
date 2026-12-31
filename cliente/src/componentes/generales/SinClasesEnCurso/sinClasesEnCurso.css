@@ -1,0 +1,92 @@
+.sin-clases-en-curso {
+  display: flex;
+  min-height: 250px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 28px 20px;
+  border: 1px dashed var(--borde-hover);
+  border-radius: var(--radio-md);
+  background: color-mix(in srgb, var(--fondo-superficie) 45%, transparent);
+  text-align: center;
+}
+
+.sin-clases-ilustracion {
+  position: relative;
+  display: grid;
+  width: 76px;
+  height: 76px;
+  place-items: center;
+  margin-bottom: 4px;
+  border: 1px solid color-mix(in srgb, var(--color-secundario) 35%, var(--borde));
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-primario) 22%, var(--fondo-secundario));
+  color: var(--color-secundario);
+}
+
+.sin-clases-ilustracion::before,
+.sin-clases-ilustracion::after {
+  position: absolute;
+  inset: -8px;
+  border: 1px solid color-mix(in srgb, var(--color-secundario) 45%, transparent);
+  border-radius: 50%;
+  animation: sin-clases-pulso 2.8s ease-out infinite;
+  content: "";
+  pointer-events: none;
+}
+
+.sin-clases-ilustracion::after {
+  animation-delay: 1.4s;
+}
+
+.sin-clases-icono {
+  position: relative;
+  z-index: 1;
+}
+
+.sin-clases-en-curso h3 {
+  margin: 0;
+  color: var(--texto-principal);
+  font-family: var(--fuente-titulos);
+  font-size: var(--texto-lg);
+  font-weight: var(--peso-semi-negrita);
+}
+
+.sin-clases-en-curso p,
+.sin-clases-leyenda {
+  margin: 0;
+  color: var(--texto-secundario);
+  font-family: var(--fuente-principal);
+  font-size: var(--texto-sm);
+  line-height: var(--linea-texto);
+}
+
+.sin-clases-en-curso p {
+  max-width: 360px;
+}
+
+.sin-clases-leyenda {
+  color: var(--texto-deshabilitado);
+  font-size: var(--texto-xs);
+}
+
+@keyframes sin-clases-pulso {
+  0% {
+    opacity: 0.65;
+    transform: scale(0.82);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sin-clases-ilustracion::before,
+  .sin-clases-ilustracion::after {
+    animation: none;
+    opacity: 0.2;
+  }
+}

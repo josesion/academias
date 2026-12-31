@@ -1,4 +1,4 @@
-import { SpinnerTarjeta } from "../../Metricas/SipinnerMetricas/SpinnerTajetas";
+import { ComponenteCargando } from "../../generales/Cargando/Cargando";
 import { CompoError } from "../../generales/Error/Error";
 import { Boton } from "../../generales/Boton/Boton";
 import { formatearFechaHora } from "../../../utils/fecha";
@@ -100,7 +100,9 @@ export const ListadoLogs = ({
     return (
         <section className="listado_logs">
             {carga ? (
-                <SpinnerTarjeta />
+                <ComponenteCargando local />
+            ) : error ? (
+                <CompoError mensaje={error} />
             ) : eventos.length === 0 ? (
                 <p className="listado_logs_vacio">
                     No hay eventos para mostrar.
@@ -117,8 +119,6 @@ export const ListadoLogs = ({
                 </div>
             )}
 
-            {/* Aviso de la bitácora (server caído / sesión vencida) */}
-            {error && <CompoError mensaje={error} />}
         </section>
     );
 };

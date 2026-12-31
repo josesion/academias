@@ -1,5 +1,5 @@
 import { type ResultInfoEscuela } from "../servicio/principal.alumnos.fetch";
-import { type HorarioClaseData } from "../componentes/SeccionAlumnos/Horarios/Horarios";
+import { type HorarioClaseData } from "../tipadosTs/horario";
 import { type AsistenciaInscripcionRow } from "../tipadosTs/asistencia.typado";
 
 export interface InfoEscuelaTipado {
@@ -44,8 +44,8 @@ export const initialInfoEscuela = (): InfoEscuelaTipado => ({
     },
 
     carga: {
-        infoEscuela: false,
-        horario: false, // Inicializamos la carga de horario en falso
+        infoEscuela: true,
+        horario: true,
         clasesAsistidas: false,
     },
 
@@ -92,7 +92,13 @@ export const InfoEscuelaReducer = (
         case "INFO_ESCUELA_OK":
             return {
                 ...state,
-                data: action.payload
+                data: action.payload,
+                error: null,
+                modal: { ...state.modal, error: false },
+                carga: {
+                    ...state.carga,
+                    clasesAsistidas: Boolean(action.payload?.inscripcion),
+                },
             }; 
             
         case "SET_CARGA_ERROR":
@@ -147,20 +153,23 @@ export const InfoEscuelaReducer = (
         case "SET_HORARIO_ESCUELA":
             return {
                 ...state,
-                horario: action.payload
+                horario: action.payload,
+                errorHorario: null,
             };
 
         case "REINTENTAR_HORARIO":
             return {
                 ...state,
                 errorHorario: null,
+                carga: { ...state.carga, horario: true },
                 refrescoHorario: state.refrescoHorario + 1
             };
 
         case "SET_CLASES_ASISTIDAS":
             return {
                 ...state,
-                clasesAsistidas: action.payload
+                clasesAsistidas: action.payload,
+                errorClasesAsistidas: null,
             };
 
         case "SET_ERROR_CLASES_ASISTIDAS":

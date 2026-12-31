@@ -1,4 +1,4 @@
-import { SpinnerTarjeta } from "../../Metricas/SipinnerMetricas/SpinnerTajetas";
+import { ComponenteCargando } from "../../generales/Cargando/Cargando";
 import { Paginacion } from "../../generales/Paginacion/Paginacion";
 import { CompoError } from "../../generales/Error/Error";
 import { Boton } from "../../generales/Boton/Boton";
@@ -103,7 +103,7 @@ export const ListadoUsuario = ({
             <h2 className="listado_usuarios_titulo">{titulo}</h2>
 
             {carga ? (
-                <SpinnerTarjeta />
+                <ComponenteCargando local />
             ) : error ? (
                 <CompoError mensaje={error} />
             ) : filas.length === 0 ? (

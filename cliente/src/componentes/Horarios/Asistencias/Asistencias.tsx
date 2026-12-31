@@ -1,158 +1,47 @@
 import "./asistencia.css";
-import { ChevronDown, ChevronUp, Loader2, UserPlus } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { SpinnerTarjeta } from "../../Metricas/SipinnerMetricas/SpinnerTajetas";
-import { useState, useMemo } from "react";
+import { ComponenteCargando } from "../../generales/Cargando/Cargando";
+import { CompoError } from "../../generales/Error/Error";
+import { SinClasesEnCurso } from "../../generales/SinClasesEnCurso/SinClasesEnCurso";
+import { useEstadoAsistencias } from "../../../hooks/SeccionAlumnos/useEstadoAsistencias";
+import { esMensajeSinClaseActual } from "./asistencias.funciones";
 import type { HorarioConAlumnos } from "../../../servicio/asistencia.fetch";
-import type { ResultAsistencia } from "../../../servicio/metrica.fetch";
-
-type EstadoAsistencia = "presente" | "Tardanza" | "Ausente";
-
-/** Clase en curso con sus alumnos */
-interface ClaseConAsistencia {
-  id_clase: number;
-  nombre_clase: string;
-  horario: string;
-  nombre_profesor: string;
-  sala: string;
-  alumnos: ResultAsistencia[];
-}
+import type {
+  ResultClase,
+  ResultClaseConAsistencia,
+} from "../../../servicio/metrica.fetch";
 
 interface AsistenciaProps {
   /** Array de clases en curso, cada una con sus alumnos */
-  asistencia: ClaseConAsistencia[];
+  asistencia: ResultClaseConAsistencia[];
   /** Clases en curso (para marcar badge en horarios del día) */
-  clases: DatosClase[] | null;
-  estadoClase: "EN CURSO" | "SIN CURSO";
-  cargaClases: boolean;
+  clases: ResultClase[] | null;
+  cargaAsistencia: boolean;
+  errorAsistencia: string | null;
   horariosDelDia: HorarioConAlumnos[];
   cargaHorarios: boolean;
   errorHorarios: string | null;
 }
 
-/** Información de una clase en curso (solo para badge en horarios) */
-interface DatosClase {
-  nombre_clase: string;
-  horario: string;
-  nombre_profesor: string;
-  id_clase?: number;
-  sala?: string;
-}
-
-const variantesAvatar = ["", "variante_1", "variante_2"];
-
-/** Devuelve las iniciales a partir de un nombre completo ("Nombre Apellido"). */
-const obtenerIniciales = (nombreCompleto: string) => {
-  const partes = nombreCompleto.trim().split(" ");
-  if (partes.length >= 2) {
-    return `${partes[0].charAt(0)}${partes[partes.length - 1].charAt(0)}`.toUpperCase();
-  }
-  return partes[0]?.charAt(0).toUpperCase() ?? "?";
-};
-
-/**
- * Convierte un alumno del backend (nombre_completo) al formato simple
- * usado por el componente en horarios del día. El estado siempre es "presente"
- * porque el backend ya filtra por `estado = 'presente'`.
- */
-const alumnoBackendASimple = (
-  nombreCompleto: string,
-) => {
-  const partes = nombreCompleto.trim().split(" ");
-  const apellido = partes.length >= 2 ? partes[partes.length - 1] : "";
-  const nombre = partes.length >= 2 ? partes.slice(0, -1).join(" ") : partes[0];
-  return { nombre, apellido };
-};
-
-const EstadoBadge = ({
-  estado = "presente",
-}: {
-  estado?: EstadoAsistencia;
-}) => {
-  if (estado === "presente") {
-    return (
-      <div className="asistencia_estado presente">
-        <div className="asistencia_ecualizador">
-          <span />
-          <span />
-          <span />
-        </div>
-        presente
-      </div>
-    );
-  }
-
-  if (estado === "Tardanza") {
-    return (
-      <div className="asistencia_estado tardanza">
-        <div className="asistencia_punto" />
-        Tardanza
-      </div>
-    );
-  }
-
-  return (
-    <div className="asistencia_estado ausente">
-      <div className="asistencia_punto" />
-      Ausente
-    </div>
-  );
-};
-
 export const Asistencia = ({
   asistencia,
   clases,
-  estadoClase,
-  cargaClases,
+  cargaAsistencia,
+  errorAsistencia,
   horariosDelDia,
   cargaHorarios,
   errorHorarios,
 }: AsistenciaProps) => {
-  // Acordeón de clases en curso (izquierda)
-  const [clasesExpandidas, setClasesExpandidas] = useState<Set<number>>(
-    new Set(),
-  );
-
-  // Acordeón de horarios del día (derecha)
-  const [horariosExpandidos, setHorariosExpandidos] = useState<Set<number>>(
-    new Set(),
-  );
-
-  /** Alterna el estado expandido de una clase en curso */
-  const toggleClase = (id: number) => {
-    setClasesExpandidas((prev) => {
-      const siguiente = new Set(prev);
-      if (siguiente.has(id)) {
-        siguiente.delete(id);
-      } else {
-        siguiente.add(id);
-      }
-      return siguiente;
-    });
-  };
-
-  /** Alterna el estado expandido de un horario */
-  const toggleHorario = (id: number) => {
-    setHorariosExpandidos((prev) => {
-      const siguiente = new Set(prev);
-      if (siguiente.has(id)) {
-        siguiente.delete(id);
-      } else {
-        siguiente.add(id);
-      }
-      return siguiente;
-    });
-  };
-
-  // IDs de las clases en curso para marcar en el acordeón de horarios
-  const idsClasesEnCurso = new Set(
-    (clases ?? []).map((c) => c.id_clase).filter((id): id is number => id != null),
-  );
-
-  // Total de alumnos presentes en todas las clases en curso
-  const totalPresentes = useMemo(
-    () => asistencia.reduce((sum, c) => sum + c.alumnos.length, 0),
-    [asistencia],
-  );
+  const {
+    clasesVista,
+    horariosVista,
+    totalPresentes,
+    etiquetaClases,
+    estadoClase,
+    toggleClase,
+    toggleHorario,
+  } = useEstadoAsistencias({ asistencia, clases, horariosDelDia });
 
   return (
     <section className="asistencia_contenedor" role="list" aria-label="Lista de asistencia de la clase">
@@ -161,14 +50,10 @@ export const Asistencia = ({
         <div className="info_clases_datos">
           <div className="info_clases_item">
             <span className="info_clases_label">Clases en curso</span>
-            {cargaClases ? (
+            {cargaAsistencia ? (
               <SpinnerTarjeta aria-label="Cargando clases" />
             ) : (
-              <h2>
-                {asistencia.length > 0
-                  ? `${asistencia.length} clase${asistencia.length > 1 ? 's' : ''}`
-                  : "Sin clase"}
-              </h2>
+              <h2>{etiquetaClases}</h2>
             )}
           </div>
 
@@ -176,7 +61,7 @@ export const Asistencia = ({
 
           <div className="info_clases_item">
             <span className="info_clases_label">Alumnos presentes</span>
-            {cargaClases ? (
+            {cargaAsistencia ? (
               <SpinnerTarjeta aria-label="Cargando alumnos" />
             ) : (
               <p>{totalPresentes}</p>
@@ -208,7 +93,7 @@ export const Asistencia = ({
               <h3>Clases en curso</h3>
               <p>Alumnos por clase</p>
             </div>
-            {!cargaClases && totalPresentes > 0 && (
+            {!cargaAsistencia && totalPresentes > 0 && (
               <div className="asistencia_contador_badge">
                 <span className="punto_activo" aria-hidden="true"></span>
                 <strong>{totalPresentes}</strong> presentes
@@ -216,85 +101,68 @@ export const Asistencia = ({
             )}
           </header>
 
-          {cargaClases ? (
-            <div className="horarios_cargando" role="status">
-              <Loader2 size={20} className="horarios_cargando_icono" />
-              <p>Cargando clases...</p>
-            </div>
+          {cargaAsistencia ? (
+            <ComponenteCargando local />
+          ) : esMensajeSinClaseActual(errorAsistencia) ? (
+            <SinClasesEnCurso />
+          ) : errorAsistencia ? (
+            <CompoError mensaje={errorAsistencia} />
           ) : asistencia.length === 0 ? (
-            <div className="asistencia_vacio" role="status" aria-live="polite">
-              <div className="asistencia_vacio_icono" aria-hidden="true">
-                <UserPlus size={44} />
-              </div>
-              <h3>Sin clases en curso</h3>
-              <p>
-                No hay clases activas en este momento. Revisá los horarios del día.
-              </p>
-            </div>
+            <SinClasesEnCurso />
           ) : (
             <div className="clases_acordeon" role="list" aria-label="Clases en curso">
-              {asistencia.map((clase) => {
-                const expandida = clasesExpandidas.has(clase.id_clase);
-                const horarioRelacionado = horariosDelDia.find(
-                  (horario) => horario.id_horario_clase === clase.id_clase,
-                );
-                const presentesClase = clase.alumnos.filter(
-                  (a) => (a.estado ?? "presente") === "presente",
-                ).length;
-
-                return (
+              {clasesVista.map((clase) => (
                   <div
-                    key={clase.id_clase}
-                    className={`clase_item en_curso ${expandida ? "expandido" : ""}`}
+                    key={clase.id}
+                    className={clase.claseCss}
                     role="listitem"
                   >
                     {/* Encabezado clickeable de la clase */}
                     <button
                       type="button"
                       className="clase_encabezado"
-                      onClick={() => toggleClase(clase.id_clase)}
-                      aria-expanded={expandida}
-                      aria-label={`${clase.horario} ${clase.nombre_clase}, profesor ${clase.nombre_profesor}${horarioRelacionado ? `, tipo ${horarioRelacionado.tipo_clase}, nivel ${horarioRelacionado.nivel}` : ""}, sala ${clase.sala}`}
+                      onClick={() => toggleClase(clase.id)}
+                      aria-expanded={clase.expandida}
+                      aria-label={clase.ariaLabel}
                     >
                       <div className="clase_encabezado_contenido">
                         <div className="clase_encabezado_fila_principal">
                           <span className="clase_horario">{clase.horario}</span>
-                          <span className="clase_nombre">{clase.nombre_clase}</span>
+                          <span className="clase_nombre">{clase.nombre}</span>
                         </div>
 
                         <div className="clase_encabezado_fila_detalles">
-                          {horarioRelacionado && (
+                          {clase.tipoClase !== null && clase.nivel !== null ? (
                             <>
                               <span className="clase_tipo">
-                                Tipo: {horarioRelacionado.tipo_clase}
+                                Tipo: {clase.tipoClase}
                               </span>
                               <span className="clase_profesor">
-                                {clase.nombre_profesor}
+                                {clase.profesor}
                               </span>
                               <span className="clase_nivel">
-                                Nivel: {horarioRelacionado.nivel}
+                                Nivel: {clase.nivel}
                               </span>
                             </>
-                          )}
-                          {!horarioRelacionado && (
+                          ) : (
                             <span className="clase_profesor">
-                              {clase.nombre_profesor}
+                              {clase.profesor}
                             </span>
                           )}
                           <span className="clase_sala" title={clase.sala}>
                             {clase.sala}
                           </span>
                           <span className="horario_badge_en_curso">En curso</span>
-                          {expandida && presentesClase > 0 && (
+                          {clase.expandida && clase.presentes > 0 && (
                             <span className="clase_presentes">
-                              {presentesClase} presente{presentesClase > 1 ? 's' : ''}
+                              {clase.presentesEtiqueta}
                             </span>
                           )}
                         </div>
                       </div>
 
                       <div className="clase_flecha" aria-hidden="true">
-                        {expandida ? (
+                        {clase.expandida ? (
                           <ChevronUp size={18} />
                         ) : (
                           <ChevronDown size={18} />
@@ -303,7 +171,7 @@ export const Asistencia = ({
                     </button>
 
                     {/* Panel expandido con alumnos de esta clase */}
-                    {expandida && (
+                    {clase.expandida && (
                       <div className="clase_alumnos">
                         {clase.alumnos.length === 0 ? (
                           <div className="horario_vacio" role="status">
@@ -311,20 +179,18 @@ export const Asistencia = ({
                           </div>
                         ) : (
                           <div className="asistencia_lista">
-                            {clase.alumnos.map((alumno, index) => (
+                            {clase.alumnos.map((alumno) => (
                               <article
                                 className="asistencia_item"
                                 role="listitem"
-                                key={`${alumno.nombre}-${alumno.apellido}-${index}`}
-                                aria-label={`${alumno.nombre} ${alumno.apellido}`}
-                              >
-                                <div
-                                  className={`asistencia_icono ${
-                                    variantesAvatar[index % variantesAvatar.length]
-                                  }`}
+                                key={alumno.key}
+                                aria-label={alumno.ariaLabel}
+                                >
+                                  <div
+                                  className={`asistencia_icono ${alumno.varianteAvatar}`}
                                   aria-hidden="true"
                                 >
-                                  {obtenerIniciales(`${alumno.nombre} ${alumno.apellido}`)}
+                                  {alumno.iniciales}
                                 </div>
 
                                 <div className="asistencia_nombre">
@@ -333,7 +199,18 @@ export const Asistencia = ({
                                 </div>
 
                                 <div className="asistencia_estado_wrapper">
-                                  <EstadoBadge estado={alumno.estado} />
+                                  <div className={`asistencia_estado ${alumno.badge.clase}`}>
+                                    {alumno.badge.mostrarEcualizador ? (
+                                      <div className="asistencia_ecualizador">
+                                        <span />
+                                        <span />
+                                        <span />
+                                      </div>
+                                    ) : (
+                                      <div className="asistencia_punto" />
+                                    )}
+                                    {alumno.badge.etiqueta}
+                                  </div>
                                 </div>
                               </article>
                             ))}
@@ -342,8 +219,7 @@ export const Asistencia = ({
                       </div>
                     )}
                   </div>
-                );
-              })}
+              ))}
             </div>
           )}
         </div>
@@ -357,10 +233,7 @@ export const Asistencia = ({
 
           <div className="horarios_acordeon" role="list" aria-label="Horarios del día">
             {cargaHorarios ? (
-              <div className="horarios_cargando" role="status">
-                <Loader2 size={20} className="horarios_cargando_icono" />
-                <p>Cargando horarios...</p>
-              </div>
+              <ComponenteCargando local />
             ) : errorHorarios ? (
               <div className="horarios_error" role="status">
                 <p>{errorHorarios}</p>
@@ -371,54 +244,47 @@ export const Asistencia = ({
                 <p>No hay alumnos registrados en clases para hoy.</p>
               </div>
             ) : (
-              horariosDelDia.map((horario) => {
-                const expandido = horariosExpandidos.has(horario.id_horario_clase);
-                const enCurso = idsClasesEnCurso.has(horario.id_horario_clase);
-                const alumnos = horario.alumnos;
-
-                return (
+              horariosVista.map((horario) => (
                   <div
-                    key={horario.id_horario_clase}
-                    className={`horario_item ${enCurso ? "en_curso" : ""} ${expandido ? "expandido" : ""}`}
+                    key={horario.id}
+                    className={horario.claseCss}
                     role="listitem"
                   >
                     {/* Encabezado clickeable del horario */}
                     <button
                       type="button"
                       className="horario_encabezado"
-                      onClick={() => toggleHorario(horario.id_horario_clase)}
-                      aria-expanded={expandido}
-                      aria-label={`${horario.hora_inicio} a ${horario.hora_fin}, ${horario.tipo_clase}, profesor ${horario.profesor}, nivel ${horario.nivel}, sala ${horario.sala ?? "Sin sala"}`}
+                      onClick={() => toggleHorario(horario.id)}
+                      aria-expanded={horario.expandido}
+                      aria-label={horario.ariaLabel}
                     >
                       <div className="horario_encabezado_contenido">
                         <div className="horario_encabezado_fila_principal">
                           <span className="horario_hora">
-                            {horario.hora_inicio} — {horario.hora_fin}
+                            {horario.hora}
                           </span>
-                          <span className="horario_tipo">{horario.tipo_clase}</span>
+                          <span className="horario_tipo">{horario.tipoClase}</span>
                         </div>
 
                         <div className="horario_encabezado_fila_detalles">
                           <span className="horario_profesor">
                             {horario.profesor}
                           </span>
-                          <span className="horario_nivel">
-                            Nivel: {horario.nivel}
-                          </span>
+                          <span className="horario_nivel">Nivel: {horario.nivel}</span>
                           <span
                             className="horario_sala"
-                            title={horario.sala ?? "Sin sala"}
+                            title={horario.sala}
                           >
-                            {horario.sala ?? "Sin sala"}
+                            {horario.sala}
                           </span>
-                          {enCurso && (
+                          {horario.enCurso && (
                             <span className="horario_badge_en_curso">En curso</span>
                           )}
                         </div>
                       </div>
 
                       <div className="horario_flecha" aria-hidden="true">
-                        {expandido ? (
+                        {horario.expandido ? (
                           <ChevronUp size={18} />
                         ) : (
                           <ChevronDown size={18} />
@@ -427,50 +293,55 @@ export const Asistencia = ({
                     </button>
 
                     {/* Panel expandido con alumnos */}
-                    {expandido && (
+                    {horario.expandido && (
                       <div className="horario_alumnos">
-                        {alumnos.length === 0 ? (
+                        {horario.alumnos.length === 0 ? (
                           <div className="horario_vacio" role="status">
                             <p>Sin alumnos registrados en este horario.</p>
                           </div>
                         ) : (
                           <div className="asistencia_lista">
-                            {alumnos.map((alumno, index) => {
-                              const dataAlumno = alumnoBackendASimple(alumno.nombre_completo);
-                              return (
+                            {horario.alumnos.map((alumno) => (
                                 <article
                                   className="asistencia_item"
                                   role="listitem"
-                                  key={alumno.dni_alumno}
-                                  aria-label={alumno.nombre_completo}
+                                  key={alumno.key}
+                                  aria-label={alumno.ariaLabel}
                                 >
                                   <div
-                                    className={`asistencia_icono ${
-                                      variantesAvatar[index % variantesAvatar.length]
-                                    }`}
+                                    className={`asistencia_icono ${alumno.varianteAvatar}`}
                                     aria-hidden="true"
                                   >
-                                    {obtenerIniciales(alumno.nombre_completo)}
+                                    {alumno.iniciales}
                                   </div>
 
                                   <div className="asistencia_nombre">
-                                    <p>{dataAlumno.nombre}</p>
-                                    <span>{dataAlumno.apellido}</span>
+                                    <p>{alumno.nombre}</p>
+                                    <span>{alumno.apellido}</span>
                                   </div>
 
                                   <div className="asistencia_estado_wrapper">
-                                    <EstadoBadge estado="presente" />
+                                    <div className={`asistencia_estado ${alumno.badge.clase}`}>
+                                      {alumno.badge.mostrarEcualizador ? (
+                                        <div className="asistencia_ecualizador">
+                                          <span />
+                                          <span />
+                                          <span />
+                                        </div>
+                                      ) : (
+                                        <div className="asistencia_punto" />
+                                      )}
+                                      {alumno.badge.etiqueta}
+                                    </div>
                                   </div>
                                 </article>
-                              );
-                            })}
+                              ))}
                           </div>
                         )}
                       </div>
                     )}
                   </div>
-                );
-              })
+              ))
             )}
           </div>
         </div>

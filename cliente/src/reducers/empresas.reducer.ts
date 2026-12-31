@@ -138,7 +138,7 @@ export const initialEmpresas = (): EmpresasTipado => ({
     actualizar: 0,
 
     carga: {
-        listado: false,
+        listado: true,
         formulario: false,
         anuncios: false,
         eliminar: false,
@@ -485,6 +485,10 @@ export const EmpresasReducers = (
                 empresaSeleccionada: action.payload,
                 modal: {
                     ...state.modal,
+                    anuncios: true,
+                },
+                carga: {
+                    ...state.carga,
                     anuncios: true,
                 },
                 error: {

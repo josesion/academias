@@ -4,7 +4,7 @@ import { apiFetch ,type ApiResponse  } from "../utils/apiFetch";
 import { type EscuelaData } from "../componentes/SeccionAlumnos/InfoEscuela/InfoEscuela";
 import { type InscripcionActualData } from "../componentes/SeccionAlumnos/EstadoAlumno/EstadoPlan";
 import { type  PlanEscuelaData } from "../componentes/SeccionAlumnos/TarjetasPlanes/TarjetasPlanes";
-import { type HorarioClaseData } from "../componentes/SeccionAlumnos/Horarios/Horarios";
+import { type HorarioClaseData } from "../tipadosTs/horario";
 
 
 export interface EscuelaAlumnoRow {

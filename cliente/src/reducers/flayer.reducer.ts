@@ -36,7 +36,7 @@ export const initialFlayers = (): FlayersTipado => ({
     },
     carga: {
         postImagen: false,
-        galeria   : false,
+        galeria   : true,
         borrar    : false,
     },
     modalConfirmacion: false,
@@ -89,7 +89,8 @@ export const flayerReducer = (state: ReturnType<typeof initialFlayers>, action: 
         case "SET_CARRUCEL_AMB" : 
             return{
                 ...state,
-                carrucelAbm : action.payload
+                carrucelAbm : action.payload,
+                errorGenericos: { ...state.errorGenericos, galeria: null },
             }    
             
         case 'SET_DETALLE_ERRORES':

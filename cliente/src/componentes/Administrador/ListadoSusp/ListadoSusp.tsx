@@ -1,4 +1,5 @@
-import { SpinnerTarjeta } from "../../Metricas/SipinnerMetricas/SpinnerTajetas";
+import { ComponenteCargando } from "../../generales/Cargando/Cargando";
+import { CompoError } from "../../generales/Error/Error";
 import { Boton } from "../../generales/Boton/Boton";
 import { type SuscripcionEscuelaDto } from "../../../servicio/suspcripciones.fetch";
 import { claseEstadoSuscripcion } from "./listadoSusp.funciones";
@@ -61,12 +62,14 @@ export const SuscripcionItem = ({
 interface ListadoSuscripcionesProps {
   suscripciones: SuscripcionEscuelaDto[];
   carga: boolean;
+  error?: string | null;
   onEstado: (suscripcion: SuscripcionEscuelaDto) => void;
 }
 
 export const ListadoSuscripciones = ({
   suscripciones,
   carga,
+  error,
   onEstado,
 }: ListadoSuscripcionesProps) => {
   return (
@@ -74,7 +77,9 @@ export const ListadoSuscripciones = ({
       <h2 className="listado_suscripciones_titulo">Suscripciones</h2>
 
       {carga ? (
-        <SpinnerTarjeta />
+        <ComponenteCargando local />
+      ) : error ? (
+        <CompoError mensaje={error} />
       ) : suscripciones.length === 0 ? (
         <p className="listado_suscripciones_vacio">
           No hay suscripciones para mostrar.

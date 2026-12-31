@@ -48,11 +48,11 @@ export const initialStateMetricas = ( ) :MetricaUsuario =>({
 
     carga : {
         tarjeta : false,
-        clases   : false,
-        asistencia : false,
+        clases   : true,
+        asistencia : true,
         historial : false, 
         vencimiento : false,
-        horariosDelDia : false,    
+        horariosDelDia : true,
     },
 
     error : {
@@ -164,7 +164,11 @@ export const metricasReducer = (state: ReturnType<typeof initialStateMetricas>, 
             };
 
       case  "SET_CLASE" :
-        return {...state, clases : action.payload };
+        return {
+            ...state,
+            clases : action.payload,
+            error: { ...state.error, clases: null },
+        };
 //------------------------------------- PARA ASISTENCIA
       case "SET_ERROR_ASISTENCIA" :
           return{ ...state,
@@ -200,7 +204,11 @@ export const metricasReducer = (state: ReturnType<typeof initialStateMetricas>, 
             };
 
       case  "SET_ASISTENCIA" :
-        return {...state, asistencias : action.payload };
+        return {
+            ...state,
+            asistencias : action.payload,
+            error: { ...state.error, asistencia: null },
+        };
 
 //------------------------------------- PARA HISTORIAL
       case "SET_ERROR_HISTORIAL" :
@@ -281,7 +289,11 @@ export const metricasReducer = (state: ReturnType<typeof initialStateMetricas>, 
         };
 
     case "SET_HORARIOS_DIA":
-        return { ...state, horariosDelDia: action.payload };
+        return {
+            ...state,
+            horariosDelDia: action.payload,
+            error: { ...state.error, horariosDelDia: null },
+        };
 
         default:
                 return state;       

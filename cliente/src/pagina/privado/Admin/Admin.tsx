@@ -180,11 +180,6 @@ export const DashboardAdministrador = () => {
         </p>
       )}
 
-      {state.error.listado && (
-        <p className="admin_error" role="alert">
-          {state.error.listado}
-        </p>
-      )}
 
       {/* ==============================================================
           LOS DOS PANELES — suscripciones (izq.) y bitácora (der.)
@@ -203,7 +198,8 @@ export const DashboardAdministrador = () => {
           <div className="admin_listado">
             <ListadoSuscripciones
               suscripciones={state.listadoSuspcripcop ?? []}
-              carga={state.carga.listado}
+              carga={state.carga.listado || !state.cargasIniciales.listado}
+              error={state.error.listado}
               onEstado={abrirFormularioAnular}
             />
           </div>
@@ -280,7 +276,7 @@ export const DashboardAdministrador = () => {
 
             <ListadoLogs
               eventos={state.listadoLogs ?? []}
-              carga={state.carga.logs}
+              carga={state.carga.logs || !state.cargasIniciales.logs}
               error={state.error.logs}
               onMarcar={marcarLog}
             />

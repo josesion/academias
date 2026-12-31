@@ -1,28 +1,10 @@
-import React, { useState, useMemo } from "react";
+import React from "react";
 import { Clock, User, BookOpen, MapPin, X } from "lucide-react";
 import { useModalAccesible } from "../../../hooks/useModalAccesible";
-import { SpinnerTarjeta } from "../../Metricas/SipinnerMetricas/SpinnerTajetas";
+import { useGrillaHorarios } from "../../../hooks/SeccionAlumnos/useGrillaHorarios";
+import type { HorarioClaseData } from "../../../tipadosTs/horario";
+import { ComponenteCargando } from "../../generales/Cargando/Cargando";
 import "./grillaHorarios.css";
-
-export interface HorarioClaseData {
-  id: number;
-  dia_semana:
-    | "lunes"
-    | "martes"
-    | "miercoles"
-    | "jueves"
-    | "viernes"
-    | "sabado"
-    | "domingo";
-  hora_inicio: string;
-  hora_fin: string;
-  tipo_clase: string;
-  nivel: string;
-  nombre_profesor: string;
-  sala?: string;
-  sala_nombre?: string;
-  estado: string;
-}
 
 interface GrillaHorariosProps {
   horarios: HorarioClaseData[];
@@ -39,38 +21,6 @@ interface GrillaHorariosProps {
   onReintentar?: () => void;
 }
 
-const DIAS_ORDEN = [
-  "lunes",
-  "martes",
-  "miercoles",
-  "jueves",
-  "viernes",
-  "sabado",
-  "domingo",
-] as const;
-const DIAS_LABELS: Record<string, string> = {
-  lunes: "Lunes",
-  martes: "Martes",
-  miercoles: "Miércoles",
-  jueves: "Jueves",
-  viernes: "Viernes",
-  sabado: "Sábado",
-  domingo: "Domingo",
-};
-const DIAS_LABELS_CORTO: Record<string, string> = {
-  lunes: "Lun",
-  martes: "Mar",
-  miercoles: "Mié",
-  jueves: "Jue",
-  viernes: "Vie",
-  sabado: "Sáb",
-  domingo: "Dom",
-};
-
-/** Devuelve el nombre de sala con compatibilidad para ambos contratos de horarios. */
-const obtenerNombreSala = (horario: HorarioClaseData): string =>
-  horario.sala || horario.sala_nombre || "Sin sala";
-
 export const GrillaHorarios: React.FC<GrillaHorariosProps> = ({
   horarios,
   onCerrar,
@@ -79,44 +29,19 @@ export const GrillaHorarios: React.FC<GrillaHorariosProps> = ({
   error = null,
   onReintentar,
 }) => {
-  const [salaSeleccionada, setSalaSeleccionada] = useState<string>("");
-
-  /** Salas únicas extraídas de los horarios, ordenadas alfabéticamente */
-  const salasUnicas = useMemo(() => {
-    const salas = new Set<string>();
-    horarios.forEach((h) => {
-      salas.add(obtenerNombreSala(h));
-    });
-    return Array.from(salas).sort();
-  }, [horarios]);
-
-  /** Horarios filtrados por la sala seleccionada */
-  const horariosFiltrados = useMemo(() => {
-    if (!salaSeleccionada) return horarios;
-    return horarios.filter((h) => obtenerNombreSala(h) === salaSeleccionada);
-  }, [horarios, salaSeleccionada]);
-
-  const horariosPorDia = useMemo(() => {
-    return DIAS_ORDEN.reduce(
-      (acc, dia) => {
-        acc[dia] = horariosFiltrados
-          .filter((h) => h.dia_semana === dia)
-          .sort((a, b) => a.hora_inicio.localeCompare(b.hora_inicio));
-        return acc;
-      },
-      {} as Record<string, HorarioClaseData[]>,
-    );
-  }, [horariosFiltrados]);
+  const {
+    salaSeleccionada,
+    salasUnicas,
+    horariosFiltrados,
+    diasHorarios,
+    mensajeVacio,
+    cambiarSala,
+  } = useGrillaHorarios(horarios);
 
   const { refDialog } = useModalAccesible({
     abierto,
     onCerrar,
   });
-
-  /** Cuando se abre el modal, resetear el filtro para mostrar todas las salas */
-  const handleAbrir = () => {
-    setSalaSeleccionada("");
-  };
 
   return (
     <>
@@ -145,7 +70,7 @@ export const GrillaHorarios: React.FC<GrillaHorariosProps> = ({
                       id="selector-sala"
                       className="selector-sala"
                       value={salaSeleccionada}
-                      onChange={(e) => setSalaSeleccionada(e.target.value)}
+                      onChange={cambiarSala}
                     >
                       <option value="">Todas las salas</option>
                       {salasUnicas.map((sala) => (
@@ -168,7 +93,7 @@ export const GrillaHorarios: React.FC<GrillaHorariosProps> = ({
 
             <div className="modal-grilla-body">
               {carga ? (
-                <SpinnerTarjeta texto="Cargando horarios…" />
+                <ComponenteCargando local />
               ) : error ? (
                 <div className="modal-grilla-error" role="alert">
                   <p>{error}</p>
@@ -184,9 +109,7 @@ export const GrillaHorarios: React.FC<GrillaHorariosProps> = ({
                 </div>
               ) : horariosFiltrados.length === 0 ? (
                 <p className="sin-horarios" role="status" aria-live="polite">
-                  {salaSeleccionada
-                    ? `No hay horarios para la sala "${salaSeleccionada}".`
-                    : "No hay horarios cargados para esta escuela."}
+                  {mensajeVacio}
                 </p>
               ) : (
                 <>
@@ -198,48 +121,44 @@ export const GrillaHorarios: React.FC<GrillaHorariosProps> = ({
                     role="list"
                     aria-label="Horarios semanales en vista calendario"
                   >
-                    {DIAS_ORDEN.map((dia) => {
-                      const clasesDelDia = horariosPorDia[dia];
-                      return (
+                    {diasHorarios.map((dia) => (
                         <div
-                          key={dia}
+                          key={dia.dia}
                           className="columna-dia"
                           role="listitem"
-                          aria-label={`Día ${DIAS_LABELS[dia]}`}
+                          aria-label={dia.ariaLabel}
                         >
                           <div className="columna-dia-header">
                             <span className="columna-dia-label-largo">
-                              {DIAS_LABELS[dia]}
+                              {dia.etiqueta}
                             </span>
                             <span className="columna-dia-label-corto">
-                              {DIAS_LABELS_CORTO[dia]}
+                              {dia.etiquetaCorta}
                             </span>
                           </div>
 
                           <div className="columna-dia-body">
-                            {clasesDelDia.length === 0 ? (
+                            {dia.clases.length === 0 ? (
                               <div className="columna-dia-vacio" role="status">
                                 Sin clases
                               </div>
                             ) : (
-                              clasesDelDia.map((clase) => (
+                              dia.clases.map((clase) => (
                                 <div
                                   key={clase.id}
                                   className="tarjeta-clase-calendario card-base"
                                   role="listitem"
-                                  aria-describedby={`detalle-clase-${clase.id}`}
+                                  aria-describedby={clase.detalleId}
                                 >
                                   <div className="clase-horario-badge">
                                     <Clock size={12} aria-hidden="true" />
-                                    <span>
-                                      {clase.hora_inicio}-{clase.hora_fin}
-                                    </span>
+                                    <span>{clase.horarioTexto}</span>
                                   </div>
                                   <h4 className="clase-tipo-calendario">
                                     {clase.tipo_clase}
                                   </h4>
                                   <div
-                                    id={`detalle-clase-${clase.id}`}
+                                    id={clase.detalleId}
                                     className="clase-detalles-meta-calendario"
                                   >
                                     <span className="meta-badge nivel">
@@ -250,9 +169,9 @@ export const GrillaHorarios: React.FC<GrillaHorariosProps> = ({
                                       <User size={11} aria-hidden="true" />
                                       {clase.nombre_profesor}
                                     </span>
-                                    <span className="meta-badge sala" title={obtenerNombreSala(clase)}>
+                                    <span className="meta-badge sala" title={clase.nombreSala}>
                                       <MapPin size={11} aria-hidden="true" />
-                                      {obtenerNombreSala(clase)}
+                                      {clase.nombreSala}
                                     </span>
                                   </div>
                                 </div>
@@ -260,8 +179,7 @@ export const GrillaHorarios: React.FC<GrillaHorariosProps> = ({
                             )}
                           </div>
                         </div>
-                      );
-                    })}
+                    ))}
                   </div>
 
                   {/* ==============================
@@ -272,36 +190,33 @@ export const GrillaHorarios: React.FC<GrillaHorariosProps> = ({
                     role="list"
                     aria-label="Horarios semanales en vista lista"
                   >
-                    {DIAS_ORDEN.map((dia) => {
-                      const clasesDelDia = horariosPorDia[dia];
-                      if (!clasesDelDia || clasesDelDia.length === 0) return null;
+                    {diasHorarios.map((dia) => {
+                      if (dia.clases.length === 0) return null;
 
                       return (
-                        <div key={dia} className="dia-seccion" role="listitem">
-                          <h3 className="dia-titulo">{DIAS_LABELS[dia]}</h3>
+                        <div key={dia.dia} className="dia-seccion" role="listitem">
+                          <h3 className="dia-titulo">{dia.etiqueta}</h3>
                           <div
                             className="clases-grid-dia"
                             role="list"
-                            aria-label={`Clases de ${DIAS_LABELS[dia]}`}
+                            aria-label={dia.clasesAriaLabel}
                           >
-                            {clasesDelDia.map((clase) => (
+                            {dia.clases.map((clase) => (
                               <div
                                 key={clase.id}
                                 className="tarjeta-clase-item card-base"
                                 role="listitem"
-                                aria-describedby={`detalle-clase-${clase.id}`}
+                                aria-describedby={clase.detalleId}
                               >
                                 <div className="clase-horario-badge">
                                   <Clock size={13} aria-hidden="true" />
-                                  <span>
-                                    {clase.hora_inicio} - {clase.hora_fin} hs
-                                  </span>
+                                  <span>{clase.horarioTextoLista}</span>
                                 </div>
 
                                 <h4 className="clase-tipo">{clase.tipo_clase}</h4>
 
                                 <div
-                                  id={`detalle-clase-${clase.id}`}
+                                  id={clase.detalleId}
                                   className="clase-detalles-meta"
                                 >
                                   <span className="meta-badge nivel">
@@ -312,9 +227,9 @@ export const GrillaHorarios: React.FC<GrillaHorariosProps> = ({
                                     <User size={12} aria-hidden="true" />
                                     Prof. {clase.nombre_profesor}
                                   </span>
-                                  <span className="meta-badge sala" title={obtenerNombreSala(clase)}>
+                                  <span className="meta-badge sala" title={clase.nombreSala}>
                                     <MapPin size={12} aria-hidden="true" />
-                                    {obtenerNombreSala(clase)}
+                                    {clase.nombreSala}
                                   </span>
                                 </div>
                               </div>
