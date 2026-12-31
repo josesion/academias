@@ -261,7 +261,16 @@ const fechaAsistencia = async( data : ClasesActualInputs)
         dia: diaHoy,
         rubro_escuela: data.rubro_escuela,
     });
-    const clase_en_curso  = await asistenciaData.claseEnCurso(verificacionFechas_en_curso);
+    const verificaionFechas_proxima_clase : ClasesProximaInputs = ClaseProximaSchema.parse({
+        id_escuela: data.id_escuela,
+        estado: data.estado,
+        dia: diaHoy,
+        rubro_escuela: data.rubro_escuela,
+    });
+    const [clase_en_curso, proxima_Clase] = await Promise.all([
+        asistenciaData.claseEnCurso(verificacionFechas_en_curso),
+        asistenciaData.proximaClase(verificaionFechas_proxima_clase),
+    ]);
   
     let clase_actual : ResultadoClaseEnCruso[] | ResultErrorAsistencia = { error : null , message : null , code : null};
     let clase_proxima : ResultadoClaseProxima[] | ResultErrorAsistencia = { error : null , message : null , code : null};
@@ -276,14 +285,6 @@ const fechaAsistencia = async( data : ClasesActualInputs)
         clase_actual = clase_en_curso.data;
     }
    
-  const verificaionFechas_proxima_clase : ClasesProximaInputs = ClaseProximaSchema.parse({
-      id_escuela: data.id_escuela,
-      estado: data.estado,
-      dia: diaHoy,
-      rubro_escuela: data.rubro_escuela,
-  });
-  const proxima_Clase = await asistenciaData.proximaClase(verificaionFechas_proxima_clase); 
-
   if (proxima_Clase.error || !proxima_Clase.data || proxima_Clase.data.length === 0) {
       clase_proxima = {
           error : true,

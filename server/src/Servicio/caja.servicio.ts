@@ -98,11 +98,12 @@ const detalleCaja = async ( data : DetalleCajaInputs)
 
     let saldoExiste : boolean = true;
     
-    const verificacionCat = await verificarCategoria( verificarDetalle.id_categoria );
-
     // Spec 050: el formulario genérico de ingreso/egreso no puede usar
     // categorías internas del sistema (transferencias, retención, inscripción...).
-    const categoriaSistema = await dataCaja.categoriaSistemaCaja(verificarDetalle.id_categoria);
+    const [verificacionCat, categoriaSistema] = await Promise.all([
+        verificarCategoria( verificarDetalle.id_categoria ),
+        dataCaja.categoriaSistemaCaja(verificarDetalle.id_categoria),
+    ]);
     if ( categoriaSistema.error && categoriaSistema.data
          && Number(categoriaSistema.data.categoria_sistema) === 1 ) {
         return {

@@ -4,12 +4,16 @@ import { registrarConsultaLenta } from "../Servicio/telemetria.servicio";
 
 type MetodoConsulta = (this: unknown, ...args: unknown[]) => Promise<unknown>;
 
-interface ConexionInstrumentable {
+interface ConsultasInstrumentables {
     query: MetodoConsulta;
     execute: MetodoConsulta;
 }
 
-interface PoolInstrumentable extends ConexionInstrumentable {
+interface ConexionInstrumentable extends ConsultasInstrumentables {
+    release: (...args: unknown[]) => unknown;
+}
+
+interface PoolInstrumentable extends ConsultasInstrumentables {
     getConnection: (...args: unknown[]) => Promise<ConexionInstrumentable>;
 }
 
@@ -20,9 +24,9 @@ export interface EstadisticasPoolMysql {
     conexionesEnCola: number | null;
 }
 
-// WeakSet evita envolver dos veces el mismo pool o conexión si se inicializa más de una vez.
+// WeakSet/WeakMap evitan envolver dos veces el mismo pool o conexión.
 const poolsInstrumentados = new WeakSet<object>();
-const conexionesInstrumentadas = new WeakSet<object>();
+const conexionesInstrumentadas = new WeakMap<object, () => void>();
 
 /** Informa los datos del pool como no disponibles cuando el driver no los expone de forma pública. */
 export const obtenerEstadisticasPool = (): EstadisticasPoolMysql => ({
@@ -66,10 +70,21 @@ const medirConsulta = async (
 const instrumentarConexion = (
     conexion: ConexionInstrumentable,
     ahora: () => number,
+    incrementarPrestadas: () => void,
+    decrementarPrestadas: () => void,
 ): void => {
-    if (conexionesInstrumentadas.has(conexion)) {
+    const marcarPrestada = conexionesInstrumentadas.get(conexion);
+    if (marcarPrestada) {
+        marcarPrestada();
         return;
     }
+
+    let prestada = false;
+    const marcarComoPrestada = (): void => {
+        if (prestada) return;
+        prestada = true;
+        incrementarPrestadas();
+    };
 
     for (const metodo of ["query", "execute"] as const) {
         const original = conexion[metodo];
@@ -78,7 +93,20 @@ const instrumentarConexion = (
         };
     }
 
-    conexionesInstrumentadas.add(conexion);
+    const releaseOriginal = conexion.release;
+    conexion.release = function (...argumentos: unknown[]): unknown {
+        try {
+            return releaseOriginal.apply(conexion, argumentos);
+        } finally {
+            if (prestada) {
+                prestada = false;
+                decrementarPrestadas();
+            }
+        }
+    };
+
+    conexionesInstrumentadas.set(conexion, marcarComoPrestada);
+    marcarComoPrestada();
 };
 
 /** Instrumenta las consultas directas del pool y sus conexiones adquiridas. */
@@ -87,6 +115,7 @@ export const instrumentarPool = (
     ahora: () => number = () => performance.now(),
 ): void => {
     const pool = poolSinTipar as unknown as PoolInstrumentable;
+    let conexionesPrestadasAprox = 0;
 
     if (poolsInstrumentados.has(pool)) {
         return;
@@ -101,9 +130,24 @@ export const instrumentarPool = (
 
     const obtenerConexionOriginal = pool.getConnection;
     pool.getConnection = async function (...argumentos: unknown[]): Promise<ConexionInstrumentable> {
-        const conexion = await obtenerConexionOriginal.apply(pool, argumentos);
-        instrumentarConexion(conexion, ahora);
-        return conexion;
+        const inicioEspera = ahora();
+        try {
+            const conexion = await obtenerConexionOriginal.apply(pool, argumentos);
+            instrumentarConexion(
+                conexion,
+                ahora,
+                () => { conexionesPrestadasAprox++; },
+                () => { conexionesPrestadasAprox = Math.max(0, conexionesPrestadasAprox - 1); },
+            );
+            return conexion;
+        } finally {
+            const esperaMs = ahora() - inicioEspera;
+            if (esperaMs > 200) {
+                console.warn(
+                    `[MYSQL_POOL_ESPERA] getConnection tardó ${esperaMs.toFixed(1)} ms | conexiones prestadas aprox: ${conexionesPrestadasAprox}`,
+                );
+            }
+        }
     };
 
     poolsInstrumentados.add(pool);

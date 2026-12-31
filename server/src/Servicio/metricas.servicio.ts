@@ -39,30 +39,31 @@ const metricasInscripcion = async ( data : MetricaInputs ) : Promise<TipadoData<
     // 1. Consultamos TODAS las fuentes en paralelo o secuencial sin cortar antes de tiempo
     const resultIdCaja = await dataCaja.idCajaAbierta( validarInfo );
 
+    const consultaMetricasCaja = validarInfo.tipo != "basico"
+        && resultIdCaja.code !== 'ID_CAJA_NO_EXISTE'
+        && resultIdCaja.data?.id_caja
+        ? dataCaja.metricasPrincipal({
+            id_caja : resultIdCaja.data.id_caja,
+            id_escuela : validarInfo.id_escuela
+        })
+        : Promise.resolve(null);
+
+    const [resulMetricas, resultVencimientos, resulMetricasMesAnterior, resultVencimientosMesAnterior, metricaTotalCaja] = await Promise.all([
+        dataMetricas.metricasInsc( validarInfo.id_escuela ),
+        dataMetricas.metricasVencimientos( validarInfo.id_escuela ),
+        dataMetricas.metricasInscMesAnterior( validarInfo.id_escuela ),
+        dataMetricas.metricasVencimientosMesAnterior( validarInfo.id_escuela ),
+        consultaMetricasCaja,
+    ]);
+
     let totalCajaValor;
 
     if ( validarInfo.tipo != "basico" ){
-
-        const metricaTotalCaja = resultIdCaja.code !== 'ID_CAJA_NO_EXISTE' && resultIdCaja.data?.id_caja 
-            ? await dataCaja.metricasPrincipal({
-                id_caja : resultIdCaja.data.id_caja,
-                id_escuela : validarInfo.id_escuela
-            })
-            : null;
-
         // 2. Manejamos los errores específicos si es necesario, o armamos un valor por defecto si la caja está cerrada
         totalCajaValor = (metricaTotalCaja && metricaTotalCaja.code === 'METRICAS_PANEL_LISTED' && Array.isArray(metricaTotalCaja.data))
             ? Number(metricaTotalCaja.data[0].balance_neto)
-            : 0; // Si no hay caja abierta, la caja arranca en 0 pero las demás métricas se muestran igual    
-
+            : 0; // Si no hay caja abierta, la caja arranca en 0 pero las demás métricas se muestran igual
     };
-
-    const resulMetricas = await dataMetricas.metricasInsc( validarInfo.id_escuela );
-    const resultVencimientos = await dataMetricas.metricasVencimientos( validarInfo.id_escuela );
-
-    // Consultas del mes anterior para calcular variación
-    const resulMetricasMesAnterior = await dataMetricas.metricasInscMesAnterior( validarInfo.id_escuela );
-    const resultVencimientosMesAnterior = await dataMetricas.metricasVencimientosMesAnterior( validarInfo.id_escuela );
 
     // Función auxiliar para calcular porcentaje de variación
     const calcularPorcentaje = (actual: number, anterior: number): number | undefined => {
