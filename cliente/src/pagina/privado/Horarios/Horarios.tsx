@@ -77,6 +77,7 @@ export const HorarioPagina = () => {
                 labelDefault="Elegí una sala para ver sus horarios"
                 disabled={gymHook.state.carga.salas}
                 ariaLabel="Elegir sala para ver horarios"
+                dataTour="horario-sala"
               />
               {gymHook.state.salaSeleccionada && (
                 <span className="horarios_sala_activa" role="status">
@@ -169,6 +170,7 @@ export const HorarioPagina = () => {
               labelDefault="Elegí una sala para ver sus horarios"
               disabled={state.carga.salas}
               ariaLabel="Elegir sala para ver horarios"
+              dataTour="horario-sala"
             />
             {state.salaSeleccionada && (
               <span className="horarios_sala_activa" role="status">

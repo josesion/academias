@@ -17,7 +17,7 @@ interface LibroDiarioCongif {
         dispatchLibroDiario :  React.Dispatch<ListadoCajaAction>;
 };
 
-export const libroDiario = ( config : LibroDiarioCongif) => {
+export const useLibroDiario = ( config : LibroDiarioCongif) => {
 
     const { dispatchLibroDiario } = config;
 
@@ -43,8 +43,9 @@ export const libroDiario = ( config : LibroDiarioCongif) => {
      * Si el server no lo manda (caja inexistente), queda en `null` y la sección
      * no se muestra.
      */
-    const abrirLibroDiario =async (idCaja: number) =>{
-  
+    const abrirLibroDiario =async (idCaja?: number) =>{
+      if (idCaja == null) return;
+
       dispatchLibroDiario({ type : "SET_MODAL_LIBRO_DIARIO" , payload : true });
       dispatchLibroDiario({ type : "SET_ID_CAJA_ACTUAL" , payload : idCaja });
       dispatchLibroDiario({ type : "SET_CARGA_DETALLE", payload : true });

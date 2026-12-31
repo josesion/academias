@@ -3,7 +3,7 @@ import { useEffectServicio } from "../../utils/useEfectServicio";
 import  { initialStateListadoCaja , listadoCajaReducer,type ListadoCajaAction } from "../../reducers/listadoCajaReducer";
 
 
-import { libroDiario } from "./libroDiario";
+import { useLibroDiario } from "./libroDiario";
 
 
 interface Paginacion {
@@ -46,7 +46,7 @@ export const useListaCajaBase = ( config : HistorialCajasConfig ) => {
  // ──────────────────────────────────────────────────────────────
 //  Configuracion para manejar la info en Resumen detalle caja
 // ──────────────────────────────────────────────────────────────    
-  const resumenDetalle = libroDiario({
+  const resumenDetalle = useLibroDiario({
       servicios : {
         detalleCajaResumen : config.servicios.detalleCajaResumen
       },

@@ -14,38 +14,43 @@ export const GuiaAlumnosPage = () => {
         'Desde el menú lateral, ve a "Mi Escuela" → "Alumnos Inscriptos". Verás el listado completo de todos los alumnos registrados con búsqueda y filtros por estado.',
       imagen: "1",
       nota: "💡 Consejo: Usá la barra de búsqueda para encontrar alumnos por nombre, apellido o DNI. Los filtros de estado te permiten ver solo los alumnos activos o desactivados.",
+      rutaPermiso: "/user_alumno",
     },
     {
       numero: 2,
       titulo: "Dar de alta un nuevo alumno",
       descripcion:
-        'Presiona el botón "Agregar" o "+" para abrir el formulario modal. Completa los campos: DNI, nombre, apellido, teléfono, email, dirección, estado civil, etc. Luego confirma para guardar.',
+        'Al presionar "Agregar", primero elegí si vas a vincular una cuenta existente o iniciar un alta nueva. El formulario incluye correo, apellido, DNI, nombre, celular y la opción "Es menor"; al marcarla aparecen los datos de tutoría.',
       imagen: "2",
-      nota: "⚠️ Importante: El DNI y el email deben ser únicos — no podés registrar dos alumnos con el mismo DNI ni con el mismo email. Si el sistema te indica que ya existe, verificá los datos antes de continuar.",
+      nota: "💡 Si la persona ya tiene cuenta, usá la búsqueda y vinculación en lugar de crear una cuenta nueva.",
+      rutaPermiso: "/user_alumno",
     },
     {
       numero: 3,
       titulo: "Modificar datos de un alumno",
       descripcion:
-        "En el listado, haz clic en el botón de editar del alumno que deseas modificar. Se abrirá el formulario con los datos actuales. Nota: DNI y email son de solo lectura y no se pueden modificar.",
+        "En el listado, abrí la acción de edición del alumno para ver el formulario con los campos que se pueden modificar.",
       imagen: "3",
-      nota: "⚠️ Importante: El DNI y el email son de solo lectura y no se pueden modificar. Si necesitás cambiar estos datos, contactá al administrador del sistema.",
+      nota: "💡 Los controles muestran los campos editables del registro seleccionado.",
+      rutaPermiso: "/user_alumno",
     },
     {
       numero: 4,
       titulo: "Activar o desactivar un alumno",
       descripcion:
-        "En el listado, usa el botón de cambiar estado (activar/desactivar) para cambiar el estado del alumno sin eliminarlo. Un alumno desactivado no aparecerá en las búsquedas de inscripción.",
+        "En el listado, usá la acción de estado para activar o desactivar al alumno y confirmá el cambio.",
       imagen: "4",
-      nota: "💡 Consejo: Desactivar un alumno no lo elimina del sistema — sus inscripciones y asistencias se mantienen registradas. Usá esta opción cuando un alumno deja la academia temporalmente y podés reactivarlo cuando regrese.",
+      nota: "💡 Revisá el estado actual en el listado antes de volver a activar o desactivar el registro.",
+      rutaPermiso: "/user_alumno",
     },
     {
       numero: 5,
       titulo: "Gestionar profesores",
       descripcion:
-        'El proceso para profesores es idéntico al de alumnos. Ve a "Mi Escuela" → "Profesores" y repite los mismos pasos: alta, modificación, eliminación y cambio de estado.',
+        'Ve a "Mi Escuela" → "Profesores" para administrar profesores. Antes de crear un horario, cargá el profesor que vas a seleccionar.',
       imagen: "5",
       nota: "💡 Consejo: Los profesores se gestionan igual que los alumnos, pero además se asignan a los horarios de clase. Asegurate de dar de alta a un profesor antes de crear un horario que lo requiera.",
+      rutaPermiso: "/user_profesores",
     },
   ];
 

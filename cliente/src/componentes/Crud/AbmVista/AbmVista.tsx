@@ -6,6 +6,7 @@ import { ListadoMolde } from "../ListaMolde/Listado";
 import { Buscadores } from "../../generales/Buscadores/Buscador";
 import { Paginacion } from "../../generales/Paginacion/Paginacion";
 import { EliminarVentana } from "../../generales/EliminarModal/EliminarModal";
+import { useAyudaAdaptador } from "../../../hooks/ayuda/useAyudaInteractiva";
 
 import "./ambcss.css";
 
@@ -23,6 +24,7 @@ interface AmbViewProps {
   inputsEntidad: any[];
   estados: string[];
   entidad: string;
+  dataTourPrefix?: string;
 
   carga: boolean;
   enProceso: boolean;
@@ -79,6 +81,7 @@ export const AmbVistas: React.FC<AmbViewProps> = (props) => {
     accionEliminar,
     botonTexto,
     entidad,
+    dataTourPrefix,
     onHandleChangeBuscador,
     onHandleCancelar,
     onHandleSubmit,
@@ -97,6 +100,8 @@ export const AmbVistas: React.FC<AmbViewProps> = (props) => {
   const [buscadorAbierto, setBuscadorAbierto] = useState(false);
   const listadoId = useId();
   const buscadorId = useId();
+  useAyudaAdaptador("abm-alta", onHandleAgregar, undefined);
+  useAyudaAdaptador("abm-filtros", setBuscadorAbierto, true);
 
   return (
     <div className="amb_master_wrapper">
@@ -118,6 +123,7 @@ export const AmbVistas: React.FC<AmbViewProps> = (props) => {
             data={inputsEntidad}
             formData={formData}
             textoSubmit="Registrar"
+            dataTourPrefix={dataTourPrefix}
             tituloFormulario={
               tipoFormulario === "alta"
                 ? `Alta ${entidad}`
@@ -163,6 +169,7 @@ export const AmbVistas: React.FC<AmbViewProps> = (props) => {
             onClick={() => setBuscadorAbierto((prev) => !prev)}
             aria-expanded={buscadorAbierto}
             aria-label={buscadorAbierto ? "Ocultar filtros" : "Mostrar filtros"}
+            data-tour={dataTourPrefix ? `${dataTourPrefix}-busqueda` : undefined}
           >
             <Search size={16} />
             <span className="area_buscador_lengueta_texto">Filtro</span>
@@ -176,6 +183,7 @@ export const AmbVistas: React.FC<AmbViewProps> = (props) => {
               buscadorData={filtroData}
               onChange={onHandleChangeBuscador}
               captionBoton="Agregar"
+              dataTour={dataTourPrefix ? `${dataTourPrefix}-agregar` : undefined}
               onAgregar={onHandleAgregar}
               estados={estados}
               onEstados={onHandleEstado}
@@ -189,6 +197,7 @@ export const AmbVistas: React.FC<AmbViewProps> = (props) => {
           aria-labelledby="listado-titulo"
           className="area_listado"
           id={listadoId}
+          data-tour={dataTourPrefix ? `${dataTourPrefix}-listado` : undefined}
         >
           <h2 id="listado-titulo" className="visually-hidden">
             Listado de {entidad}

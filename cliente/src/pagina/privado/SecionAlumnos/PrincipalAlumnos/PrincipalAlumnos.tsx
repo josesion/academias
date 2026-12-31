@@ -213,6 +213,7 @@ const SeccionClasesProgramadas = ({
           className="clases-filtros"
           role="group"
           aria-label="Filtrar clases programadas"
+          data-tour="alumno-panel-clases-filtros"
         >
           <label className="clases-filtro" htmlFor="filtro-dia-clases">
             <span>Día</span>
@@ -595,7 +596,7 @@ export const PrincipalAlumnos = () => {
 
           {/* Saludo chico: nombre, correo y la próxima clase en formato compacto */}
           {perfil && (
-            <section className="saludo-seccion" aria-label="Bienvenida">
+            <section className="saludo-seccion" aria-label="Bienvenida" data-tour="alumno-panel-bienvenida">
               <div className="saludo-contenido">
                 <div className="saludo-texto">
                   <h2 className="saludo-titulo">
@@ -750,6 +751,7 @@ export const PrincipalAlumnos = () => {
           <section
             className="seccion-contenedor seccion-academias"
             aria-labelledby="escuelas-titulo"
+            data-tour="alumno-panel-escuelas"
           >
             <h2 id="escuelas-titulo" className="seccion-titulo">
               Mis Academias

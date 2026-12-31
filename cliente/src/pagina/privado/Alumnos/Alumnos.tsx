@@ -157,6 +157,7 @@ export const AmbAlumnos = () => {
       modalEliminar={modalEliminar}
       tipoFormulario={tipoFormulario}
       entidad={entidad}
+      dataTourPrefix="alumno"
       tituloPagina={tituloPagina}
       // Lógica para elegir qué inputs mostrar
       inputsEntidad={inputsVisibles}
@@ -409,6 +410,7 @@ export const AmbAlumnos = () => {
                 logo="Add"
                 clase="agregar"
                 type="button"
+                dataTour="alumno-alta-nueva"
                 onClick={() => {
                   setPasoAlta(null);
                   handleAgragar(tipoAltaBusqueda === "menor"

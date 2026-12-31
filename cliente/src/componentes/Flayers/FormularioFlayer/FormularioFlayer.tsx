@@ -34,6 +34,7 @@ export const FormularioFlayer = (props: PropsFormularioFlayer) => {
           onChange={props.onChangeTitulo}
           value={props.valores.flayer_titulo}
           readonly={false}
+          dataTour="flyer-flayer_titulo"
         />
       </div>
 
@@ -47,6 +48,7 @@ export const FormularioFlayer = (props: PropsFormularioFlayer) => {
           onChange={props.onChangeTitulo}
           value={props.valores.descripcion_titulo}
           readonly={false}
+          dataTour="flyer-descripcion_titulo"
         />
       </div>
 
@@ -58,6 +60,7 @@ export const FormularioFlayer = (props: PropsFormularioFlayer) => {
           texto="Subir Flayer"
           type="submit"
           disable={props.carga}
+          dataTour="flyer-guardar"
         />
       </div>
     </form>

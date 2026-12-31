@@ -18,6 +18,8 @@ interface PropSelector<T> {
   ariaLabel?: string;
   /** Referencia al input para permitir enfocar el campo desde el formulario. */
   inputRef?: React.Ref<HTMLInputElement>;
+  /** Valor opcional del atributo `data-tour` para el motor de ayuda. */
+  dataTour?: string;
   /** Mensaje de validación del campo. */
   error?: string | null;
   /**
@@ -62,6 +64,7 @@ export const SelectorPlegable = <T,>(parametros: PropSelector<T>) => {
           onChange={parametros.onChange}
           type={parametros.tipo}
           value={parametros.value}
+          data-tour={parametros.dataTour}
           className={`selector_input_cyber${parametros.error ? " selector_input_cyber--error" : ""}`}
           aria-label={parametros.ariaLabel}
           aria-invalid={parametros.error ? true : undefined}

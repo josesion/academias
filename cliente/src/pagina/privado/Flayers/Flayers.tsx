@@ -9,6 +9,7 @@ import { CompoError } from "../../../componentes/generales/Error/Error";
 import { ModalConfirmacion } from "../../../componentes/Flayers/Confirmacion/Confirmacion";
 import { CarruselFlayers } from "../../../componentes/Flayers/Carrucel/CarruselFlayers";
 import { Boton } from "../../../componentes/generales/Boton/Boton";
+import { useAyudaAdaptador } from "../../../hooks/ayuda/useAyudaInteractiva";
 
 import { LuX } from "react-icons/lu";
 
@@ -28,6 +29,7 @@ export const FlayersPag = () => {
     abrirModalEliminar,
     cerrarModalEliminar,
   } = confiFlayer();
+  useAyudaAdaptador("flyer-alta", abrirFormulario, undefined);
 
   // Teclado del modal de creación (spec 014): Escape cierra y el foco entra,
   // queda atrapado y vuelve al botón que lo abrió
@@ -110,7 +112,7 @@ export const FlayersPag = () => {
                 </div>
 
                 {/* LIENZO */}
-                <div className="flayers_pagina_lienzo">
+                <div className="flayers_pagina_lienzo" data-tour="flyer-imagen">
                   <LienzoImagen
                     onChangeImagen={cachearImagen}
                     imagen={state.imagen}
@@ -130,7 +132,7 @@ export const FlayersPag = () => {
         )}
 
         {/* GALERÍA / CARRUSEL — <section> con <h2> propio (spec 024). */}
-        <section aria-labelledby={galeriaId} className="flayers_pagina_galeria">
+        <section aria-labelledby={galeriaId} className="flayers_pagina_galeria" data-tour="flyer-listado">
           <div className="flayers_galeria_header">
             <h2 id={galeriaId} className="flayers_galeria_titulo">
               Flyers publicados recientemente

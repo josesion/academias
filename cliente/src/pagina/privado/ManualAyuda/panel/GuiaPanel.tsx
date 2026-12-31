@@ -1,6 +1,7 @@
-import { Fragment, useContext, useState } from "react";
+import { Fragment, type ReactNode } from "react";
 import { GuiaSeccion } from "../GuiaSeccion";
-import { RutasProtegidasContext } from "../../../../contexto/protectRutas";
+import { useContextoAyudaPanel, useSubseccionGuia } from "../../../../hooks/ayuda/useGuiaSeccion";
+import { obtenerRutaImagenGuia } from "../GuiaSeccion.funciones";
 
 /**
  * Guía paso a paso: Panel Principal.
@@ -9,8 +10,7 @@ import { RutasProtegidasContext } from "../../../../contexto/protectRutas";
  */
 
 export const GuiaPanelPage = () => {
-  const { rol } = useContext(RutasProtegidasContext);
-  const esIntermedio = rol?.tipo === "intermedio";
+  const { esIntermedio } = useContextoAyudaPanel();
 
   const pasos = [
     {
@@ -20,6 +20,7 @@ export const GuiaPanelPage = () => {
         "Al ingresar al sistema, verás el panel principal con un saludo personalizado que incluye tu nombre, el nombre de tu escuela y la fecha actual. Este es tu centro de control.",
       imagen: "1",
       nota: "Captura: Panel principal completo con todas las secciones visibles.",
+      rutaPermiso: "/user_manager_priv",
     },
     {
       numero: 2,
@@ -28,6 +29,7 @@ export const GuiaPanelPage = () => {
         "En la parte superior verás tarjetas con métricas clave: Alumnos (con planes activos), Alumnos Nuevos (inscripciones del mes), Próximos vencimientos (que vencen en 7 días), Vencidos (este mes) y Total caja (si tienes plan Intermedio).",
       imagen: "2",
       nota: "Captura: Tarjetas de métricas superiores del dashboard.",
+      rutaPermiso: "/user_manager_priv",
     },
     {
       numero: 3,
@@ -83,28 +85,29 @@ export const GuiaPanelPage = () => {
               Después podés usar esa plantilla cada vez que necesites tomar asistencia grupal sin tener que buscar alumno por alumno.
             </p>
           </SubSeccionExpandible>
-          {esIntermedio && (
-            <div className="guia-desc-columna" style={{ marginTop: "0.75rem" }}>
-              <p className="guia-desc-columna-titulo">
-                📝 Inscribir
-              </p>
-              <p>
-                Encontrarás el botón "Inscribir" para inscribir un alumno rápidamente sin salir del panel.
-              </p>
-              <p>
-                Funciona igual que la inscripción normal: seleccionás el alumno, el plan de pago y el método de pago.
-              </p>
-              <p className="guia-desc-nota">
-                💡 Requiere que la caja esté abierta. Si la caja está cerrada, no podrás usar este botón.
-              </p>
-            </div>
-          )}
+          <div className="guia-desc-columna" style={{ marginTop: "0.75rem" }}>
+            <p className="guia-desc-columna-titulo">
+              📝 Inscribir
+            </p>
+            <p>
+              El botón "Inscribir" abre el formulario rápido sin salir del panel. Para continuar, seleccioná un alumno y un plan.
+            </p>
+            <p>
+              {esIntermedio
+                ? "En Intermedio también elegís un método de pago. Si Caja está cerrada al confirmar, podés abrirla desde el formulario; al volver, revisá los datos y enviá la inscripción otra vez."
+                : "En este plan el formulario no requiere método de pago ni una caja abierta."}
+            </p>
+            <p className="guia-desc-nota">
+              💡 La inscripción no necesita que exista un horario como requisito técnico.
+            </p>
+          </div>
         </Fragment>
       ),
       imagen: "3",
       nota: esIntermedio
         ? "Captura: Botones 'Asistencia rápida' y 'Inscribir' en el encabezado del panel."
         : "Captura: Botón 'Asistencia rápida' en el encabezado del panel.",
+      rutaPermiso: "/user_manager_priv",
     },
     {
       numero: 4,
@@ -113,6 +116,7 @@ export const GuiaPanelPage = () => {
         "El listado de inscripciones muestra las más recientes con indicadores de color: 🔴 Rojo (7 días o menos para vencer), 🟡 Amarillo (14 días o menos), 🟢 Verde (más de 14 días). Puedes filtrar por 'Todas', 'Por vencer' o 'Últimas'.",
       imagen: "4",
       nota: "Captura: Listado de inscripciones con los filtros e indicadores de color.",
+      rutaPermiso: "/user_manager_priv",
     },
     {
       numero: 5,
@@ -121,14 +125,16 @@ export const GuiaPanelPage = () => {
         "La sección de clases muestra los horarios del día con el estado de cada clase (en curso / sin curso) y las asistencias registradas hasta el momento.",
       imagen: "5",
       nota: "Captura: Sección de clases del día con estados y asistencias.",
+      rutaPermiso: "/user_manager_priv",
     },
     {
       numero: 6,
       titulo: "Revisar el historial de movimientos",
       descripcion:
-        "En la parte inferior verás un carrusel horizontal con el historial reciente de movimientos financieros agrupados por día. Desliza horizontalmente para ver más días.",
+        "La línea de tiempo reúne acciones registradas en distintos módulos y las agrupa por fecha. Cada registro muestra la acción, el módulo, la hora, una descripción y quién la realizó. Deslizá horizontalmente o usá las flechas laterales para consultar más registros.",
       imagen: "6",
       nota: "Captura: Carrusel horizontal del historial de movimientos.",
+      rutaPermiso: "/user_manager_priv",
     },
     {
       numero: 7,
@@ -137,6 +143,7 @@ export const GuiaPanelPage = () => {
         "Si tu suscripción del sistema está por vencer (7 días o menos), aparecerá una alerta flotante recordándote renovar. No la ignores para no perder acceso al sistema.",
       imagen: "panel-alerta-vencimiento",
       nota: "Captura: Alerta flotante de vencimiento de suscripción.",
+      rutaPermiso: "/user_manager_priv",
     },
   ];
 
@@ -166,15 +173,16 @@ function SubSeccionExpandible({
   icono: string;
   imagen?: string;
   nota?: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
-  const [expandido, setExpandido] = useState(false);
+  const { expandido, alternar, imagenNoDisponible, manejarErrorImagen } = useSubseccionGuia();
 
   return (
     <div className="guia-subseccion">
       <button
+        type="button"
         className="guia-subseccion-header"
-        onClick={() => setExpandido(!expandido)}
+        onClick={alternar}
         aria-expanded={expandido}
       >
         <span className="guia-subseccion-icono">{icono}</span>
@@ -186,24 +194,23 @@ function SubSeccionExpandible({
           {children}
           {imagen && (
             <div className="guia-subseccion-imagen-wrapper">
-              <img
-                src={`/imagenesayuda/panel/${imagen}.png`}
-                alt={titulo}
-                className="guia-seccion-paso-imagen"
-                onError={(e) => {
-                  const img = e.currentTarget as HTMLImageElement;
-                  img.style.display = "none";
-                  const placeholder = img.nextElementSibling;
-                  if (placeholder) (placeholder as HTMLElement).style.display = "flex";
-                }}
-              />
-              <div
-                className="guia-seccion-paso-imagen-placeholder"
-                style={{ display: "none" }}
-              >
-                <span className="guia-seccion-paso-imagen-placeholder-icono">🖼️</span>
-                <span className="guia-seccion-paso-imagen-placeholder-texto">{imagen}.png</span>
-              </div>
+              {imagenNoDisponible ? (
+                <div className="guia-seccion-paso-imagen-placeholder">
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="2" />
+                    <circle cx="8.5" cy="8.5" r="1.5" />
+                    <path d="M21 15l-5-5L5 21" />
+                  </svg>
+                  <span className="guia-seccion-paso-imagen-placeholder-texto">{imagen}.png</span>
+                </div>
+              ) : (
+                <img
+                  src={obtenerRutaImagenGuia("panel", imagen)}
+                  alt={titulo}
+                  className="guia-seccion-paso-imagen"
+                  onError={manejarErrorImagen}
+                />
+              )}
               {nota && <p className="guia-seccion-paso-nota">{nota}</p>}
             </div>
           )}

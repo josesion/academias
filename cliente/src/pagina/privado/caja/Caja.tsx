@@ -257,11 +257,11 @@ export const CajaArqueo = () => {
           <h1>
             Mi Caja <ChartColumn size={26} aria-hidden="true" />
           </h1>
-          <span className={`status_pill ${state.estadoCaja}`} role="status" aria-live="polite">
+          <span className={`status_pill ${state.estadoCaja}`} role="status" aria-live="polite" data-tour="caja-estado">
             {state.estadoCaja === "abierta" ? "Caja Activa" : "Caja Cerrada"}
           </span>
         </div>
-        <div className="acciones_principales">
+        <div className="acciones_principales" data-tour="caja-acciones">
           <Boton
             clase={state.estadoCaja === "abierta" ? "cancelar" : "agregar"}
             logo={state.estadoCaja === "abierta" ? "Edit" : "Add"}
@@ -313,7 +313,7 @@ export const CajaArqueo = () => {
 
       {/* 4 y 5. HISTORIAL DE MOVIMIENTOS + SIDEBAR DE MÉTODOS DE PAGO, en un mismo grid */}
       <section aria-labelledby={historialId} className="caja_historial_wrapper">
-        <div className="historial_header">
+        <div className="historial_header" data-tour="caja-movimientos-acciones">
           <h2 id={historialId}>Movimientos del Turno</h2>
           <div className="btn_operativos">
             <Boton
@@ -348,7 +348,12 @@ export const CajaArqueo = () => {
           </div>
         </div>
 
-        <div className="historial_contenido" role="region" aria-label="Lista de movimientos">
+        <div
+          className="historial_contenido"
+          role="region"
+          aria-label="Lista de movimientos"
+          data-tour="caja-movimientos-listado"
+        >
           <div className="scroll_movimientos">
             <MovientoCaja
               movimientos={movimientos ?? []}

@@ -34,6 +34,8 @@ interface PropsBuscador {
   cachearFechaD: (event: React.ChangeEvent<HTMLInputElement>) => void;
   cachearFechaH: (event: React.ChangeEvent<HTMLInputElement>) => void;
   ariaControls?: string;
+  /** Valor opcional del atributo `data-tour` de los filtros. */
+  dataTour?: string;
 }
 
 // Opciones del filtro de estado de caja. El caso "sin filtro" lo aporta el
@@ -57,9 +59,10 @@ export const BuscadorLateral = ({
   cachearFechaD,
   cachearFechaH,
   ariaControls = "filtros-busqueda-panel",
+  dataTour,
 }: PropsBuscador) => {
   return (
-    <div className={`buscador_lateral_panel ${abierto ? "abierto" : ""}`}>
+    <div className={`buscador_lateral_panel ${abierto ? "abierto" : ""}`} data-tour={dataTour}>
       <button
         type="button"
         className="buscador_lateral_lengueta"

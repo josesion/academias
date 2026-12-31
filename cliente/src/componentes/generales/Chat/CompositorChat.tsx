@@ -163,6 +163,8 @@ export interface CompositorChatProps {
   maxLength?: number;
   textoAyudaAtajos: string;
   textoBotonEnviar?: string;
+  /** Valor opcional del atributo `data-tour` del campo de escritura. */
+  dataTour?: string;
 }
 
 /**
@@ -180,6 +182,7 @@ export const CompositorChat = ({
   maxLength = 2000,
   textoAyudaAtajos,
   textoBotonEnviar,
+  dataTour,
 }: CompositorChatProps) => {
   const campoId = useId();
   const ayudaId = useId();
@@ -253,6 +256,7 @@ export const CompositorChat = ({
             disabled={bloqueado}
             aria-describedby={`${ayudaId}${enAdvertencia ? ` ${contadorId}` : ""}`}
             aria-keyshortcuts="Enter"
+            data-tour={dataTour}
           />
         </div>
         <div className="chat-compositor__meta">

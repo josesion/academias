@@ -65,6 +65,7 @@ export const AmbProfesorUsuarios = () => {
       modalEliminar={modalEliminar}
       tipoFormulario={tipoFormulario}
       entidad={entidad}
+      dataTourPrefix="profesor"
       tituloPagina={tituloPagina}
       // Lógica para elegir qué inputs mostrar
       inputsEntidad={

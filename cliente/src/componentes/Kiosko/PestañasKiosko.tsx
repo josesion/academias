@@ -38,6 +38,7 @@ export const PestañasKiosko = ({ activa, onChange }: PestañasKioskoProps) => (
 			aria-selected={activa === "qr"}
 			aria-controls="panel-qr"
 			id="tab-qr"
+			data-tour="asistencia-qr"
 			onClick={() => onChange("qr")}
 		>
 			<QrCode size={16} aria-hidden="true" />

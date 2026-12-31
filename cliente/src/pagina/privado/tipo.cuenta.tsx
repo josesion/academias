@@ -67,6 +67,7 @@ export const AmbTipoCuentasUsuario = () => {
       modalEliminar={modalEliminar}
       tipoFormulario={tipoFormulario}
       entidad={entidad}
+      dataTourPrefix="cuenta"
       tituloPagina={tituloPagina}
       // Lógica para elegir qué inputs mostrar
       inputsEntidad={

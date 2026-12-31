@@ -162,6 +162,204 @@
   margin-top: auto;
 }
 
+.manual-ayuda-recorrido {
+  margin-bottom: var(--card-padding);
+  padding-bottom: var(--card-padding);
+  border-bottom: var(--card-border);
+}
+
+.manual-ayuda-seccion-encabezado {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--card-gap);
+  margin-bottom: var(--card-padding);
+}
+
+.manual-ayuda-seccion-encabezado h2,
+.manual-ayuda-categorias > h2 {
+  margin: 0 0 var(--btn-gap);
+  font-family: var(--fuente-titulos);
+  font-size: var(--titulo-md);
+  line-height: var(--linea-titulo);
+}
+
+.manual-ayuda-seccion-encabezado p {
+  max-width: 66ch;
+  color: var(--texto-secundario);
+  font-size: var(--texto-sm);
+}
+
+.manual-ayuda-detalle > summary {
+  min-height: var(--altura-control);
+  padding: var(--btn-gap) 0;
+  color: var(--color-secundario);
+  font-size: var(--texto-sm);
+  font-weight: var(--peso-semi-negrita);
+  cursor: pointer;
+}
+
+.manual-ayuda-detalle > summary:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.manual-ayuda-detalle[open] > summary {
+  margin-bottom: var(--btn-gap);
+}
+
+.manual-ayuda-etapas {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--card-padding);
+  padding-left: 34px;
+}
+
+.manual-ayuda-etapas::before {
+  position: absolute;
+  top: 10px;
+  bottom: 14px;
+  left: 9px;
+  width: 2px;
+  background-color: var(--borde-hover);
+  content: "";
+}
+
+.manual-ayuda-etapa {
+  position: relative;
+  min-width: 0;
+}
+
+.manual-ayuda-etapa::before {
+  position: absolute;
+  top: 1px;
+  left: -34px;
+  width: 20px;
+  height: 20px;
+  background-color: var(--fondo-principal);
+  border: 2px solid var(--color-secundario);
+  border-radius: 50%;
+  content: "";
+}
+
+.manual-ayuda-etapa h3 {
+  margin: 0 0 var(--btn-gap);
+  font-size: var(--texto-md);
+  font-weight: var(--peso-semi-negrita);
+}
+
+.manual-ayuda-etapa-pasos,
+.manual-ayuda-lista {
+  padding: 0;
+  list-style: none;
+}
+
+.manual-ayuda-etapa-pasos {
+  display: grid;
+  gap: var(--btn-gap);
+  margin: 0;
+}
+
+.manual-ayuda-etapa li {
+  position: relative;
+  padding: var(--card-padding);
+  background-color: var(--fondo-secundario);
+  border: var(--card-border);
+  border-radius: var(--radio-md);
+}
+
+.manual-ayuda-etapa li::before {
+  position: absolute;
+  top: 20px;
+  left: -29px;
+  width: 10px;
+  height: 10px;
+  background-color: var(--fondo-principal);
+  border: 2px solid var(--color-secundario);
+  border-radius: 50%;
+  content: "";
+}
+
+.manual-ayuda-etapa li strong {
+  font-size: var(--texto-sm);
+}
+
+.manual-ayuda-etapa li p {
+  margin: calc(var(--btn-gap) / 2) 0 0;
+  color: var(--texto-secundario);
+  font-size: var(--texto-sm);
+}
+
+.manual-ayuda-categorias > h2 {
+  margin-bottom: var(--card-gap);
+}
+
+.manual-ayuda-tarjeta-contenido {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--card-gap);
+  padding: var(--card-padding) 0;
+}
+
+.manual-ayuda-tarjeta-texto {
+  min-width: 0;
+}
+
+.manual-ayuda-tarjeta-flujo {
+  margin: calc(var(--btn-gap) / 2) 0;
+  color: var(--color-secundario);
+  font-size: var(--texto-xs);
+  font-weight: var(--peso-medio);
+}
+
+.manual-ayuda-tarjeta-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--btn-gap);
+}
+
+.manual-ayuda-boton {
+  display: inline-flex;
+  min-height: var(--altura-control);
+  align-items: center;
+  justify-content: center;
+  padding: var(--btn-padding);
+  color: var(--texto-inverso);
+  font: inherit;
+  font-size: var(--texto-sm);
+  font-weight: var(--peso-semi-negrita);
+  background: var(--color-primario);
+  border: 1px solid var(--color-primario);
+  border-radius: var(--radio-sm);
+  cursor: pointer;
+  transition: var(--transicion);
+}
+
+.manual-ayuda-boton:hover {
+  background: color-mix(in srgb, var(--color-primario) 88%, var(--fondo-principal));
+  border-color: color-mix(in srgb, var(--color-primario) 88%, var(--fondo-principal));
+}
+
+.manual-ayuda-boton--secundario {
+  color: var(--texto-principal);
+  background: var(--fondo-superficie);
+  border-color: var(--borde);
+}
+
+.manual-ayuda-boton--secundario:hover {
+  background: var(--fondo-hover);
+  border-color: var(--borde-hover);
+}
+
+.manual-ayuda-boton:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
 /* ---- Responsive ---- */
 
 @media (max-width: 600px) {
@@ -188,6 +386,32 @@
 
   .manual-ayuda-tarjeta {
     padding: 0;
+  }
+
+  .manual-ayuda-seccion-encabezado {
+    flex-direction: column;
+  }
+
+  .manual-ayuda-etapas {
+    gap: var(--card-gap);
+    padding-left: 28px;
+  }
+
+  .manual-ayuda-etapa::before {
+    left: -28px;
+  }
+
+  .manual-ayuda-etapa li::before {
+    left: -23px;
+  }
+
+  .manual-ayuda-tarjeta-contenido {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .manual-ayuda-tarjeta-acciones {
+    justify-content: flex-start;
   }
 
   .manual-ayuda-tarjeta-link,

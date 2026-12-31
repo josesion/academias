@@ -55,6 +55,8 @@ interface BotonProps {
    * antes: usa `disable`.
    */
   cargando?: boolean;
+  /** Valor opcional del atributo `data-tour` para el motor de ayuda. */
+  dataTour?: string;
 }
 
 // Objeto de mapeo de logos
@@ -99,6 +101,7 @@ export const Boton = (parametros: BotonProps) => {
       type={parametros.type || "submit"}
       aria-busy={estaCargando}
       aria-disabled={estaDeshabilitado}
+      data-tour={parametros.dataTour}
     >
       {/* Si está enviando, mostramos el spinner girando */}
       {estaCargando ? (

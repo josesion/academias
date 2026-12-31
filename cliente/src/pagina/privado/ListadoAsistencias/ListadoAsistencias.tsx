@@ -220,6 +220,7 @@ export const ListadoAsistenciasPage = () => {
         className="listado_asistencias_filtros"
         role="search"
         aria-label="Filtros del listado de asistencias"
+        data-tour="asistencias-filtros"
         onSubmit={(evento) => evento.preventDefault()}
       >
         <div className="listado_asistencias_filtros_cabecera">
@@ -342,7 +343,7 @@ export const ListadoAsistenciasPage = () => {
         </div>
       </form>
 
-      <div className="listado_asistencias_tabla_wrapper">
+      <div className="listado_asistencias_tabla_wrapper" data-tour="asistencias-listado">
         {carga ? (
           <ComponenteCargando local />
         ) : errorGenerico ? (

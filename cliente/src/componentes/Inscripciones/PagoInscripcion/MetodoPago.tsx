@@ -20,6 +20,7 @@ interface MetodoPagoProps {
   error?: string | null;
   cargando?: boolean;
   inputRef?: React.Ref<HTMLSelectElement>;
+  dataTour?: string;
 }
 
 export const MetodoPagoInscripcion: React.FC<MetodoPagoProps> = (props) => {
@@ -49,6 +50,7 @@ export const MetodoPagoInscripcion: React.FC<MetodoPagoProps> = (props) => {
             disabled={props.cargando || Boolean(props.error) || props.listaMetodoPago.length === 0}
             error={props.error}
             inputRef={props.inputRef}
+            dataTour={props.dataTour}
           />
         </div>
 

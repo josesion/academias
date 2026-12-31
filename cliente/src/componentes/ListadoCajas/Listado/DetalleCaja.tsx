@@ -57,6 +57,7 @@ export const DetalleCajas = ({
         {vista.totalCajas > 0 && (
           <button
             className="detalle_caja_btn_exportar"
+            data-tour="caja-listado-exportar"
             onClick={() => exportarCSV(props)}
             title="Descargar listado como CSV"
             aria-label="Exportar listado de cajas a CSV"
@@ -76,6 +77,7 @@ export const DetalleCajas = ({
           <button
             key={detalle.id_caja}
             className={`detalle_caja_card ${detalle.estado}`}
+            data-tour="caja-listado-caja"
             role="listitem"
             aria-labelledby={detalle.idSello}
             title={`Caja #${detalle.id_caja}`}

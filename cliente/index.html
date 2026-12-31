@@ -57,17 +57,6 @@
     <!-- Color de la barra del navegador en móvil: el --fondo-principal de app.css -->
     <meta name="theme-color" content="#0F1115" />
 
-    <!-- La captura del hero es el LCP de la home: se precarga la variante que
-         corresponde al ancho de pantalla (spec 058). -->
-    <link
-      rel="preload"
-      as="image"
-      href="/hero-960.webp"
-      imagesrcset="/hero-960.webp 960w, /hero-1600.webp 1600w"
-      imagesizes="(max-width: 980px) 92vw, 540px"
-      fetchpriority="high"
-    />
-
     <!-- Emblema de la marca recortado de src/componentes/Logo/logo.png (512×512 → 64×64) -->
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
 

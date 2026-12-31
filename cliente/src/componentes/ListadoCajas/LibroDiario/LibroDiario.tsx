@@ -23,7 +23,10 @@ export const LibroDiarioGeneral = ({ movimientos }: LibroDiarioProps) => {
       <p>Todavía no hay movimientos registrados.</p>
     </div>
   ) : (
-    <section className="libro_diario_contenedor">
+    <section
+      className="libro_diario_contenedor"
+      data-tour="libro-diario-asientos"
+    >
       {/* =====================================================
           TABLA
           ===================================================== */}
@@ -96,7 +99,7 @@ export const LibroDiarioGeneral = ({ movimientos }: LibroDiarioProps) => {
             ))}
           </tbody>
 
-          <tfoot>
+          <tfoot data-tour="libro-diario-totales">
             <tr className="fila_totales">
               <td colSpan={3}>Totales</td>
               <td className="text-right">${formatearMoneda(totales.debe)}</td>

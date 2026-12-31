@@ -135,6 +135,7 @@ export const FormHorario: React.FC<FormHorarioProps> = (props) => {
                     displayKey="persona"
                     cargando={carga.profesores}
                     ariaLabel="Seleccionar profesor, campo obligatorio"
+                    dataTour="horario-profesor"
                   />
                 </div>
 
@@ -149,6 +150,7 @@ export const FormHorario: React.FC<FormHorarioProps> = (props) => {
                     name="nivel"
                     cargando={carga.niveles}
                     ariaLabel="Seleccionar nivel, campo obligatorio"
+                    dataTour="horario-nivel"
                   />
                 </div>
 
@@ -163,6 +165,7 @@ export const FormHorario: React.FC<FormHorarioProps> = (props) => {
                     name="tipo"
                     cargando={carga.tipos}
                     ariaLabel="Seleccionar tipo de clase, campo obligatorio"
+                    dataTour="horario-tipo"
                   />
                 </div>
 
@@ -193,6 +196,7 @@ export const FormHorario: React.FC<FormHorarioProps> = (props) => {
                     metodo === "ALTA" ? "Agregar Horario" : "Modificar Horario"
                   }
                   onClick={metodo === "ALTA" ? handleAlta : handleMoficar}
+                  dataTour="horario-guardar"
                 ></Boton>
                 {metodo === "MOD" ? (
                   <Boton
@@ -237,7 +241,7 @@ export const FormHorario: React.FC<FormHorarioProps> = (props) => {
           <span>Hacé clic en una celda vacía para agregar clase, o en una ocupada para ver y modificar</span>
         </div>
 
-        <div className="calendario_contenido" aria-live="polite">
+        <div className="calendario_contenido" aria-live="polite" data-tour="horario-calendario">
           <Calendario
             diasSemana={diasSemana}
             horarios={horarios}

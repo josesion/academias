@@ -67,6 +67,7 @@ export const AmbCategoriasCajaUsuarios = () => {
       modalEliminar={modalEliminar}
       tipoFormulario={tipoFormulario}
       entidad={entidad}
+      dataTourPrefix="categoria-caja"
       tituloPagina={tituloPagina}
       // Lógica para elegir qué inputs mostrar
       inputsEntidad={

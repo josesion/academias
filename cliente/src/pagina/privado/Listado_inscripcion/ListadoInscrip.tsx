@@ -6,6 +6,7 @@ import { ContenedorListadoInscripciones } from "../../../componentes/Inscripcion
 import { Paginacion } from "../../../componentes/generales/Paginacion/Paginacion";
 import { PanelDetalleInscrip } from "../../../componentes/Inscripciones/PanelDetalleInsc/PanelDetalleInsc";
 import { PanelDetalleInscripSoloLectura } from "../../../componentes/Inscripciones/InformeSoloLectura/InfoSoloLectura";
+import { useAyudaAdaptador } from "../../../hooks/ayuda/useAyudaInteractiva";
 
 import { useListadoInscripcion } from "../../../hookNegocios/listadoInscrip";
 
@@ -29,8 +30,10 @@ export const ListadoInscripcionPage = () => {
     filtroPanelRef,
     lengüetaRef,
     handleToggleFiltros,
+    prepararFiltrosAyuda,
     state,
   } = useListadoInscripcion();
+  useAyudaAdaptador("abm-filtros", prepararFiltrosAyuda, undefined);
 
   const {
     dataAnularInscripcion,
@@ -90,6 +93,7 @@ export const ListadoInscripcionPage = () => {
           onClick={handleToggleFiltros}
           aria-expanded={filtrosAbiertos}
           aria-label={filtrosAbiertos ? "Ocultar filtros" : "Mostrar filtros"}
+          data-tour="inscripciones-filtros"
         >
           <Search size={16} aria-hidden="true" />
           <span className="filtros_lengueta_texto">Filtro</span>
@@ -103,6 +107,7 @@ export const ListadoInscripcionPage = () => {
             estados={estado}
             buscadorData={state.filtroData}
             captionBoton={"Inscribir"}
+            dataTour="inscripciones-agregar"
             onChange={handleChangaValue}
             onEstados={handleChangeEstado}
             onAgregar={abrirInscribir}

@@ -100,6 +100,7 @@ export const InscripcionForm: React.FC<InscripcionProps> = (props) => {
           cargando={cargaEntidades.plan}
           error={errorEntidades.plan}
           inputRef={props.referenciasCampos.plan}
+          dataTour="inscripcion-plan"
         />
 
         <SelectorPlegable<DataAlumno>
@@ -116,6 +117,7 @@ export const InscripcionForm: React.FC<InscripcionProps> = (props) => {
           cargando={cargaEntidades.alumno}
           error={errorEntidades.alumno}
           inputRef={props.referenciasCampos.alumno}
+          dataTour="inscripcion-alumno"
         />
       </div>
 
@@ -132,6 +134,7 @@ export const InscripcionForm: React.FC<InscripcionProps> = (props) => {
             cargando={cargaEntidades.metodoPago}
             error={errorEntidades.metodoPago}
             inputRef={props.referenciasCampos.metodoPago}
+            dataTour="inscripcion-metodo-pago"
           />
         )}
       </div>
@@ -152,6 +155,7 @@ export const InscripcionForm: React.FC<InscripcionProps> = (props) => {
           clase="aceptar"
           focus={false}
           disable={enviando}
+          dataTour="inscripcion-confirmar"
         />
 
         <Boton

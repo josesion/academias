@@ -63,6 +63,7 @@ export const AbmSalaUsuarios = () => {
       modalEliminar={modalEliminar}
       tipoFormulario={tipoFormulario}
       entidad={entidad}
+      dataTourPrefix="sala"
       tituloPagina={tituloPagina}
       // Lógica para elegir qué inputs mostrar
       inputsEntidad={

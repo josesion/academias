@@ -25,6 +25,7 @@ interface InfoEscuelaProps {
 };
 
 
+/** Carga datos de la escuela seleccionada y finaliza la carga si no hay escuela seleccionada. */
 export const useInfoEscuelas = ( config : InfoEscuelaProps) =>{
 
     const [ state , dispatch] = useReducer(InfoEscuelaReducer, initialInfoEscuela() );
@@ -61,6 +62,7 @@ export const useInfoEscuelas = ( config : InfoEscuelaProps) =>{
         accionCarga     : ( carga ) =>({ type : "SET_CARGA_INFO_ESCUELA", payload : carga}),
         accionError     : ( mensaje ) => ({ type : "SET_CARGA_ERROR" , payload : mensaje }),
         useAbort : true,
+        ignorarCancelados: true,
         dependencias : [state.id_escuela, config.dni_alumno],
         enabled: Boolean(state.id_escuela)
     });
@@ -73,6 +75,7 @@ export const useInfoEscuelas = ( config : InfoEscuelaProps) =>{
         accionCarga     : ( carga ) =>({ type : "SET_CARGA_HORARIO", payload : carga }),
         accionError     : ( mensaje )=> ({ type : "SET_HORARIO_ERROR", payload : mensaje }),
         useAbort : true ,
+        ignorarCancelados: true,
         dependencias : [state.id_escuela, state.refrescoHorario],
         enabled: Boolean(state.id_escuela)
     });

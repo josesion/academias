@@ -43,7 +43,7 @@ export const ContenedorListadoInscripciones: React.FC<Props> = ({
   );
 
   return (
-    <div className="listado_wrapper">
+    <div className="listado_wrapper" data-tour="inscripciones-listado">
       {carga ? (
         <ComponenteCargando local />
       ) : error ? (

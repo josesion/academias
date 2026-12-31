@@ -97,6 +97,7 @@ export const PerfilUsuarioPage = () => {
                 aria-expanded={seccionAbierta === "escuela"}
                 aria-controls="perfil_acordeon_escuela_panel"
                 onClick={() => alternarSeccion("escuela")}
+                data-tour="perfil-datos-escuela"
               >
                 <span>Datos de la escuela</span>
                 <span className="perfil_acordeon_flecha" aria-hidden="true" />
@@ -122,6 +123,7 @@ export const PerfilUsuarioPage = () => {
                 aria-expanded={seccionAbierta === "identidad"}
                 aria-controls="perfil_acordeon_identidad_panel"
                 onClick={() => alternarSeccion("identidad")}
+                data-tour="perfil-identidad"
               >
                 <span>Logo y portada de la escuela</span>
                 <span className="perfil_acordeon_flecha" aria-hidden="true" />
@@ -150,6 +152,7 @@ export const PerfilUsuarioPage = () => {
             aria-expanded={seccionAbierta === "personales"}
             aria-controls="perfil_acordeon_personales_panel"
             onClick={() => alternarSeccion("personales")}
+            data-tour="perfil-datos-personales"
           >
             <span>Datos personales</span>
             <span className="perfil_acordeon_flecha" aria-hidden="true" />

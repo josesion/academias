@@ -55,6 +55,8 @@ interface FormularioProps {
   cargando?: boolean;
   /** Valor del atributo `autocomplete` del formulario. */
   autoComplete?: string;
+  /** Prefijo opcional para asociar los controles del formulario a una guía. */
+  dataTourPrefix?: string;
 }
 
 export const Formulario = (props: FormularioProps) => {
@@ -179,6 +181,9 @@ export const Formulario = (props: FormularioProps) => {
     const isCheckbox = input.type === "checkbox";
     const inputKey = input.name ?? `input-${globalIndex}`;
     const fieldValue = props.formData?.[input.name ?? ""];
+    const dataTour = props.dataTourPrefix && input.name
+      ? `${props.dataTourPrefix}-${input.name}`
+      : undefined;
 
     // Si no tiene label y tiene hint, renderizar solo la hint sin input
     if (!input.label && input.hint) {
@@ -199,6 +204,7 @@ export const Formulario = (props: FormularioProps) => {
             className="buscador_estado"
             id={inputKey}
             name={input.name}
+            data-tour={dataTour}
             value={props.formData ? String(props.formData[input.name ?? ""] ?? "") : ""}
             onChange={props.onItemsFormulario}
           >
@@ -217,20 +223,21 @@ export const Formulario = (props: FormularioProps) => {
 
     if (isPhone) {
       return (
-        <PhoneInputField
-          key={inputKey}
-          label={input.label}
-          placeholder={input.placeholder}
-          name={input.name}
-          value={props.formData ? String(props.formData[input.name ?? ""] ?? "") : ""}
-          onChange={handlePhoneChange(input.name ?? "")}
-          disabled={input.readonly}
-          error={
-            props.errorsZod && input.name
-              ? props.errorsZod[input.name]
-              : undefined
-          }
-        />
+        <div key={inputKey} data-tour={dataTour}>
+          <PhoneInputField
+            label={input.label}
+            placeholder={input.placeholder}
+            name={input.name}
+            value={props.formData ? String(props.formData[input.name ?? ""] ?? "") : ""}
+            onChange={handlePhoneChange(input.name ?? "")}
+            disabled={input.readonly}
+            error={
+              props.errorsZod && input.name
+                ? props.errorsZod[input.name]
+                : undefined
+            }
+          />
+        </div>
       );
     }
 
@@ -247,6 +254,7 @@ export const Formulario = (props: FormularioProps) => {
         onChange={props.onChange}
         readonly={input.readonly}
         autoComplete={input.autoComplete}
+        dataTour={dataTour}
         hint={input.hint}
         error={
           props.errorsZod && input.name
@@ -359,6 +367,7 @@ export const Formulario = (props: FormularioProps) => {
           clase="aceptar"
           cargando={props.cargando}
           disable={props.cargando}
+          dataTour={props.dataTourPrefix ? `${props.dataTourPrefix}-guardar` : undefined}
         />
         <Boton
           texto="Cancelar"

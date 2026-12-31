@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Inputs } from "../Inputs/Inputs";
 import { Boton } from "../Boton/Boton";
 import { Search } from "lucide-react";
@@ -33,11 +32,11 @@ interface BuscadorProps {
   buscadorData?: any;
   captionBoton: string;
   estados: string[];
+  /** Valor opcional del atributo `data-tour` del botón principal. */
+  dataTour?: string;
 }
 
 export const Buscadores = (p: BuscadorProps) => {
-  const [abierto, setAbierto] = useState(false);
-
   return (
     <div className={`buscador_contenedor_comp  abierto `}>
       <div className="buscador_encabezado">
@@ -110,6 +109,7 @@ export const Buscadores = (p: BuscadorProps) => {
               logo="Add"
               clase="aceptar"
               onClick={p.onAgregar}
+              dataTour={p.dataTour}
             />
           </div>
         </div>

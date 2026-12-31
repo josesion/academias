@@ -14,6 +14,7 @@ import { PortadaEscuela } from "../../../componentes/generales/PortadaEscuela/Po
 import { metricasUsuarioSeting } from "../../../hookNegocios/metricasUsuarios";
 import { useAbmDatosEscuela } from "../../../hookNegocios/abmDatosEscuela";
 import { useEstadoCajaDashboard } from "../../../hooks/dashboard/useEstadoCajaDashboard";
+import { useAyudaAdaptador } from "../../../hooks/ayuda/useAyudaInteractiva";
 
 /** Muestra el panel principal del gestor con sus resúmenes y listados actuales. */
 export const UsuarioPage = () => {
@@ -56,6 +57,7 @@ export const UsuarioPage = () => {
     state.carga.vencimiento;
   const [modalAbierto, setModalAbierto] = useState(false);
   const [modalInscripcionAbierto, setModalInscripcionAbierto] = useState(false);
+  useAyudaAdaptador("inscripcion-rapida", setModalInscripcionAbierto, true);
 
   const cerrarAsistenciaRapida = () => setModalAbierto(false);
   const cerrarInscripcionRapida = () => setModalInscripcionAbierto(false);
@@ -118,7 +120,7 @@ export const UsuarioPage = () => {
             </div>
           </div>
 
-          <div className="usuario_encabezado_botones">
+          <div className="usuario_encabezado_botones" data-tour="panel-acciones">
             <Boton
               clase="listar"
               texto="Asistencia rápida"
@@ -156,7 +158,7 @@ export const UsuarioPage = () => {
       {/* =======================
           MÉTRICAS SUPERIORES
       ======================== */}
-      <section aria-labelledby={metricasId} className="usuario_metricas_grupo1">
+      <section aria-labelledby={metricasId} className="usuario_metricas_grupo1" data-tour="panel-resumen">
         <h2 id={metricasId} className="visually-hidden">
           Métricas principales
         </h2>
@@ -240,6 +242,7 @@ export const UsuarioPage = () => {
       <section
         aria-labelledby={historialId}
         className="usuario_seccion_historial"
+        data-tour="panel-historial"
       >
         <h2 id={historialId} className="visually-hidden">
           Historial de movimientos

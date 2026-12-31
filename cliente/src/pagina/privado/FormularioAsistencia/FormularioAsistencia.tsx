@@ -21,6 +21,8 @@ import { PestañasKiosko } from "../../../componentes/Kiosko/PestañasKiosko";
 
 // Hook
 import { useAsistenciaSet } from "../../../hookNegocios/asistencia";
+import { useAyudaAdaptador } from "../../../hooks/ayuda/useAyudaInteractiva";
+import type { Pestaña } from "../../../componentes/Kiosko/PestañasKiosko";
 import {
 	obtenerClaseQRSeleccionada,
 	prepararClasesEnCurso,
@@ -47,6 +49,8 @@ export const FormularioAsistencia = () => {
 		handleSeleccionarClase,
 		handleSeleccionarClaseQR,
 	} = useAsistenciaSet();
+	useAyudaAdaptador<Pestaña>("abrir-pin", setPestañaActiva, "pin");
+	useAyudaAdaptador<Pestaña>("abrir-qr", setPestañaActiva, "qr");
 	const clasesEnCurso = prepararClasesEnCurso(state.claseEnCurso);
 	const clasesProximas = prepararClasesProximas(state.claseProxima);
 	const horariosSelectorPIN = prepararHorariosSelectorPIN(
@@ -72,6 +76,7 @@ export const FormularioAsistencia = () => {
 					className="asistencia_clases"
 					aria-label="Clases de hoy"
 					aria-busy={state.cargandoClases}
+					data-tour="asistencia-clases"
 				>
 					{state.cargandoClases ? (
 						<div className="asistencia_clases_estado">
@@ -129,6 +134,7 @@ export const FormularioAsistencia = () => {
 							value={state.registroAsistencia.pin_asistencia}
 							readonly={false}
 							onChange={handleCachearAlumno}
+							dataTour="asistencia-pin"
 						/>
 						{state.cargandoConsultaPin && (
 							<p
@@ -172,6 +178,7 @@ export const FormularioAsistencia = () => {
 							}
 							cargando={state.cargandoRegistro}
 							onClick={handleResgistrarAsistencia}
+							dataTour="asistencia-registrar"
 						/>
 
 						{state.errorGenerico && (

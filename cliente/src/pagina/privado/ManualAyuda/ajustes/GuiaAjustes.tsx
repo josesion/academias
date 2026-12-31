@@ -14,67 +14,7 @@ export const GuiaAjustesPage = () => {
       descripcion: (
         <Fragment>
           <p>
-            Desde el menú lateral, ve a <strong>"Ajustes"</strong>. Aquí encontrarás las configuraciones
-            base que definen cómo funciona tu academia. Esta sección tiene cuatro partes:
-          </p>
-          <div className="guia-desc-columnas">
-            <div className="guia-desc-columna">
-              <p className="guia-desc-columna-titulo">
-                📚 Niveles
-              </p>
-              <p>Son los niveles de habilidad de tus alumnos.</p>
-              <ul>
-                <li><strong>Baile:</strong> "Principiante", "Intermedio", "Avanzado"</li>
-                <li><strong>Gym:</strong> "Básico", "Intermedio", "Experto"</li>
-              </ul>
-              <p style={{ marginTop: "0.4rem" }}>
-                Se usan en los <strong>horarios</strong> y <strong>asistencias</strong>.
-              </p>
-            </div>
-            <div className="guia-desc-columna">
-              <p className="guia-desc-columna-titulo">
-                🎵 Géneros o Tipos
-              </p>
-              <p>Los estilos o tipos de clase que ofrecés.</p>
-              <ul>
-                <li><strong>Baile:</strong> "Salsa", "Bachata", "Tango", "Kizomba"</li>
-                <li><strong>Gym:</strong> "CrossFit", "Yoga", "Spinning", "Musculación"</li>
-              </ul>
-              <p style={{ marginTop: "0.4rem" }}>
-                Se usan en los <strong>horarios</strong> y <strong>asistencias</strong>.
-              </p>
-            </div>
-            <div className="guia-desc-columna">
-              <p className="guia-desc-columna-titulo">
-                📂 Categorías de Cajas
-                <span className="guia-desc-badge">Intermedio</span>
-              </p>
-              <p>Categorías para ingresos y egresos extraordinarios.</p>
-              <ul>
-                <li><strong>Ingreso:</strong> "Venta de camisetas", "Evento especial"</li>
-                <li><strong>Egreso:</strong> "Pago de limpieza", "Mantenimiento"</li>
-              </ul>
-              <p style={{ marginTop: "0.4rem" }}>
-                Se usan al registrar <strong>movimientos manuales</strong> en la caja.
-              </p>
-            </div>
-            <div className="guia-desc-columna">
-              <p className="guia-desc-columna-titulo">
-                💳 Tipos de Cuentas
-                <span className="guia-desc-badge">Intermedio</span>
-              </p>
-              <p>Los métodos de pago que aceptás.</p>
-              <ul>
-                <li>"Efectivo", "Tarjeta de débito", "Transferencia", "Mercado Pago"</li>
-              </ul>
-              <p style={{ marginTop: "0.4rem" }}>
-                Se usan en <strong>inscripciones</strong> y <strong>caja</strong>.
-              </p>
-            </div>
-          </div>
-          <p className="guia-desc-nota">
-            💡 Nota: Algunos tipos de cuenta vienen creados por defecto al registrar una academia nueva
-            (como "Efectivo" y "Transferencia"). No es necesario crearlos si ya los ves en el listado.
+            Desde el menú lateral, ve a <strong>"Ajustes"</strong>. Las opciones que aparecen dependen del plan y el rubro de tu escuela. No hace falta completar todos los catálogos para iniciar la app.
           </p>
         </Fragment>
       ),
@@ -85,52 +25,67 @@ export const GuiaAjustesPage = () => {
       numero: 2,
       titulo: "Gestionar Niveles",
       descripcion:
-        'Ve a "Ajustes" → "Niveles". Aquí administras los niveles de clase: puedes dar de alta un nivel nuevo, modificar el nombre de uno existente o dar de baja los que ya no uses. Por ejemplo, en una academia de baile podrías tener "Principiante", "Intermedio", "Avanzado". En una academia de gym: "Básico", "Intermedio", "Experto".',
+        'En el rubro baile, ve a "Ajustes" → "Niveles" para administrar los niveles que se seleccionan al crear horarios. Esta opción no aparece en el menú de gym y no es una configuración obligatoria para iniciar la app.',
       imagen: "ajustes-niveles-listado",
       nota: "Captura: Listado de niveles con botones de acción.",
+      rutaPermiso: "/user_nivel",
+      rubros: ["baile"],
     },
     {
       numero: 3,
       titulo: "Dar de alta o dar de baja un nivel",
       descripcion:
-        'Para dar de alta un nivel nuevo, presiona el botón "Agregar", ingresa el nombre (por ejemplo, "Principiante" en baile o "Clase 1" en gym) y confirma. Para dar de baja un nivel que ya no uses, haz clic en el botón de eliminar y confirma en el modal. Esto no lo borra del sistema, solo lo marca como inactivo.',
+        'Para dar de alta un nivel, presioná "Agregar", ingresá su nombre y confirmá. Para desactivarlo, usá la acción correspondiente del listado y confirmá en el modal.',
       imagen: "ajustes-niveles-alta-y-baja",
       nota: "Captura: Modal de alta de nivel y modal de confirmación de baja.",
+      rutaPermiso: "/user_nivel",
+      rubros: ["baile"],
     },
     {
       numero: 4,
       titulo: "Gestionar Géneros Musicales o Tipos de Entrenamiento",
       descripcion:
-        'Ve a "Ajustes" → "Géneros Musicales". En academias de baile, aquí administras los estilos de baile: puedes dar de alta géneros como "Salsa", "Bachata", "Tango", "Kizomba", "Cumbia". En academias de gym, administras los tipos de entrenamiento: "CrossFit", "Yoga", "Spinning", "Musculación". Puedes modificar nombres o dar de baja los que ya no uses.',
+        'Ve a "Ajustes" → "Géneros Musicales"; en gym el menú muestra esta entidad como "Entrenamientos". Administrá los tipos que se eligen al crear horarios.',
       imagen: "ajustes-tipos-listado",
       nota: "Captura: Listado de géneros musicales o tipos de entrenamiento.",
+      rutaPermiso: "/user_tipo",
     },
     {
       numero: 5,
       titulo: "Dar de alta o dar de baja un género o tipo",
       descripcion:
-        'Para dar de alta un género o tipo nuevo, presiona el botón "Agregar", ingresa el nombre (por ejemplo, "Salsa" en baile o "Zumba" en gym) y confirma. Para dar de baja uno que ya no uses, haz clic en el botón de eliminar y confirma en el modal. Esto no lo borra del sistema, solo lo marca como inactivo.',
+        'Para dar de alta un género o tipo nuevo, presioná "Agregar", ingresá el nombre y confirmá. Para desactivarlo, usá la acción correspondiente del listado y confirmá en el modal.',
       imagen: "ajustes-tipos-alta-y-baja",
       nota: "Captura: Modal de alta de género/tipo y modal de confirmación de baja.",
+      rutaPermiso: "/user_tipo",
     },
     {
       numero: 6,
+      titulo: "Gestionar Salas",
+      descripcion:
+        'Ve a "Ajustes" → "Salas" para registrar los espacios disponibles. Al preparar horarios, primero elegí una sala como contexto; no se afirma que todas las escuelas deban completar este catálogo para iniciar la app.',
+      imagen: "ajustes-salas-listado",
+      nota: "Captura: Listado de salas disponibles.",
+      rutaPermiso: "/user_sala",
+    },
+    {
+      numero: 7,
       titulo: "Gestionar Categorías de Cajas",
       descripcion: (
         <Fragment>
           <p>
-            Ve a <strong>"Ajustes"</strong> → <strong>"Categorías de Cajas"</strong> (solo plan Intermedio).
-            Aquí creás las categorías para organizar el dinero que entra o sale de tu academia <strong>más allá de las inscripciones normales</strong>.
+            Ve a <strong>"Ajustes"</strong> → <strong>"Categoría Cajas"</strong> si tu plan tiene habilitado ese módulo (desde Intermedio).
+            Estas categorías clasifican movimientos manuales de ingreso o egreso <strong>más allá de las inscripciones</strong>.
           </p>
           <p>
-            Piensalo así: cada vez que recibís o pagás algo que <strong>no es una inscripción</strong>, necesitás una categoría para registrarlo.
+            Si vas a registrar un movimiento manual, elegí una categoría disponible. Esto no es un requisito para inscribir ni para cobrar una inscripción.
           </p>
           <div className="guia-desc-columnas">
             <div className="guia-desc-columna">
               <p className="guia-desc-columna-titulo">
                 ➕ Ingresos extraordinarios
               </p>
-              <p>Dinero que entra y no es de inscripción:</p>
+              <p>Ejemplos de nombres que la escuela puede configurar para clasificar ingresos manuales (no son opciones predefinidas):</p>
               <ul>
                 <li><strong>"Venta de camisetas"</strong> — si vendés indumentaria de la escuela.</li>
                 <li><strong>"Evento especial"</strong> — si hacés un show o competencia y cobrás entrada.</li>
@@ -142,7 +97,7 @@ export const GuiaAjustesPage = () => {
               <p className="guia-desc-columna-titulo">
                 ➖ Egresos extraordinarios
               </p>
-              <p>Dinero que sale de la academia:</p>
+              <p>Ejemplos de nombres que la escuela puede configurar para clasificar egresos manuales (no son opciones predefinidas):</p>
               <ul>
                 <li><strong>"Pago de limpieza"</strong> — si contratas a alguien para limpiar.</li>
                 <li><strong>"Mantenimiento"</strong> — reparaciones de equipos o instalaciones.</li>
@@ -152,55 +107,59 @@ export const GuiaAjustesPage = () => {
             </div>
           </div>
           <p>
-            Cuando abrís la caja y presionás <strong>"+ Ingreso"</strong> o <strong>"- Egreso"</strong>, el sistema te pedirá elegir una de estas categorías para saber cómo clasificar el movimiento.
+            Al registrar un movimiento manual de ingreso o egreso, elegí una categoría disponible para clasificarlo. Esto no automatiza cobros ni penalizaciones.
           </p>
           <p className="guia-desc-nota">
-            💡 Si no creás categorías, no podrás registrar ingresos ni egresos extraordinarios en la caja. Creá al menos una de cada tipo antes de empezar a usar la caja.
+            💡 Las categorías son opcionales para la puesta en marcha y no son un requisito para abrir Caja o inscribir alumnos.
           </p>
         </Fragment>
       ),
       imagen: "ajustes-categorias-caja-listado",
       nota: "Captura: Listado de categorías de caja con tipo ingreso/egreso.",
-    },
-    {
-      numero: 7,
-      titulo: "Dar de alta o dar de baja una categoría de caja",
-      descripcion:
-        'Para dar de alta una categoría nueva, presiona el botón "Agregar", ingresa el nombre (por ejemplo, "Venta de camisetas" como ingreso o "Pago de limpieza" como egreso) y selecciona si es ingreso o egreso. Para dar de baja una categoría que ya no uses, haz clic en el botón de eliminar y confirma en el modal. Esto no la borra del sistema, solo la marca como inactiva.',
-      imagen: "ajustes-categorias-caja-alta-y-baja",
-      nota: "Captura: Modal de alta de categoría con selector de tipo y modal de confirmación de baja.",
+      rutaPermiso: "/user_categoria_caja",
     },
     {
       numero: 8,
+      titulo: "Dar de alta o dar de baja una categoría de caja",
+      descripcion:
+        'Para dar de alta una categoría, presioná "Agregar", ingresá el nombre, elegí si es ingreso o egreso y confirmá. Para desactivarla, usá la acción correspondiente del listado.',
+      imagen: "ajustes-categorias-caja-alta-y-baja",
+      nota: "Captura: Modal de alta de categoría con selector de tipo y modal de confirmación de baja.",
+      rutaPermiso: "/user_categoria_caja",
+    },
+    {
+      numero: 9,
       titulo: "Gestionar Tipos de Cuentas",
       descripcion: (
         <Fragment>
           <p>
-            Ve a <strong>"Ajustes"</strong> → <strong>"Tipos de Cuentas"</strong> (solo plan Intermedio).
-            Aquí defines los métodos de pago disponibles: se usan tanto en inscripciones como en movimientos de caja.
+            Ve a <strong>"Ajustes"</strong> → <strong>"Tipos Cuentas"</strong> si tu plan tiene habilitado ese módulo (desde Intermedio).
+            En Intermedio, necesitás al menos una cuenta de pago activa para abrir Caja; el método de pago se elige en el formulario de inscripción.
           </p>
           <p className="guia-desc-nota">
-            💡 Nota: Algunos métodos de pago vienen creados por defecto como <strong>"Efectivo"</strong> y <strong>"Transferencia"</strong>. No necesitas crearlos si ya los ves en el listado.
+            💡 Antes de abrir Caja, verificá si ya hay una cuenta de pago activa en el listado.
           </p>
         </Fragment>
       ),
       imagen: "ajustes-tipos-cuenta-listado",
       nota: "Captura: Listado de tipos de cuenta/métodos de pago.",
+      rutaPermiso: "/user_tipo_cuenta",
     },
     {
-      numero: 9,
+      numero: 10,
       titulo: "Dar de alta o dar de baja un tipo de cuenta",
       descripcion:
-        'Para dar de alta un método de pago nuevo, presiona el botón "Agregar", ingresa el nombre (por ejemplo, "Efectivo", "Tarjeta de débito", "Transferencia bancaria", "Mercado Pago") y confirma. Para dar de baja un método que ya no uses, haz clic en el botón de eliminar y confirma en el modal. Esto no lo borra del sistema, solo lo marca como inactivo.',
+        'Para dar de alta un método de pago, presioná "Agregar", completá el nombre y los campos disponibles, y confirmá. Para desactivarlo, usá la acción correspondiente del listado.',
       imagen: "ajustes-tipos-cuenta-alta-y-baja",
       nota: "Captura: Modal de alta de tipo de cuenta y modal de confirmación de baja.",
+      rutaPermiso: "/user_tipo_cuenta",
     },
   ];
 
   return (
     <GuiaSeccion
       titulo="Ajustes"
-      subtitulo="Configura niveles, géneros, categorías y tipos de cuenta."
+      subtitulo="Información de Ajustes disponible según el plan y el rubro."
       carpetaImagenes="ajustes"
       pasos={pasos}
     />

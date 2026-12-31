@@ -86,7 +86,7 @@ export const DataEscuela = () => {
         {errorAlumnosVinculados && <p role="alert">{errorAlumnosVinculados}</p>}
 
       {/* 2. Cabecera Institucional y Horarios Juntos Arriba (Grid Superior) */}
-      <section className="top-dashboard-grid" aria-label="Informacion de la academia">
+      <section className="top-dashboard-grid" aria-label="Informacion de la academia" data-tour="datos-escuela-informacion">
         {state.carga.infoEscuela ? (
           <ComponenteCargando local />
         ) : data?.heroEscuela ? (
@@ -108,6 +108,7 @@ export const DataEscuela = () => {
             onClick={abrirModalHorario}
             aria-haspopup="dialog"
             aria-controls={grillaId}
+            data-tour="datos-escuela-horarios"
           >
             <Calendar size={18} aria-hidden="true" />
             <span>Ver Grilla</span>
@@ -131,7 +132,7 @@ export const DataEscuela = () => {
       </section>
 
       {/* 5. Sección de Planes de Pago y Estado del Alumno */}
-      <section className="seccion-bloque" aria-labelledby={planesId}>
+      <section className="seccion-bloque" aria-labelledby={planesId} data-tour="datos-escuela-plan">
         <h2 id={planesId} className="visually-hidden">Planes de pago</h2>
 
         <div className="">

@@ -57,9 +57,14 @@ export const useListaInscripcionLogica = ( config : InscripcionConfig ) => {
     const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
     const filtroPanelRef = useRef<HTMLDivElement>(null);
     const lengüetaRef = useRef<HTMLButtonElement>(null);
+    const omitirFocoAlPrepararAyuda = useRef(false);
 
     useEffect(() => {
         if (filtrosAbiertos && filtroPanelRef.current) {
+            if (omitirFocoAlPrepararAyuda.current) {
+                omitirFocoAlPrepararAyuda.current = false;
+                return;
+            }
             const timeout = setTimeout(() => {
                 const focusable = filtroPanelRef.current?.querySelector<HTMLElement>(
                     'input, select, button, [tabindex]:not([tabindex="-1"])'
@@ -74,6 +79,13 @@ export const useListaInscripcionLogica = ( config : InscripcionConfig ) => {
 
     /** Alterna la apertura del panel de filtros de inscripciones. */
     const handleToggleFiltros = () => setFiltrosAbiertos((prev) => !prev);
+
+    /** Abre los filtros para un paso de ayuda sin cambiar el foco del usuario. */
+    const prepararFiltrosAyuda = () => {
+        if (filtrosAbiertos) return;
+        omitirFocoAlPrepararAyuda.current = true;
+        setFiltrosAbiertos(true);
+    };
 
 
     const abrirInscribir = () =>{
@@ -433,6 +445,7 @@ useEffect( ()=> {
         filtroPanelRef,
         lengüetaRef,
         handleToggleFiltros,
+        prepararFiltrosAyuda,
     //--- EXPORT DE FILTROS DE BUSQUEDA ----   
         inputsFiltro: config.inputsFiltros,
         estado : config.estados,

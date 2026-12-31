@@ -1,5 +1,6 @@
 import { setHistorialCajas } from "../../../hookNegocios/historialCajas";
 import { useModalAccesible } from "../../../hooks/useModalAccesible";
+import { useAyudaAdaptador } from "../../../hooks/ayuda/useAyudaInteractiva";
 import { BookOpen, User, UserCheck, Download, Printer } from "lucide-react";
 // Componentes
 import { EstadoCaja } from "../../../componentes/ListadoCajas/EstadoCaja/EstadoCaja";
@@ -49,6 +50,13 @@ export const ListadoCajas = () => {
 
   const idCajaActual = modal.idCajaActual;
 
+  useAyudaAdaptador(
+    "historial-caja-libro-diario",
+    abrirLibroDiario,
+    historialCajas?.dataDetalle?.[0]?.id_caja,
+    !carga.historial,
+  );
+
   // Teclado del modal del libro diario (spec 014): Escape cierra (con la misma
   // animación de salida que el botón) y el foco entra, queda atrapado y vuelve
   const { refDialog: refLibroDiario } = useModalAccesible({
@@ -72,6 +80,7 @@ export const ListadoCajas = () => {
         cachearEstado={cachearEstado}
         cachearFechaD={cachearFechaD}
         cachearFechaH={cachearFechaH}
+        dataTour="caja-listado-filtros"
       />
 
       {error.encabezado ? (
@@ -92,7 +101,7 @@ export const ListadoCajas = () => {
       )}
 
       {/* 2. Sección Inferior: Detalle de Cajas (ancho completo) */}
-      <div className="listado_cajas_panel">
+      <div className="listado_cajas_panel" data-tour="caja-listado">
         <DetalleCajas
           carga={carga.historial}
           error={error.historial}
@@ -136,6 +145,7 @@ export const ListadoCajas = () => {
                   <>
                     <button
                       className="modal_finanzas_btn_exportar"
+                      data-tour="libro-diario-acciones"
                       onClick={() => imprimirLibroDiario(detalleCaja, idCajaActual)}
                       title="Imprimir libro diario"
                       aria-label="Imprimir libro diario"
@@ -167,7 +177,10 @@ export const ListadoCajas = () => {
                   Viene de `dataArqueo` y se muestra aunque la caja no
                   tenga arqueo (en ese caso sólo falta la sección de arqueo). */}
               {detalleCaja?.dataArqueo && (
-                <div className="modal_finanzas_usuarios">
+                <div
+                  className="modal_finanzas_usuarios"
+                  data-tour="libro-diario-responsables"
+                >
                   <div className="modal_finanzas_usuario">
                     <User size={14} aria-hidden="true" />
                     <div className="modal_finanzas_usuario_datos">
@@ -215,7 +228,10 @@ export const ListadoCajas = () => {
                 <ArqueoDiferencia data={detalleCaja?.dataArqueo ?? null} />
 
                 {detalleCaja?.dataMetodo && (
-                  <aside className="modal_grafico_panel ocultar-en-impresion">
+                  <aside
+                    className="modal_grafico_panel ocultar-en-impresion"
+                    data-tour="libro-diario-saldo-metodos"
+                  >
                     {/* Spec 042 · A4: el gráfico del libro diario ya muestra
                         el saldo por cuenta (coherente con `total` del listado). */}
                     <div className="modal_grafico_titulo">Saldo por método</div>

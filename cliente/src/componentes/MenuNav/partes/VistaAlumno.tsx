@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { LuHouse, LuMessagesSquare } from "react-icons/lu";
+import { LuCircleHelp, LuHouse, LuMessagesSquare } from "react-icons/lu";
 import { useChatNoLeidos } from "../../../contexto/chatPrivadoNoLeidos.context";
 
 interface Props {
@@ -36,6 +36,12 @@ export const VistaAlumno = ({ cerrarMenu }: Props) => {
               {cantidad > 99 ? "99+" : cantidad}
             </span>
           )}
+        </NavLink>
+      </li>
+      <li className="menu-item alinear menu_principal">
+        <NavLink className="menu_control" to="/ayuda" onClick={cerrarMenu}>
+          <LuCircleHelp size={20} aria-hidden="true" />
+          <span>Ayuda</span>
         </NavLink>
       </li>
     </>

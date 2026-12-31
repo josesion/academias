@@ -113,6 +113,7 @@ export const FormularioHorarioGym: React.FC<FormularioHorarioGymProps> = (props)
                     displayKey="Apellido"
                     cargando={carga.profesores}
                     ariaLabel="Seleccionar profesor, campo obligatorio"
+                    dataTour="horario-profesor"
                   />
                 </div>
 
@@ -128,6 +129,7 @@ export const FormularioHorarioGym: React.FC<FormularioHorarioGymProps> = (props)
                     name="tipo"
                     cargando={carga.tipos}
                     ariaLabel="Seleccionar tipo de clase, campo obligatorio"
+                    dataTour="horario-tipo"
                   />
                 </div>
               </div>
@@ -156,6 +158,7 @@ export const FormularioHorarioGym: React.FC<FormularioHorarioGymProps> = (props)
                     metodo === "ALTA" ? "Agregar Horario" : "Modificar Horario"
                   }
                   onClick={metodo === "ALTA" ? handleAlta : handleMoficar}
+                  dataTour="horario-guardar"
                 ></Boton>
                 {metodo === "MOD" ? (
                   <Boton
@@ -198,7 +201,7 @@ export const FormularioHorarioGym: React.FC<FormularioHorarioGymProps> = (props)
           <span>Hacé clic en una celda vacía para agregar clase, o en una ocupada para ver y modificar</span>
         </div>
 
-        <div className="calendario_contenido" aria-live="polite">
+        <div className="calendario_contenido" aria-live="polite" data-tour="horario-calendario">
           <CalendarioGym
             diasSemana={diasSemana}
             horarios={horarios}

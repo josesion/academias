@@ -45,6 +45,8 @@ interface InputsProps {
   accept?: string;
   inputMode?: "numeric" | "decimal" | "tel" | "search" | "email" | "url";
   maxLength?: number;
+  /** Valor opcional del atributo `data-tour` para el motor de ayuda. */
+  dataTour?: string;
 }
 
 /**
@@ -120,6 +122,7 @@ export const Inputs = forwardRef<HTMLInputElement, InputsProps>(
             accept={parametros.accept}
             inputMode={parametros.inputMode}
             maxLength={parametros.maxLength}
+            data-tour={parametros.dataTour}
             aria-invalid={tieneError ? true : undefined}
             aria-describedby={tieneError ? idError : undefined}
             style={esPassword ? { paddingRight: "44px" } : undefined}

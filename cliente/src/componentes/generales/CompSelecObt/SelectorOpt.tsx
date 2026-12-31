@@ -26,6 +26,8 @@ interface CompoIEProps<T> {
   error?: string | null;
   /** Referencia al select para permitir el foco desde el formulario. */
   inputRef?: React.Ref<HTMLSelectElement>;
+  /** Valor opcional del atributo `data-tour` para el motor de ayuda. */
+  dataTour?: string;
 }
 
 // Usamos <T,> para que el compilador sepa que es un Generic
@@ -41,6 +43,7 @@ export const SelectorOpt = <T,>({
   ariaLabel,
   error,
   inputRef,
+  dataTour,
 }: CompoIEProps<T>) => {
   const idUnico = useId();
   const selectId = name || `selector-${idUnico}`;
@@ -55,6 +58,7 @@ export const SelectorOpt = <T,>({
         id={selectId}
         name={name}
         value={value ?? ""}
+        data-tour={dataTour}
         onChange={onChangeSelector}
         disabled={disabled}
         aria-label={ariaLabel}

@@ -2,6 +2,7 @@ import { useChatGestion } from "../../../hooks/chat/useChatGestion";
 import { LuFolderPlus, LuHash, LuMegaphone, LuMessageCircle, LuPencil, LuPlus, LuTrash2, LuX } from "react-icons/lu";
 import { EliminarVentana } from "../../../componentes/generales/EliminarModal/EliminarModal";
 import { useModalAccesible } from "../../../hooks/useModalAccesible";
+import { useAyudaAdaptador } from "../../../hooks/ayuda/useAyudaInteractiva";
 import { ChatAlumno } from "./ChatAlumno";
 import "./chat.css";
 
@@ -46,6 +47,9 @@ export const ChatGestion = () => {
     guardarCategoria,
     desactivarCategoria,
   } = useChatGestion();
+  useAyudaAdaptador("chat-gestion", setSalaConversacion, null);
+  useAyudaAdaptador("chat-gestion-alta", abrirFormulario, undefined);
+  useAyudaAdaptador("chat-categoria-alta", abrirFormularioCategoria, undefined);
   const { refDialog } = useModalAccesible({
     abierto: Boolean(salaAEliminar),
     onCerrar: cancelarEliminarSala,
@@ -79,6 +83,7 @@ export const ChatGestion = () => {
           className="chat-boton chat-boton--principal"
           type="button"
           onClick={() => abrirFormulario()}
+          data-tour="chat-gestion-salas"
         >
           <LuPlus aria-hidden="true" size={18} />
           Crear sala
@@ -96,7 +101,7 @@ export const ChatGestion = () => {
         </p>
       )}
 
-      <section className="chat-gestion-categorias" aria-labelledby="chat-categorias-titulo">
+      <section className="chat-gestion-categorias" aria-labelledby="chat-categorias-titulo" data-tour="chat-gestion-categorias">
         <div className="chat-seccion__encabezado">
           <div>
             <h2 id="chat-categorias-titulo">Categorías</h2>
@@ -117,6 +122,7 @@ export const ChatGestion = () => {
                 value={nombreCategoria}
                 onChange={(evento) => setNombreCategoria(evento.target.value)}
                 required
+                data-tour="chat-categoria-nombre"
               />
             </label>
             <label className="chat-campo">
@@ -125,13 +131,14 @@ export const ChatGestion = () => {
                 type="number"
                 value={ordenCategoria}
                 onChange={(evento) => setOrdenCategoria(evento.target.value)}
+                data-tour="chat-categoria-orden"
               />
             </label>
             <div className="chat-formulario__acciones">
               <button className="chat-boton chat-boton--secundario" onClick={cerrarFormularioCategoria} type="button" disabled={guardando}>
                 Cancelar
               </button>
-              <button className="chat-boton chat-boton--principal" type="submit" disabled={guardando || !nombreCategoria.trim()}>
+              <button className="chat-boton chat-boton--principal" type="submit" disabled={guardando || !nombreCategoria.trim()} data-tour="chat-categoria-guardar">
                 {guardando ? "Guardando…" : categoriaEditada ? "Guardar categoría" : "Crear categoría"}
               </button>
             </div>
@@ -202,6 +209,7 @@ export const ChatGestion = () => {
                 value={nombre}
                 onChange={(evento) => setNombre(evento.target.value)}
                 required
+                data-tour="chat-sala-nombre"
               />
             </label>
             <label className="chat-campo">
@@ -209,6 +217,7 @@ export const ChatGestion = () => {
               <select
                 value={idCategoria}
                 onChange={(evento) => setIdCategoria(evento.target.value)}
+                data-tour="chat-sala-categoria"
               >
                 <option value="">Sin categoría</option>
                 {categorias.filter((categoria) => categoria.activo === 1).map((categoria) => (
@@ -223,6 +232,7 @@ export const ChatGestion = () => {
                   type="number"
                   value={orden}
                   onChange={(evento) => setOrden(evento.target.value)}
+                  data-tour="chat-sala-orden"
                 />
               </label>
               <label className="chat-gestion-canal__solo-lectura">
@@ -230,6 +240,7 @@ export const ChatGestion = () => {
                   checked={soloLectura}
                   onChange={(evento) => setSoloLectura(evento.target.checked)}
                   type="checkbox"
+                  data-tour="chat-sala-solo_lectura"
                 />
                 <span>Canal de anuncios (solo lectura para alumnos)</span>
               </label>
@@ -244,6 +255,7 @@ export const ChatGestion = () => {
                 rows={3}
                 value={descripcion}
                 onChange={(evento) => setDescripcion(evento.target.value)}
+                data-tour="chat-sala-descripcion"
               />
             </label>
             <div className="chat-formulario__acciones">
@@ -259,6 +271,7 @@ export const ChatGestion = () => {
                 className="chat-boton chat-boton--principal"
                 type="submit"
                 disabled={guardando || !nombre.trim()}
+                data-tour="chat-sala-guardar"
               >
                 {guardando
                   ? "Guardando…"

@@ -42,6 +42,7 @@ export const ArqueoDiferencia = ({ data }: ArqueoDiferenciaProps) => {
     <section
       className="arqueo_diferencia"
       aria-labelledby="titulo_arqueo_diferencia"
+      data-tour="libro-diario-arqueo"
     >
       <h3 className="arqueo_diferencia_titulo" id="titulo_arqueo_diferencia">
         Diferencia por método de pago

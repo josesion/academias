@@ -2735,6 +2735,7 @@ export const ChatAlumno = ({
               aria-label={
                 esTitular ? "Salas de chat" : "Salas disponibles"
               }
+              data-tour="chat-alumno-salas"
             >
               <div className="chat-panel-salas__encabezado">
                 <div>
@@ -3363,6 +3364,7 @@ export const ChatAlumno = ({
                         etiquetaCampo="Escribí un mensaje de texto"
                         maxLength={2000}
                         textoAyudaAtajos="Enter envía · Shift+Enter agrega un salto de línea"
+                        dataTour="chat-alumno-compositor"
                       />
                     </>
                   )}
