@@ -1,4 +1,4 @@
-import {  useEffect, useReducer } from "react";
+import {  useEffect, useReducer, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { ListadoInscripcionReducer, inicialState } from "../../reducers/ListadoInscripcion";
@@ -38,7 +38,7 @@ interface RetornoListadoCuentas {
 };
 
 
-export const listaInscripcionLogica = ( config : InscripcionConfig ) => {
+export const useListaInscripcionLogica = ( config : InscripcionConfig ) => {
  
     const irA = useNavigate();   
 
@@ -53,6 +53,27 @@ export const listaInscripcionLogica = ( config : InscripcionConfig ) => {
         paginacion : config.paginacion,
 
     }));  
+
+    const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
+    const filtroPanelRef = useRef<HTMLDivElement>(null);
+    const lengüetaRef = useRef<HTMLButtonElement>(null);
+
+    useEffect(() => {
+        if (filtrosAbiertos && filtroPanelRef.current) {
+            const timeout = setTimeout(() => {
+                const focusable = filtroPanelRef.current?.querySelector<HTMLElement>(
+                    'input, select, button, [tabindex]:not([tabindex="-1"])'
+                );
+                focusable?.focus();
+            }, 350);
+            return () => clearTimeout(timeout);
+        }
+
+        lengüetaRef.current?.focus();
+    }, [filtrosAbiertos]);
+
+    /** Alterna la apertura del panel de filtros de inscripciones. */
+    const handleToggleFiltros = () => setFiltrosAbiertos((prev) => !prev);
 
 
     const abrirInscribir = () =>{
@@ -279,42 +300,59 @@ useEffect( () =>{
     }); 
     
 const listadoInscrip = async () => {
-   
+      dispatch({ type : "SET_ERROR_GENERICO", payload : null });
       dispatch({ type : "SET_CARGA" , payload : true});
     try {
         const servcioListado = config.servicios.listado;    
         const listadoRespuesta = await servcioListado(state.filtroData, signal);
-       
-        //  VALIDACIÓN CRÍTICA:
-        // Si la respuesta no es lo que esperamos, no seteamos basura
-        if (listadoRespuesta && listadoRespuesta.data) {
-        
-            dispatch({ type : "SET_LISTADO_INSCRIPCION", payload : listadoRespuesta.data});
-           
-           dispatch({type : "SET_BARRA_PAGINACION", payload : listadoRespuesta.paginacion});
-        } else {
-            // Si el back responde pero sin data (ej. 404), limpiamos
-           
-          
-            dispatch({type : "SET_LISTADO_INSCRIPCION", payload : []});
-     
-            dispatch({ type : "SET_BARRA_PAGINACION", payload : {
-                ...state.barraPaginacion,
-                pagina : 1
-            }});
+
+        if (signal.aborted || listadoRespuesta?.code === "REQUEST_ABORTED") return;
+
+        if (listadoRespuesta?.error === true) {
+            if (String(listadoRespuesta.code || "").startsWith("NO_ACTIVE_")) {
+                dispatch({ type : "SET_LISTADO_INSCRIPCION", payload : [] });
+                dispatch({ type : "SET_ERROR_GENERICO", payload : null });
+                dispatch({ type : "SET_BARRA_PAGINACION", payload : {
+                    ...state.barraPaginacion,
+                    pagina : 1
+                }});
+                return;
+            }
+
+            dispatch({
+                type : "SET_ERROR_GENERICO",
+                payload : listadoRespuesta.message || "No se pudo cargar el historial de inscripciones."
+            });
+            return;
         }
 
-    } catch (error: any) {
-        // Si el error es porque abortamos la petición, no hacemos nada
-        if (error.name === 'AbortError') return;
+        if (listadoRespuesta?.error !== false || !Array.isArray(listadoRespuesta.data)) {
+            dispatch({
+                type : "SET_ERROR_GENERICO",
+                payload : "La respuesta del historial de inscripciones no es válida."
+            });
+            return;
+        }
 
-        dispatch({ type : "SET_ERROR_GENERICO", payload : "Ocurrió un error inesperado al cargar el Listado."})
+        dispatch({ type : "SET_LISTADO_INSCRIPCION", payload : listadoRespuesta.data });
+        if (listadoRespuesta.paginacion) {
+            dispatch({ type : "SET_BARRA_PAGINACION", payload : listadoRespuesta.paginacion });
+        }
 
-        dispatch({type : "SET_LISTADO_INSCRIPCION", payload : []});
+    } catch (error: unknown) {
+        if (signal.aborted || (error instanceof Error && error.name === "AbortError")) return;
+
+        dispatch({
+            type : "SET_ERROR_GENERICO",
+            payload : error instanceof Error
+                ? error.message
+                : "Ocurrió un error inesperado al cargar el listado."
+        });
     } finally {
         clearTimeout(timeoutId);
-     
-       dispatch({ type : "SET_CARGA" , payload : false});
+        if (!signal.aborted) {
+            dispatch({ type : "SET_CARGA" , payload : false});
+        }
     }        
 };
 
@@ -330,25 +368,57 @@ const listadoInscrip = async () => {
 
 useEffect( ()=> {
     const controller = new AbortController();
+    let vigente = true;
+
+    dispatch({ type : "SET_CARGA_CUENTAS", payload : true });
+    dispatch({ type : "SET_ERROR_CUENTAS", payload : null });
+
     const listadoMetodosPago = async() =>{
         const data = { estado : "activos"}
         const servicioApifetch = config.servicios.listadoCuentas;
-    
-        const listaCuentasResult = await servicioApifetch( data, controller.signal );
-        if ( listaCuentasResult.code === 'LISTA_TIPOS_CUENTAS_OK' ){
-            const listadoRefacto =    listaCuentasResult.data.map( (item : RetornoListadoCuentas) =>({
+
+        try {
+            const listaCuentasResult = await servicioApifetch( data, controller.signal );
+            if (!vigente || controller.signal.aborted || listaCuentasResult?.code === "REQUEST_ABORTED") return;
+
+            if (listaCuentasResult?.error === false
+                && listaCuentasResult.code === "LISTA_TIPOS_CUENTAS_OK"
+                && Array.isArray(listaCuentasResult.data)) {
+                const listadoRefacto = listaCuentasResult.data.map((item : RetornoListadoCuentas) => ({
                     id_cuenta: item.id_cuenta,
                     nombre_cuenta: `${item.nombre_cuenta} : (${item.tipo_cuenta})`
-            }));    
-            dispatch({ type : "SET_LISTADO_CUENTAS",payload : listadoRefacto });
-        }else{
-            dispatch({ type : "SET_LISTADO_CUENTAS",payload : [] });  
+                }));
+                dispatch({ type : "SET_LISTADO_CUENTAS", payload : listadoRefacto });
+            } else if (listaCuentasResult?.error === true
+                && String(listaCuentasResult.code || "").startsWith("NO_ACTIVE_")) {
+                dispatch({ type : "SET_LISTADO_CUENTAS", payload : [] });
+            } else {
+                dispatch({ type : "SET_LISTADO_CUENTAS", payload : [] });
+                dispatch({
+                    type : "SET_ERROR_CUENTAS",
+                    payload : listaCuentasResult?.message || "No se pudieron cargar las cuentas y métodos de pago."
+                });
+            }
+        } catch (error: unknown) {
+            if (!vigente || controller.signal.aborted) return;
+            dispatch({ type : "SET_LISTADO_CUENTAS", payload : [] });
+            dispatch({
+                type : "SET_ERROR_CUENTAS",
+                payload : error instanceof Error
+                    ? error.message
+                    : "Ocurrió un error inesperado al cargar las cuentas y métodos de pago."
+            });
+        } finally {
+            if (vigente && !controller.signal.aborted) {
+                dispatch({ type : "SET_CARGA_CUENTAS", payload : false });
+            }
         }
     };      
 
     listadoMetodosPago();
 
     return () => {
+        vigente = false;
         controller.abort();
     };
 
@@ -359,6 +429,10 @@ useEffect( ()=> {
     return{
         //carga,
         state,
+        filtrosAbiertos,
+        filtroPanelRef,
+        lengüetaRef,
+        handleToggleFiltros,
     //--- EXPORT DE FILTROS DE BUSQUEDA ----   
         inputsFiltro: config.inputsFiltros,
         estado : config.estados,

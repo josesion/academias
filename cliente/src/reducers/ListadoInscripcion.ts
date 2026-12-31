@@ -12,6 +12,8 @@ interface ListadoInscripcionState {
     carga : boolean,
     listadoInscripcion : InscripcionListadoResult[],
     barraPaginacion : PaginacionProps,
+    cargaCuentas : boolean,
+    errorCuentas : string | null,
 
         // anular inscripcion
         dataAnularInscripcion : TipadoAsistencia.dataAnular,
@@ -48,6 +50,8 @@ export const inicialState = ( config : {
     carga : false,
 
     listadoInscripcion : [],
+    cargaCuentas : false,
+    errorCuentas : null,
 
     barraPaginacion : {
         contadorPagina : 0,
@@ -86,6 +90,8 @@ export type ListadoInscripcionAction =
 
         | { type : 'SET_ERROR_GENERICO'; payload: string  | null}
         | { type : 'SET_CARGA'; payload: boolean}      
+        | { type : 'SET_CARGA_CUENTAS'; payload: boolean}
+        | { type : 'SET_ERROR_CUENTAS'; payload: string | null}
         | { type : "SET_FILTRO_DATA" ; payload : FiltroBusqueda }
         | { type : "SET_ACTUALIZAR_LISTADO"}
         | { type : "SET_LISTADO_INSCRIPCION" ; payload : InscripcionListadoResult[]}
@@ -112,6 +118,12 @@ export const ListadoInscripcionReducer = ( state : ReturnType< typeof inicialSta
 
         case "SET_CARGA" :
             return { ...state , carga : action.payload}    
+
+        case "SET_CARGA_CUENTAS" :
+            return { ...state, cargaCuentas : action.payload }
+
+        case "SET_ERROR_CUENTAS" :
+            return { ...state, errorCuentas : action.payload }
 
         case "SET_FILTRO_DATA" : 
             return { ...state, filtroData : action.payload}

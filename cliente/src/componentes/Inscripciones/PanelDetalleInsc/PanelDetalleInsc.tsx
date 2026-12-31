@@ -1,7 +1,6 @@
 import { useId } from "react";
 import { SelectorOpt } from "../../generales/CompSelecObt/SelectorOpt";
 import { Boton } from "../../generales/Boton/Boton";
-import { CompoError } from "../../generales/Error/Error";
 import { useModalAccesible } from "../../../hooks/useModalAccesible";
 
 import { Calendar, Wallet, Hash, User } from "lucide-react";
@@ -26,6 +25,8 @@ export interface DataDetalle {
   errorAnulacion: string | null;
   carga: boolean;
   listaMetodoPago: ListadoCuentas[];
+  cargaCuentas: boolean;
+  errorCuentas: string | null;
   /**
    * Id del método de pago elegido (spec 039).
    * Sin este valor el `SelectorOpt` queda clavado en el placeholder.
@@ -111,6 +112,16 @@ export const PanelDetalleInscrip = (props: DataDetalle) => {
         <div className="panel_anular_bloque">
           <h4 className="section-title section-title--card">Anular inscripción</h4>
 
+          {props.cargaCuentas ? (
+            <p className="panel_estado_cuentas" role="status" aria-live="polite">
+              Cargando cuentas y métodos de pago…
+            </p>
+          ) : !props.errorCuentas && props.listaMetodoPago.length === 0 ? (
+            <p className="panel_estado_cuentas" role="status">
+              No hay cuentas de pago activas disponibles.
+            </p>
+          ) : null}
+
           <SelectorOpt
             categorias={props.listaMetodoPago ?? []}
             itemKey="id_cuenta"
@@ -118,6 +129,8 @@ export const PanelDetalleInscrip = (props: DataDetalle) => {
             onChangeSelector={props.onChangeMetodo}
             name="metodo_pago"
             value={props.valueMetodoPago ?? ""}
+            disabled={props.cargaCuentas || Boolean(props.errorCuentas) || props.listaMetodoPago.length === 0}
+            error={props.cargaCuentas ? null : props.errorCuentas}
           />
 
           <Boton
@@ -129,7 +142,7 @@ export const PanelDetalleInscrip = (props: DataDetalle) => {
           />
 
           {props.errorAnulacion && (
-            <CompoError mensaje={props.errorAnulacion} />
+            <p className="mensaje_error" role="alert">{props.errorAnulacion}</p>
           )}
         </div>
       </div>

@@ -5,7 +5,7 @@ import { listadoInscripciones, anularInscripcion } from "../servicio/inscripcion
 import { listadoTipoCuentas } from "../servicio/caja.fetch";
 
 // Logica -----------------------------------------------------
-import { listaInscripcionLogica } from "../hooks/Inscripciones/listadoInscrip";
+import { useListaInscripcionLogica } from "../hooks/Inscripciones/listadoInscrip";
 
 import {  type InputsPropsBuscador } from "../componentes/generales/Buscadores/Buscador"
 
@@ -37,7 +37,8 @@ const inputsFiltro: InputsPropsBuscador[] = [
 
 
 
-export const setListadoInscripcion = () => {
+/** Provee la configuración y lógica del listado histórico de inscripciones. */
+export const useListadoInscripcion = () => {
  const { rol } = useContext( RutasProtegidasContext );
 
  const config = {
@@ -68,5 +69,5 @@ export const setListadoInscripcion = () => {
  };   
 
 
- return listaInscripcionLogica(config);
+ return useListaInscripcionLogica(config);
 };

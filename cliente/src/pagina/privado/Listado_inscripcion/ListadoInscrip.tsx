@@ -1,4 +1,3 @@
-import { useState, useEffect, useRef } from "react";
 import { Search, ChevronRight } from "lucide-react";
 
 import { Buscadores } from "../../../componentes/generales/Buscadores/Buscador";
@@ -8,7 +7,7 @@ import { Paginacion } from "../../../componentes/generales/Paginacion/Paginacion
 import { PanelDetalleInscrip } from "../../../componentes/Inscripciones/PanelDetalleInsc/PanelDetalleInsc";
 import { PanelDetalleInscripSoloLectura } from "../../../componentes/Inscripciones/InformeSoloLectura/InfoSoloLectura";
 
-import { setListadoInscripcion } from "../../../hookNegocios/listadoInscrip";
+import { useListadoInscripcion } from "../../../hookNegocios/listadoInscrip";
 
 import "./listadoInscrip.css";
 
@@ -26,34 +25,21 @@ export const ListadoInscripcionPage = () => {
     handleCancelarAnulacion,
     handleCachearMetodoPago,
     handleAnularInscripcion,
+    filtrosAbiertos,
+    filtroPanelRef,
+    lengüetaRef,
+    handleToggleFiltros,
     state,
-  } = setListadoInscripcion();
+  } = useListadoInscripcion();
 
   const {
     dataAnularInscripcion,
     dataInfoDetalle,
     listadoCuentas,
     errorAnulacion,
+    cargaCuentas,
+    errorCuentas,
   } = state;
-
-  const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
-  const filtroPanelRef = useRef<HTMLDivElement>(null);
-  const lengüetaRef = useRef<HTMLButtonElement>(null);
-
-  // Focus management: al abrir panel → focus en primer elemento focusable; al cerrar → focus en lengüeta
-  useEffect(() => {
-    if (filtrosAbiertos && filtroPanelRef.current) {
-      const timeout = setTimeout(() => {
-        const focusable = filtroPanelRef.current?.querySelector<HTMLElement>(
-          'input, select, button, [tabindex]:not([tabindex="-1"])',
-        );
-        focusable?.focus();
-      }, 350);
-      return () => clearTimeout(timeout);
-    } else {
-      lengüetaRef.current?.focus();
-    }
-  }, [filtrosAbiertos]);
 
   return (
     // NO va `<main>` ni `role="main"`: el layout ya aporta el unico landmark
@@ -75,7 +61,9 @@ export const ListadoInscripcionPage = () => {
               listaMetodoPago={listadoCuentas}
               valueMetodoPago={dataAnularInscripcion.id_cuenta}
               onChangeMetodo={handleCachearMetodoPago}
-              errorAnulacion={errorAnulacion ?? errorAnulacion}
+              errorAnulacion={errorAnulacion}
+              cargaCuentas={cargaCuentas}
+              errorCuentas={errorCuentas}
               carga={dataAnularInscripcion.carga}
             />
           ) : (
@@ -99,7 +87,7 @@ export const ListadoInscripcionPage = () => {
           ref={lengüetaRef}
           type="button"
           className="filtros_lengueta"
-          onClick={() => setFiltrosAbiertos((prev) => !prev)}
+          onClick={handleToggleFiltros}
           aria-expanded={filtrosAbiertos}
           aria-label={filtrosAbiertos ? "Ocultar filtros" : "Mostrar filtros"}
         >
@@ -131,18 +119,21 @@ export const ListadoInscripcionPage = () => {
       <ContenedorListadoInscripciones
         data={state.listadoInscripcion}
         carga={state.carga}
+        error={state.errorGenerico}
         onSeleccionarInscripcion={manejarSeleccionInscripcion}
         abrirInscribir={abrirInscribir}
       />
 
-      <nav aria-label="Paginación de inscripciones" className="listado_inscrip_paginacion">
-        <Paginacion
-          paginaActual={state.barraPaginacion.pagina as number}
-          contadorPagina={state.barraPaginacion.contadorPagina as number}
-          onPaginaCambiada={handlePaginaCambiada}
-          ariaLabel="Paginación del listado de inscripciones"
-        />
-      </nav>
+      {!state.carga && !state.errorGenerico && state.listadoInscripcion.length > 0 && (
+        <nav aria-label="Paginación de inscripciones" className="listado_inscrip_paginacion">
+          <Paginacion
+            paginaActual={state.barraPaginacion.pagina as number}
+            contadorPagina={state.barraPaginacion.contadorPagina as number}
+            onPaginaCambiada={handlePaginaCambiada}
+            ariaLabel="Paginación del listado de inscripciones"
+          />
+        </nav>
+      )}
     </div>
   );
 };
